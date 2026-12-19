@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-**v0.5.0 Early Access** — 面向小说与长文作者的桌面写作与知识工作台。
+**v0.5.3 Early Access** — 面向小说与长文作者的桌面写作与知识工作台。
 
 OPALUS 帮你在同一处管理项目、章节与世界观设定。需要时，可在设置中接入你自己的 OpenAI 兼容模型服务，用可收起的 **Agent** 侧栏协助检索、提问与确认后的写入。
 
@@ -12,10 +12,10 @@ OPALUS 帮你在同一处管理项目、章节与世界观设定。需要时，�
 
 ## 状态（Early Access）
 
-- **OPALUS v0.5.0 Early Access**，面向 **Windows x64**
-- Windows 安装包：`OPALUS_0.5.0_x64-setup.exe`（在本仓库发布 **v0.5.0** GitHub Release 后可从 Releases 下载）
+- **OPALUS v0.5.3 Early Access**，面向 **Windows x64**
+- Windows 安装包：`OPALUS_0.5.3_x64-setup.exe`（在本仓库发布 **v0.5.3** GitHub Release 后可从 Releases 下载）
 - **尚无代码签名** — 首次运行可能触发 Windows SmartScreen 警告
-- **暂无**云同步与自动更新
+- **暂无**完整云同步与自动更新；可选将加密备份上传到你自己的 Google Drive
 - 设置中提供**可选**账号身份（本地写作不强制登录）
 - 核心 **写作** 与 **知识库** 可 **离线** 使用
 - **Agent** 需配置模型服务（远程服务还需网络）
@@ -56,12 +56,13 @@ OPALUS 帮你在同一处管理项目、章节与世界观设定。需要时，�
 ### 数据
 
 - 设置页提供手动 **备份 / 恢复** 本地数据库（恢复前应用内确认）
+- 密码保护的 **加密 `.opbackup`** 导出/导入；登录后可将加密包可选上传到自己的 **Google Drive**
 - API Key 存放在 **Windows 凭据管理器**（不会以明文写入 SQLite）
 
 ## 安装（Windows x64）
 
-1. 打开本仓库的 **GitHub Releases**，选择已发布的 **v0.5.0** Release。
-2. 下载 **`OPALUS_0.5.0_x64-setup.exe`**。
+1. 打开本仓库的 **GitHub Releases**，选择已发布的 **v0.5.3** Release。
+2. 下载 **`OPALUS_0.5.3_x64-setup.exe`**。
 3. 运行安装程序。若出现 **SmartScreen**（“Windows 已保护你的电脑”），仅在确认来自本仓库官方 Release 时，选择 **更多信息** → **仍要运行**。
 4. 首次启动会在 `%APPDATA%\com.opalus.app\` 下创建本地数据库。
 
@@ -99,9 +100,9 @@ OPALUS 帮你在同一处管理项目、章节与世界观设定。需要时，�
 
 完整列表：[`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md)。
 
-## v0.5.0 更新摘要
+## v0.5.3 更新摘要
 
-可选 OPALUS 账号（注册/登录、改密、邮件验证码找回），Agent 知识挂载与打开文档的隐式上下文，以及此前的写作专注与统计能力。完整说明：[`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md)。
+本地加密 `.opbackup` 备份/恢复，以及登录后可选的 Google Drive 云备份（仅加密包，不明文上传）。完整说明：[`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md)。
 
 ## 用户文档
 
@@ -131,7 +132,7 @@ npm run tauri build
 常见产物：
 
 - `src-tauri/target/release/opalus.exe`
-- `src-tauri/target/release/bundle/nsis/OPALUS_0.5.0_x64-setup.exe`
+- `src-tauri/target/release/bundle/nsis/OPALUS_0.5.3_x64-setup.exe`
 
 | 命令 | 用途 |
 |------|------|

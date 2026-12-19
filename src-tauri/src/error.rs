@@ -16,6 +16,14 @@ pub enum AppError {
     /// Restore switch failed; safety copy was restored and reopened successfully.
     #[error("{0}")]
     RestoreRolledBack(String),
+    /// Encrypted backup package is unsupported, truncated, or structurally invalid.
+    /// Live database was not modified.
+    #[error("{0}")]
+    BackupPackageInvalid(String),
+    /// Password wrong or ciphertext/authentication failed.
+    /// Live database was not modified. Message must not distinguish causes.
+    #[error("{0}")]
+    BackupDecryptFailed(String),
     #[error("{0}")]
     Io(String),
     #[error("{0}")]
@@ -83,6 +91,8 @@ impl From<AppError> for CommandError {
             AppError::RestoreValidationFailed(_) => "RESTORE_VALIDATION_FAILED",
             AppError::RestoreAborted(_) => "RESTORE_ABORTED",
             AppError::RestoreRolledBack(_) => "RESTORE_ROLLED_BACK",
+            AppError::BackupPackageInvalid(_) => "BACKUP_PACKAGE_INVALID",
+            AppError::BackupDecryptFailed(_) => "BACKUP_DECRYPT_FAILED",
             AppError::Io(_) => "IO",
             AppError::Validation(_) => "VALIDATION",
             AppError::NotFound(_) => "NOT_FOUND",

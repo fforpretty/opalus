@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { open, save } from "@tauri-apps/plugin-dialog";
+import { BackupPasswordDialog } from "../components/BackupPasswordDialog";
+import { CloudBackupSection } from "../components/CloudBackupSection";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { Icon, type IconName } from "../components/Icon";
 import { Switch } from "../components/Switch";
@@ -82,13 +84,24 @@ import {
   openAppDataDir,
   type AppDataInfo,
 } from "../services/appData";
+import {
+  exportEncryptedBackup,
+  importEncryptedBackup,
+  verifyEncryptedBackupPassword,
+} from "../services/encryptedBackup";
 import { restoreDatabase } from "../services/restore";
-import type { RestoreReport } from "../types/commands";
+import type {
+  EncryptedBackupExportReport,
+  RestoreReport,
+} from "../types/commands";
 import { AccountSettingsSection } from "./AccountSettingsSection";
 import { AiProviderSettingsSection } from "./AiProviderSettingsSection";
 import {
   defaultBackupFileName,
+  defaultEncryptedBackupFileName,
+  encryptedRestoreConfirmMessage,
   formatDataOpError,
+  formatEncryptedBackupSuccess,
   formatRestoreSuccess,
   restoreConfirmMessage,
   type DataOpKind,
@@ -100,10 +113,22 @@ import {
 
 type DataOpStatus =
   | { kind: "idle" }
-  | { kind: "loading"; action: "backup" | "restore" }
+  | {
+      kind: "loading";
+      action: "backup" | "restore" | "encryptedBackup" | "encryptedRestore";
+    }
   | { kind: "ok"; action: "backup" }
   | { kind: "ok"; action: "restore"; report: RestoreReport }
+  | {
+      kind: "ok";
+      action: "encryptedBackup";
+      report: EncryptedBackupExportReport;
+    }
   | { kind: "error"; op: DataOpKind; error: unknown };
+
+type EncryptedPasswordPrompt =
+  | { mode: "export"; path: string }
+  | { mode: "import"; path: string };
 
 type PathsStatus =
   | { kind: "loading" }
@@ -184,11 +209,21 @@ export function SettingsPage({
   const [restoreConfirmPath, setRestoreConfirmPath] = useState<string | null>(
     null,
   );
+  const [encryptedPasswordPrompt, setEncryptedPasswordPrompt] =
+    useState<EncryptedPasswordPrompt | null>(null);
+  const [encryptedPasswordError, setEncryptedPasswordError] = useState<
+    string | null
+  >(null);
+  const [encryptedRestoreConfirm, setEncryptedRestoreConfirm] = useState<{
+    path: string;
+    password: string;
+  } | null>(null);
   const [pathsStatus, setPathsStatus] = useState<PathsStatus>({
     kind: "loading",
   });
   const [openFolderBusy, setOpenFolderBusy] = useState(false);
   const [openFolderError, setOpenFolderError] = useState(false);
+  const [cloudBusy, setCloudBusy] = useState(false);
   const dataBusyRef = useRef(false);
   const autosaveSwitchId = useId();
   const autosaveHintId = useId();
@@ -270,8 +305,23 @@ export function SettingsPage({
     };
   }
 
+  function opbackupFilter() {
+    return {
+      name: t("settings.data.encrypted.filter"),
+      extensions: ["opbackup"],
+    };
+  }
+
+  const dataBusy = dataOp.kind === "loading";
+  const dialogBusy =
+    dataBusy ||
+    cloudBusy ||
+    encryptedPasswordPrompt != null ||
+    encryptedRestoreConfirm != null ||
+    restoreConfirmPath != null;
+
   async function runBackup() {
-    if (dataBusyRef.current) {
+    if (dataBusyRef.current || dialogBusy) {
       return;
     }
     dataBusyRef.current = true;
@@ -296,7 +346,7 @@ export function SettingsPage({
   }
 
   async function runRestore() {
-    if (dataBusyRef.current || restoreConfirmPath != null) {
+    if (dataBusyRef.current || dialogBusy) {
       return;
     }
     try {
@@ -341,6 +391,120 @@ export function SettingsPage({
     }
   }
 
+  async function runEncryptedExport() {
+    if (dataBusyRef.current || dialogBusy) {
+      return;
+    }
+    try {
+      const path = await save({
+        title: t("settings.data.encrypted.exportDialogTitle"),
+        filters: [opbackupFilter()],
+        defaultPath: defaultEncryptedBackupFileName(),
+      });
+      if (path === null) {
+        return;
+      }
+      setEncryptedPasswordError(null);
+      setEncryptedPasswordPrompt({ mode: "export", path });
+    } catch (error) {
+      setDataOp({ kind: "error", op: "encryptedBackup", error });
+    }
+  }
+
+  async function runEncryptedImport() {
+    if (dataBusyRef.current || dialogBusy) {
+      return;
+    }
+    try {
+      const selected = await open({
+        title: t("settings.data.encrypted.importDialogTitle"),
+        multiple: false,
+        directory: false,
+        filters: [opbackupFilter()],
+      });
+      if (selected === null) {
+        return;
+      }
+      const path =
+        typeof selected === "string" ? selected : (selected[0] ?? null);
+      if (path === null) {
+        return;
+      }
+      setEncryptedPasswordError(null);
+      setEncryptedPasswordPrompt({ mode: "import", path });
+    } catch (error) {
+      setDataOp({ kind: "error", op: "encryptedRestore", error });
+    }
+  }
+
+  async function submitEncryptedPassword(password: string) {
+    if (encryptedPasswordPrompt == null || dataBusyRef.current) {
+      return;
+    }
+    const prompt = encryptedPasswordPrompt;
+    if (prompt.mode === "import") {
+      dataBusyRef.current = true;
+      setEncryptedPasswordError(null);
+      setDataOp({ kind: "loading", action: "encryptedRestore" });
+      try {
+        await verifyEncryptedBackupPassword(prompt.path, password);
+        setEncryptedPasswordPrompt(null);
+        setEncryptedPasswordError(null);
+        setDataOp({ kind: "idle" });
+        setEncryptedRestoreConfirm({ path: prompt.path, password });
+      } catch (error) {
+        setEncryptedPasswordError(
+          formatDataOpError(error, "encryptedRestore", locale),
+        );
+        setDataOp({ kind: "idle" });
+      } finally {
+        dataBusyRef.current = false;
+      }
+      return;
+    }
+
+    dataBusyRef.current = true;
+    setEncryptedPasswordError(null);
+    setDataOp({ kind: "loading", action: "encryptedBackup" });
+    try {
+      const report = await exportEncryptedBackup(prompt.path, password);
+      setEncryptedPasswordPrompt(null);
+      setDataOp({ kind: "ok", action: "encryptedBackup", report });
+    } catch (error) {
+      setEncryptedPasswordError(
+        formatDataOpError(error, "encryptedBackup", locale),
+      );
+      setDataOp({ kind: "idle" });
+    } finally {
+      dataBusyRef.current = false;
+    }
+  }
+
+  async function confirmEncryptedRestore() {
+    if (encryptedRestoreConfirm == null || dataBusyRef.current) {
+      return;
+    }
+    const { path, password } = encryptedRestoreConfirm;
+    dataBusyRef.current = true;
+    setDataOp({ kind: "loading", action: "encryptedRestore" });
+    onRestoreBusyChange(true);
+    try {
+      const report = await importEncryptedBackup(path, password);
+      setEncryptedRestoreConfirm(null);
+      onRestoreSucceeded();
+      setDataOp({
+        kind: "ok",
+        action: "restore",
+        report: report.restore,
+      });
+    } catch (error) {
+      setDataOp({ kind: "error", op: "encryptedRestore", error });
+    } finally {
+      dataBusyRef.current = false;
+      onRestoreBusyChange(false);
+    }
+  }
+
   async function handleOpenDataFolder() {
     if (openFolderBusy) {
       return;
@@ -376,7 +540,6 @@ export function SettingsPage({
     window.setTimeout(() => setLayoutResetFlash(false), 2500);
   }
 
-  const dataBusy = dataOp.kind === "loading";
   const pathsInfo = pathsStatus.kind === "ready" ? pathsStatus.info : null;
 
   const navItems: {
@@ -764,17 +927,39 @@ export function SettingsPage({
                 </button>
                 <button
                   type="button"
-                  disabled={dataBusy}
+                  disabled={dialogBusy}
                   onClick={() => void runBackup()}
                 >
                   {t("settings.data.backup")}
                 </button>
                 <button
                   type="button"
-                  disabled={dataBusy}
+                  disabled={dialogBusy}
                   onClick={() => void runRestore()}
                 >
                   {t("settings.data.restore")}
+                </button>
+              </div>
+              <h3 className="settings-subheading">
+                {t("settings.data.encrypted.sectionTitle")}
+              </h3>
+              <p className="settings-note">
+                {t("settings.data.encrypted.sectionNote")}
+              </p>
+              <div className="settings-actions">
+                <button
+                  type="button"
+                  disabled={dialogBusy}
+                  onClick={() => void runEncryptedExport()}
+                >
+                  {t("settings.data.encrypted.export")}
+                </button>
+                <button
+                  type="button"
+                  disabled={dialogBusy}
+                  onClick={() => void runEncryptedImport()}
+                >
+                  {t("settings.data.encrypted.import")}
                 </button>
               </div>
               {openFolderError ? (
@@ -783,6 +968,11 @@ export function SettingsPage({
                 </p>
               ) : null}
               <DataOpView status={dataOp} />
+              <CloudBackupSection
+                busy={dialogBusy}
+                onBusyChange={setCloudBusy}
+                onRestoreSucceeded={onRestoreSucceeded}
+              />
             </SettingsPanel>
           ) : null}
 
@@ -798,7 +988,7 @@ export function SettingsPage({
                 </div>
                 <div>
                   <dt>{t("settings.about.version")}</dt>
-                  <dd>0.5.0</dd>
+                  <dd>0.5.3</dd>
                 </div>
                 <div>
                   <dt>{t("settings.about.focus")}</dt>
@@ -833,6 +1023,48 @@ export function SettingsPage({
             }
           }}
           onConfirm={() => void confirmRestore()}
+        />
+      ) : null}
+
+      {encryptedPasswordPrompt != null ? (
+        <BackupPasswordDialog
+          mode={encryptedPasswordPrompt.mode}
+          busy={
+            dataBusy &&
+            dataOp.kind === "loading" &&
+            (dataOp.action === "encryptedBackup" ||
+              dataOp.action === "encryptedRestore")
+          }
+          errorMessage={encryptedPasswordError}
+          onCancel={() => {
+            if (!dataBusy) {
+              setEncryptedPasswordPrompt(null);
+              setEncryptedPasswordError(null);
+            }
+          }}
+          onSubmit={(password) => void submitEncryptedPassword(password)}
+        />
+      ) : null}
+
+      {encryptedRestoreConfirm != null ? (
+        <ConfirmDialog
+          title={t("settings.data.encrypted.importDialogTitle")}
+          message={encryptedRestoreConfirmMessage(locale)}
+          confirmLabel={
+            dataBusy &&
+            dataOp.kind === "loading" &&
+            dataOp.action === "encryptedRestore"
+              ? t("settings.data.encrypted.importing")
+              : t("settings.data.encrypted.importConfirm")
+          }
+          busy={dataBusy}
+          danger
+          onCancel={() => {
+            if (!dataBusy) {
+              setEncryptedRestoreConfirm(null);
+            }
+          }}
+          onConfirm={() => void confirmEncryptedRestore()}
         />
       ) : null}
     </div>
@@ -926,13 +1158,15 @@ function DataOpView({ status }: { status: DataOpStatus }) {
     return <p className="status">{t("settings.data.idle")}</p>;
   }
   if (status.kind === "loading") {
-    return (
-      <p className="status">
-        {status.action === "backup"
-          ? t("settings.data.backingUp")
-          : t("settings.data.restoring")}
-      </p>
-    );
+    const loadingCopy =
+      status.action === "backup"
+        ? t("settings.data.backingUp")
+        : status.action === "encryptedBackup"
+          ? t("settings.data.encrypted.exporting")
+          : status.action === "encryptedRestore"
+            ? t("settings.data.encrypted.importing")
+            : t("settings.data.restoring");
+    return <p className="status">{loadingCopy}</p>;
   }
   if (status.kind === "error") {
     return (
@@ -944,6 +1178,13 @@ function DataOpView({ status }: { status: DataOpStatus }) {
   if (status.action === "backup") {
     return (
       <p className="status status--ok">{t("settings.data.backupSuccess")}</p>
+    );
+  }
+  if (status.action === "encryptedBackup") {
+    return (
+      <p className="status status--ok">
+        {formatEncryptedBackupSuccess(status.report, locale)}
+      </p>
     );
   }
   return (

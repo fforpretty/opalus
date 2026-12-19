@@ -167,7 +167,9 @@ fn vacuum_into(connection: &Connection, dest: &Path) -> Result<(), AppError> {
 /// Note: Rust's `fs::rename` on Windows can replace an existing `dest` in practice, so it is
 /// not used here. Filesystems without hard links (e.g. some FAT volumes) will fail publish
 /// with a clear I/O error rather than risk clobbering.
-fn publish_no_clobber(temp: &Path, dest: &Path) -> io::Result<()> {
+///
+/// Shared with encrypted backup packaging so destinations are never overwritten.
+pub(crate) fn publish_no_clobber(temp: &Path, dest: &Path) -> io::Result<()> {
     fs::hard_link(temp, dest)?;
     // Destination now references the backup; remove the temporary directory entry.
     match fs::remove_file(temp) {

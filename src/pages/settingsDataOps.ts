@@ -1,19 +1,41 @@
 import { AppError } from "../services/errors";
-import type { RestoreReport } from "../types/commands";
+import type {
+  EncryptedBackupExportReport,
+  RestoreReport,
+} from "../types/commands";
 import { getLocale, t, type Locale } from "../i18n";
 
 export function restoreConfirmMessage(locale: Locale = getLocale()): string {
   return t("settings.data.restoreConfirm", locale);
 }
 
+export function encryptedRestoreConfirmMessage(
+  locale: Locale = getLocale(),
+): string {
+  return t("settings.data.encrypted.restoreConfirm", locale);
+}
+
 /** Which Settings data operation produced the error (drives fixed copy). */
-export type DataOpKind = "backup" | "restore";
+export type DataOpKind =
+  | "backup"
+  | "restore"
+  | "encryptedBackup"
+  | "encryptedRestore";
 
 const BACKUP_ERROR_KEYS = {
   VALIDATION: "errors.backup.validation",
   IO: "errors.backup.io",
   DATABASE: "errors.backup.database",
   DATABASE_UNAVAILABLE: "errors.backup.databaseUnavailable",
+} as const;
+
+const ENCRYPTED_BACKUP_ERROR_KEYS = {
+  VALIDATION: "errors.encryptedBackup.validation",
+  IO: "errors.encryptedBackup.io",
+  DATABASE: "errors.encryptedBackup.database",
+  DATABASE_UNAVAILABLE: "errors.encryptedBackup.databaseUnavailable",
+  BACKUP_PACKAGE_INVALID: "errors.encryptedBackup.packageInvalid",
+  BACKUP_DECRYPT_FAILED: "errors.encryptedBackup.decryptFailed",
 } as const;
 
 const RESTORE_ERROR_KEYS = {
@@ -24,6 +46,8 @@ const RESTORE_ERROR_KEYS = {
   DATABASE_UNAVAILABLE: "errors.restore.databaseUnavailable",
   IO: "errors.restore.io",
   DATABASE: "errors.restore.database",
+  BACKUP_PACKAGE_INVALID: "errors.encryptedBackup.packageInvalid",
+  BACKUP_DECRYPT_FAILED: "errors.encryptedBackup.decryptFailed",
 } as const;
 
 /** Default Save Dialog filename: opalus-backup-YYYYMMDD-HHmmss.sqlite */
@@ -36,6 +60,18 @@ export function defaultBackupFileName(date: Date = new Date()): string {
   const mi = pad(date.getMinutes());
   const ss = pad(date.getSeconds());
   return `opalus-backup-${yyyy}${mm}${dd}-${hh}${mi}${ss}.sqlite`;
+}
+
+/** Default Save Dialog filename for encrypted packages. */
+export function defaultEncryptedBackupFileName(date: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const yyyy = date.getFullYear();
+  const mm = pad(date.getMonth() + 1);
+  const dd = pad(date.getDate());
+  const hh = pad(date.getHours());
+  const mi = pad(date.getMinutes());
+  const ss = pad(date.getSeconds());
+  return `opalus-backup-${yyyy}${mm}${dd}-${hh}${mi}${ss}.opbackup`;
 }
 
 /**
@@ -51,7 +87,12 @@ export function formatDataOpError(
   locale: Locale = getLocale(),
 ): string {
   if (error instanceof AppError) {
-    const catalog = op === "backup" ? BACKUP_ERROR_KEYS : RESTORE_ERROR_KEYS;
+    const catalog =
+      op === "backup"
+        ? BACKUP_ERROR_KEYS
+        : op === "encryptedBackup"
+          ? ENCRYPTED_BACKUP_ERROR_KEYS
+          : RESTORE_ERROR_KEYS;
     const key = catalog[error.code as keyof typeof catalog];
     if (key !== undefined) {
       return t(key, locale);
@@ -68,6 +109,17 @@ export function formatRestoreSuccess(
   return t("settings.data.restoreSuccess", locale, {
     applied: report.applied_prefix_len,
     known: report.known_migration_count,
+  });
+}
+
+export function formatEncryptedBackupSuccess(
+  report: EncryptedBackupExportReport,
+  locale: Locale = getLocale(),
+): string {
+  const sizeMb = (report.size_bytes / (1024 * 1024)).toFixed(2);
+  return t("settings.data.encrypted.exportSuccess", locale, {
+    sizeMb,
+    createdAt: report.created_at_utc,
   });
 }
 

@@ -65,10 +65,28 @@ pub struct AccountAuthService {
 impl AccountAuthService {
     /// Soft bootstrap: never fails the process. May attempt one refresh if needed.
     pub fn bootstrap() -> Self {
+        let service = Self::new_unsigned_shell();
+        {
+            let _gate = service
+                .mutation_gate
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            service.restore_from_keyring_locked();
+        }
+        service
+    }
+
+    /// Test helper: signed-out service that does not restore a real Keyring session.
+    #[cfg(test)]
+    pub fn bootstrap_signed_out_for_tests() -> Self {
+        Self::new_unsigned_shell()
+    }
+
+    fn new_unsigned_shell() -> Self {
         let config = load_supabase_config();
         let credentials = AccountCredentialStore::new();
         let keyring_available = credentials.probe_available();
-        let service = Self {
+        Self {
             config,
             credentials,
             http: UreqAuthClient::new(),
@@ -88,15 +106,7 @@ impl AccountAuthService {
                 session: None,
             }),
             mutation_gate: Mutex::new(()),
-        };
-        {
-            let _gate = service
-                .mutation_gate
-                .lock()
-                .unwrap_or_else(|e| e.into_inner());
-            service.restore_from_keyring_locked();
         }
-        service
     }
 
     pub fn config(&self) -> &SupabaseConfig {

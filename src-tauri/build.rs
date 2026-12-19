@@ -19,8 +19,12 @@ fn main() {
 
     emit_auth_rustc_env("OPALUS_SUPABASE_URL");
     emit_auth_rustc_env("OPALUS_SUPABASE_PUBLISHABLE_KEY");
+    emit_auth_rustc_env("OPALUS_GOOGLE_OAUTH_CLIENT_ID");
+    emit_auth_rustc_env("OPALUS_GOOGLE_OAUTH_CLIENT_SECRET");
     println!("cargo:rerun-if-env-changed=OPALUS_SUPABASE_URL");
     println!("cargo:rerun-if-env-changed=OPALUS_SUPABASE_PUBLISHABLE_KEY");
+    println!("cargo:rerun-if-env-changed=OPALUS_GOOGLE_OAUTH_CLIENT_ID");
+    println!("cargo:rerun-if-env-changed=OPALUS_GOOGLE_OAUTH_CLIENT_SECRET");
 
     tauri_build::build()
 }
@@ -63,8 +67,13 @@ fn apply_dotenv_if_present(path: &Path) {
 }
 
 fn is_allowed_dotenv_key(key: &str) -> bool {
-    // Only forward known public Auth client keys from `.env`.
-    key == "OPALUS_SUPABASE_URL" || key == "OPALUS_SUPABASE_PUBLISHABLE_KEY"
+    // Only forward known public Auth / Google Desktop OAuth client keys from `.env`.
+    // Google Desktop "client secret" is required by Google's token endpoint even with
+    // PKCE; it is still treated as installable public-client material (never service_role).
+    key == "OPALUS_SUPABASE_URL"
+        || key == "OPALUS_SUPABASE_PUBLISHABLE_KEY"
+        || key == "OPALUS_GOOGLE_OAUTH_CLIENT_ID"
+        || key == "OPALUS_GOOGLE_OAUTH_CLIENT_SECRET"
 }
 
 fn strip_dotenv_quotes(value: &str) -> String {

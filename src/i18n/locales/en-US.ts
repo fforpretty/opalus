@@ -24,6 +24,19 @@ export const enUS = {
   "errors.restore.database":
     "Restore failed because of a database error. If OPALUS still opens normally, your original data was likely kept; otherwise keep your backups and contact support.",
 
+  "errors.encryptedBackup.validation":
+    "Encrypted backup could not start. Choose a new .opbackup file name that does not already exist, and use a password of at least 8 characters.",
+  "errors.encryptedBackup.io":
+    "Encrypted backup failed because the destination could not be written. Check disk space and folder permissions, then try again.",
+  "errors.encryptedBackup.database":
+    "Encrypted backup failed while copying your data. Your current workspace was not changed. Try again, or save somewhere else.",
+  "errors.encryptedBackup.databaseUnavailable":
+    "Encrypted backup is unavailable because the local database is not ready. Restart OPALUS and try again.",
+  "errors.encryptedBackup.packageInvalid":
+    "That file is not a valid or supported OPALUS encrypted backup. Your current data was not changed.",
+  "errors.encryptedBackup.decryptFailed":
+    "The backup password is incorrect or the file is damaged. Your current data was not changed.",
+
   "errors.askAi.generic":
     "Something went wrong while asking AI. Please try again.",
   "errors.askAi.timeout":
@@ -148,6 +161,101 @@ export const enUS = {
   "settings.data.openFolderError": "Could not open the data folder.",
   "settings.data.pathsLoading": "Loading paths…",
   "settings.data.pathsError": "Could not read data paths.",
+  "settings.data.encrypted.sectionTitle": "Encrypted backup",
+  "settings.data.encrypted.sectionNote":
+    "Creates a password-protected .opbackup file you can store anywhere (including your own cloud drive later). Losing the password means the backup cannot be recovered.",
+  "settings.data.encrypted.export": "Export encrypted backup",
+  "settings.data.encrypted.import": "Restore encrypted backup",
+  "settings.data.encrypted.filter": "OPALUS encrypted backup",
+  "settings.data.encrypted.exportDialogTitle": "Export encrypted backup",
+  "settings.data.encrypted.importDialogTitle": "Restore encrypted backup",
+  "settings.data.encrypted.exportPasswordTitle": "Set backup password",
+  "settings.data.encrypted.importPasswordTitle": "Enter backup password",
+  "settings.data.encrypted.exportPasswordNote":
+    "Choose a password for this backup file. You will need the same password to restore it on any computer.",
+  "settings.data.encrypted.importPasswordNote":
+    "Enter the password used when this encrypted backup was created.",
+  "settings.data.encrypted.passwordLossWarning":
+    "If you lose this password, the encrypted backup cannot be recovered. OPALUS does not keep a copy of the password.",
+  "settings.data.encrypted.password": "Backup password",
+  "settings.data.encrypted.passwordConfirm": "Confirm password",
+  "settings.data.encrypted.passwordTooShort":
+    "Use at least 8 characters for the backup password.",
+  "settings.data.encrypted.passwordMismatch":
+    "The password and confirmation do not match.",
+  "settings.data.encrypted.exportConfirm": "Create backup",
+  "settings.data.encrypted.continue": "Continue",
+  "settings.data.encrypted.importConfirm": "Restore",
+  "settings.data.encrypted.exporting": "Encrypting backup…",
+  "settings.data.encrypted.verifying": "Verifying password…",
+  "settings.data.encrypted.importing": "Decrypting and restoring…",
+  "settings.data.encrypted.exportSuccess":
+    "Encrypted backup saved ({sizeMb} MB). Created at {createdAt}.",
+  "settings.data.encrypted.restoreConfirm":
+    "Restore will decrypt the selected .opbackup and replace your current local database. OPALUS creates a safety copy before switching. Back up your current data first if you are unsure. Continue?",
+
+  "errors.cloudBackup.accountRequired":
+    "Sign in to your OPALUS account to use cloud backup. Local backups still work without signing in.",
+  "errors.cloudBackup.googleNotConfigured":
+    "Google Drive is not configured in this build. Set OPALUS_GOOGLE_OAUTH_CLIENT_ID and OPALUS_GOOGLE_OAUTH_CLIENT_SECRET in .env, then rebuild.",
+  "errors.cloudBackup.googleAuthRequired":
+    "Connect Google Drive before using cloud backup.",
+  "errors.cloudBackup.googleAuthExpired":
+    "Google Drive authorization expired. Reconnect Google Drive.",
+  "errors.cloudBackup.googleAuthRevoked":
+    "Google Drive authorization was revoked. Reconnect Google Drive.",
+  "errors.cloudBackup.googleOauthCancelled":
+    "Google Drive authorization was cancelled.",
+  "errors.cloudBackup.permissionDenied":
+    "Google Drive denied permission for this operation.",
+  "errors.cloudBackup.quotaExceeded":
+    "Google Drive storage quota was exceeded.",
+  "errors.cloudBackup.notFound":
+    "That cloud backup was not found. It may have been deleted outside OPALUS.",
+  "errors.cloudBackup.network":
+    "Could not reach Google Drive. Check your network and try again.",
+  "errors.cloudBackup.uploadFailed":
+    "Cloud backup upload failed. Your local data was not changed.",
+  "errors.cloudBackup.downloadFailed":
+    "Cloud backup download failed. Your local data was not changed.",
+  "errors.cloudBackup.invalid":
+    "The cloud backup file is invalid or could not be verified. Your local data was not changed.",
+  "errors.cloudBackup.keyringUnavailable":
+    "The system credential store is unavailable, so Google Drive cannot be connected securely.",
+  "errors.cloudBackup.validation":
+    "The cloud backup request could not be validated. Check your input and try again.",
+
+  "settings.data.cloud.sectionTitle": "Cloud backup (Google Drive)",
+  "settings.data.cloud.sectionNote":
+    "Upload encrypted .opbackup files to your own Google Drive. OPALUS never uploads plaintext databases. Requires an OPALUS account and a separate Google authorization.",
+  "settings.data.cloud.loading": "Loading cloud backup status…",
+  "settings.data.cloud.signInRequired":
+    "Sign in under Settings → Account to connect Google Drive and manage cloud backups. Local backups remain available.",
+  "settings.data.cloud.notConfigured":
+    "Google Drive is not configured in this build. Add the Desktop OAuth Client ID and Client Secret to .env, then rebuild.",
+  "settings.data.cloud.notConnected": "Google Drive is not connected.",
+  "settings.data.cloud.connected": "Connected to Google Drive as {email}.",
+  "settings.data.cloud.connect": "Connect Google Drive",
+  "settings.data.cloud.connecting":
+    "Waiting for Google authorization in the browser…",
+  "settings.data.cloud.cancel": "Cancel",
+  "settings.data.cloud.disconnect": "Disconnect Google Drive",
+  "settings.data.cloud.disconnectConfirm":
+    "Disconnect Google Drive on this computer? Existing cloud backups stay in your Drive. You can reconnect later.",
+  "settings.data.cloud.connectSuccess": "Google Drive connected.",
+  "settings.data.cloud.disconnectSuccess": "Google Drive disconnected.",
+  "settings.data.cloud.create": "Create cloud backup",
+  "settings.data.cloud.createSuccess":
+    "Cloud backup uploaded ({sizeMb} MB).",
+  "settings.data.cloud.emptyList": "No cloud backups yet.",
+  "settings.data.cloud.restore": "Restore",
+  "settings.data.cloud.restoreConfirm":
+    "Download and restore this encrypted cloud backup? It will replace your current local database. OPALUS creates a safety copy before switching.",
+  "settings.data.cloud.delete": "Delete",
+  "settings.data.cloud.deleteTitle": "Delete cloud backup",
+  "settings.data.cloud.deleteConfirm":
+    "Delete this backup from Google Drive? This cannot be undone from OPALUS.",
+  "settings.data.cloud.deleteSuccess": "Cloud backup deleted.",
 
   "settings.appearance.title": "Appearance",
   "settings.appearance.description":

@@ -91,6 +91,8 @@ pub fn classify_app_error(error: &AppError) -> &'static str {
         AppError::RestoreValidationFailed(_) => "RESTORE_VALIDATION_FAILED",
         AppError::RestoreAborted(_) => "RESTORE_ABORTED",
         AppError::RestoreRolledBack(_) => "RESTORE_ROLLED_BACK",
+        AppError::BackupPackageInvalid(_) => "BACKUP_PACKAGE_INVALID",
+        AppError::BackupDecryptFailed(_) => "BACKUP_DECRYPT_FAILED",
         AppError::Io(_) => "IO",
         AppError::Validation(_) => "VALIDATION",
         AppError::NotFound(_) => "NOT_FOUND",

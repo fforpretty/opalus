@@ -4,6 +4,8 @@ pub mod ai_provider_configs;
 pub mod auth;
 pub mod app_data;
 pub mod backup;
+pub mod cloud_backup;
+pub mod encrypted_backup;
 pub mod chapters;
 pub mod db_lock;
 pub mod export;

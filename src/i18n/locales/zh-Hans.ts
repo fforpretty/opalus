@@ -20,6 +20,19 @@ export const zhHans: Record<MessageKey, string> = {
   "errors.restore.database":
     "恢复因为数据问题失败了。如果 OPALUS 还能正常打开，说明原数据大概率没被替换；否则请保留备份并寻求帮助。",
 
+  "errors.encryptedBackup.validation":
+    "无法开始加密备份。请选择一个尚不存在的 .opbackup 文件名，并使用至少 8 个字符的密码。",
+  "errors.encryptedBackup.io":
+    "加密备份没能写入目标位置。请检查磁盘空间和文件夹权限后再试。",
+  "errors.encryptedBackup.database":
+    "复制数据时加密备份失败，你的当前内容没有被改动。请重试，或换个保存位置。",
+  "errors.encryptedBackup.databaseUnavailable":
+    "数据暂时不可用，无法进行加密备份。请重启 OPALUS 后再试。",
+  "errors.encryptedBackup.packageInvalid":
+    "所选文件不是有效或受支持的 OPALUS 加密备份。当前数据未被改动。",
+  "errors.encryptedBackup.decryptFailed":
+    "备份密码不正确，或文件已损坏。当前数据未被改动。",
+
   "errors.askAi.generic": "AI 问答出错，请重试。",
   "errors.askAi.timeout": "AI 服务超时，请稍后重试。",
   "errors.askAi.http":
@@ -123,6 +136,90 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.data.openFolderError": "无法打开数据文件夹。",
   "settings.data.pathsLoading": "正在读取路径…",
   "settings.data.pathsError": "无法读取数据路径。",
+  "settings.data.encrypted.sectionTitle": "加密备份",
+  "settings.data.encrypted.sectionNote":
+    "生成受密码保护的 .opbackup 文件，可自行存放（后续也可上传到你自己的云盘）。丢失密码后备份将无法恢复。",
+  "settings.data.encrypted.export": "导出加密备份",
+  "settings.data.encrypted.import": "恢复加密备份",
+  "settings.data.encrypted.filter": "OPALUS 加密备份",
+  "settings.data.encrypted.exportDialogTitle": "导出加密备份",
+  "settings.data.encrypted.importDialogTitle": "恢复加密备份",
+  "settings.data.encrypted.exportPasswordTitle": "设置备份密码",
+  "settings.data.encrypted.importPasswordTitle": "输入备份密码",
+  "settings.data.encrypted.exportPasswordNote":
+    "请为本备份文件设置密码。在任何电脑上恢复时都需要同一密码。",
+  "settings.data.encrypted.importPasswordNote":
+    "请输入创建此加密备份时使用的密码。",
+  "settings.data.encrypted.passwordLossWarning":
+    "如果丢失此密码，加密备份将无法恢复。OPALUS 不会保存你的密码副本。",
+  "settings.data.encrypted.password": "备份密码",
+  "settings.data.encrypted.passwordConfirm": "确认密码",
+  "settings.data.encrypted.passwordTooShort": "备份密码至少需要 8 个字符。",
+  "settings.data.encrypted.passwordMismatch": "两次输入的密码不一致。",
+  "settings.data.encrypted.exportConfirm": "创建备份",
+  "settings.data.encrypted.continue": "继续",
+  "settings.data.encrypted.importConfirm": "恢复",
+  "settings.data.encrypted.exporting": "正在加密备份…",
+  "settings.data.encrypted.verifying": "正在验证密码…",
+  "settings.data.encrypted.importing": "正在解密并恢复…",
+  "settings.data.encrypted.exportSuccess":
+    "加密备份已保存（{sizeMb} MB）。创建时间：{createdAt}。",
+  "settings.data.encrypted.restoreConfirm":
+    "恢复将解密所选 .opbackup 并替换当前本地数据库。切换前 OPALUS 会创建安全副本。若不确定，请先备份当前数据。是否继续？",
+
+  "errors.cloudBackup.accountRequired":
+    "请先登录 OPALUS 账号后再使用云备份。本地备份无需登录仍可使用。",
+  "errors.cloudBackup.googleNotConfigured":
+    "当前构建未配置 Google Drive。请在 .env 设置 OPALUS_GOOGLE_OAUTH_CLIENT_ID 与 OPALUS_GOOGLE_OAUTH_CLIENT_SECRET 后重新编译。",
+  "errors.cloudBackup.googleAuthRequired":
+    "请先连接 Google Drive 后再使用云备份。",
+  "errors.cloudBackup.googleAuthExpired":
+    "Google Drive 授权已过期，请重新连接。",
+  "errors.cloudBackup.googleAuthRevoked":
+    "Google Drive 授权已被撤销，请重新连接。",
+  "errors.cloudBackup.googleOauthCancelled": "已取消 Google Drive 授权。",
+  "errors.cloudBackup.permissionDenied": "Google Drive 拒绝了本次操作权限。",
+  "errors.cloudBackup.quotaExceeded": "Google Drive 存储空间不足。",
+  "errors.cloudBackup.notFound":
+    "找不到该云备份，可能已在 Google Drive 中被删除。",
+  "errors.cloudBackup.network": "无法连接 Google Drive，请检查网络后重试。",
+  "errors.cloudBackup.uploadFailed": "云备份上传失败，本地数据未被改动。",
+  "errors.cloudBackup.downloadFailed": "云备份下载失败，本地数据未被改动。",
+  "errors.cloudBackup.invalid":
+    "云备份文件无效或未能通过校验，本地数据未被改动。",
+  "errors.cloudBackup.keyringUnavailable":
+    "系统凭据存储不可用，无法安全连接 Google Drive。",
+  "errors.cloudBackup.validation": "云备份请求未通过校验，请检查后重试。",
+
+  "settings.data.cloud.sectionTitle": "云备份（Google Drive）",
+  "settings.data.cloud.sectionNote":
+    "将加密的 .opbackup 文件上传到你自己的 Google Drive。OPALUS 不会上传明文数据库。需要 OPALUS 账号，并单独完成 Google 授权。",
+  "settings.data.cloud.loading": "正在读取云备份状态…",
+  "settings.data.cloud.signInRequired":
+    "请先在「设置 → 账号」登录后，再连接 Google Drive 并管理云备份。本地备份仍然可用。",
+  "settings.data.cloud.notConfigured":
+    "当前构建未配置 Google Drive。请在 .env 设置 Desktop 客户端的 Client ID 与 Client Secret 后重新编译。",
+  "settings.data.cloud.notConnected": "尚未连接 Google Drive。",
+  "settings.data.cloud.connected": "已连接 Google Drive（{email}）。",
+  "settings.data.cloud.connect": "连接 Google Drive",
+  "settings.data.cloud.connecting": "正在等待浏览器完成 Google 授权…",
+  "settings.data.cloud.cancel": "取消",
+  "settings.data.cloud.disconnect": "断开 Google Drive",
+  "settings.data.cloud.disconnectConfirm":
+    "断开本机的 Google Drive 连接？云端已有备份仍会保留在你的网盘中，之后可重新连接。",
+  "settings.data.cloud.connectSuccess": "已连接 Google Drive。",
+  "settings.data.cloud.disconnectSuccess": "已断开 Google Drive。",
+  "settings.data.cloud.create": "创建云备份",
+  "settings.data.cloud.createSuccess": "云备份已上传（{sizeMb} MB）。",
+  "settings.data.cloud.emptyList": "还没有云备份。",
+  "settings.data.cloud.restore": "恢复",
+  "settings.data.cloud.restoreConfirm":
+    "下载并恢复此加密云备份？这将替换当前本地数据库。切换前 OPALUS 会创建安全副本。",
+  "settings.data.cloud.delete": "删除",
+  "settings.data.cloud.deleteTitle": "删除云备份",
+  "settings.data.cloud.deleteConfirm":
+    "从 Google Drive 删除此备份？此操作无法在 OPALUS 中撤销。",
+  "settings.data.cloud.deleteSuccess": "云备份已删除。",
 
   "settings.appearance.title": "外观",
   "settings.appearance.description": "选择浅色、深色，或跟随系统。",

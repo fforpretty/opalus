@@ -1,5 +1,55 @@
 # OPALUS — Release Notes
 
+## v0.5.3 Early Access (Windows x64)
+
+**Installer:** `OPALUS_0.5.3_x64-setup.exe`  
+**Compared to:** v0.5.0
+
+### Highlights
+
+- **Encrypted local backup** — Settings → Data can export/import password-protected `.opbackup` packages (Argon2id + XChaCha20-Poly1305). Lost passwords cannot be recovered.
+- **Google Drive cloud backup** — After signing in to OPALUS and authorizing Google (Desktop OAuth + PKCE), upload and restore encrypted backups to your own Drive. Plaintext SQLite is never uploaded. Uses the Windows system proxy when configured.
+- **Build config** — Optional `OPALUS_GOOGLE_OAUTH_CLIENT_ID` / `OPALUS_GOOGLE_OAUTH_CLIENT_SECRET` via repo-root `.env` (see `.env.example`). Google’s token endpoint still requires the Desktop client secret even with PKCE.
+
+### Install
+
+1. Download **`OPALUS_0.5.3_x64-setup.exe`** from this Release.
+2. Run the installer. Unsigned build: if SmartScreen appears, use **More info → Run anyway** only if you trust this official Release.
+3. WebView2 is required; first install may need network if WebView2 is missing.
+
+### Notes
+
+- Still Early Access: no code signing, no auto-updater, no full cloud sync (Drive backup is opt-in, encrypted packages only).
+- Cloud backup needs an OPALUS account, Google Desktop OAuth credentials in the build, and network access to Google (system proxy / TUN if required).
+- Full behavior: [`USER_GUIDE.md`](./USER_GUIDE.md) · gaps: [`LIMITATIONS.md`](./LIMITATIONS.md) · help: [`TROUBLESHOOTING.md`](./TROUBLESHOOTING.md)
+
+---
+
+## v0.5.3 Early Access（简体中文）
+
+**安装包：** `OPALUS_0.5.3_x64-setup.exe`  
+**相对版本：** v0.5.0
+
+### 主要更新
+
+- **本地加密备份** — 设置 → 数据可导出/导入密码保护的 `.opbackup`（Argon2id + XChaCha20-Poly1305）。密码丢失无法恢复。
+- **Google Drive 云备份** — 登录 OPALUS 并完成 Google 授权后，可将加密备份上传到你自己的网盘并恢复。不会上传明文 SQLite。若系统已配置代理会自动使用。
+- **构建配置** — 可选通过仓库根目录 `.env` 嵌入 `OPALUS_GOOGLE_OAUTH_CLIENT_ID` / `OPALUS_GOOGLE_OAUTH_CLIENT_SECRET`（见 `.env.example`）。即便使用 PKCE，Google 换票仍要求 Desktop 客户端密钥。
+
+### 安装
+
+1. 从本 Release 下载 **`OPALUS_0.5.3_x64-setup.exe`**。
+2. 运行安装程序。未签名：若出现 SmartScreen，仅在确认来自本仓库官方 Release 时选择 **更多信息 → 仍要运行**。
+3. 需要 WebView2；若本机没有，首次安装可能需联网下载。
+
+### 说明
+
+- 仍为 Early Access：无代码签名、无自动更新、无完整云同步（Drive 云备份为可选，且仅加密包）。
+- 云备份需要 OPALUS 账号、构建时嵌入的 Google Desktop OAuth 凭据，以及可达 Google 的网络（必要时开系统代理/TUN）。
+- 完整说明：[`USER_GUIDE.md`](./USER_GUIDE.md) · 限制：[`LIMITATIONS.md`](./LIMITATIONS.md) · 排障：[`TROUBLESHOOTING.md`](./TROUBLESHOOTING.md)
+
+---
+
 ## v0.5.0 Early Access (Windows x64)
 
 **Installer:** `OPALUS_0.5.0_x64-setup.exe`  

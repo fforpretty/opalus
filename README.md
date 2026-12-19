@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-**v0.5.0 Early Access** — a desktop writing and knowledge workspace for novelists and long-form writers.
+**v0.5.3 Early Access** — a desktop writing and knowledge workspace for novelists and long-form writers.
 
 OPALUS helps you manage projects, chapters, and worldbuilding in one place. When you want help, configure your own OpenAI-compatible model provider and use the docked **Agent** rail to search, ask, and propose changes that apply only after you confirm.
 
@@ -12,10 +12,10 @@ OPALUS helps you manage projects, chapters, and worldbuilding in one place. When
 
 ## Status (Early Access)
 
-- **OPALUS v0.5.0 Early Access** for **Windows x64**
-- Windows installer: **`OPALUS_0.5.0_x64-setup.exe`** (distributed from this repository’s **GitHub Releases** when the v0.5.0 Release is published)
+- **OPALUS v0.5.3 Early Access** for **Windows x64**
+- Windows installer: **`OPALUS_0.5.3_x64-setup.exe`** (distributed from this repository’s **GitHub Releases** when the v0.5.3 Release is published)
 - **No code signing** yet — Windows SmartScreen may warn on first run
-- **No** cloud sync or automatic updater
+- **No** full cloud sync or automatic updater; optional encrypted backups to your own Google Drive
 - **Optional** account identity in Settings (not required for local writing)
 - Core **Writing** and **Knowledge** work **offline**
 - **Agent** model features need a configured AI provider (and network when that provider is remote)
@@ -56,12 +56,13 @@ Known gaps: [`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md).
 ### Data
 
 - Manual **backup / restore** of the local database from Settings (restore confirms in-app)
+- Password-protected **encrypted `.opbackup`** export/import; optional **Google Drive** upload of those packages when signed in
 - API keys in **Windows Credential Manager** (not plaintext in SQLite)
 
 ## Install (Windows x64)
 
-1. Open this repository’s **GitHub Releases** page and select the **v0.5.0** Release (once published).
-2. Download **`OPALUS_0.5.0_x64-setup.exe`**.
+1. Open this repository’s **GitHub Releases** page and select the **v0.5.3** Release (once published).
+2. Download **`OPALUS_0.5.3_x64-setup.exe`**.
 3. Run the installer. If **SmartScreen** appears (“Windows protected your PC”), choose **More info** → **Run anyway** only if you trust this Release from the official repository.
 4. First launch creates the local database under `%APPDATA%\com.opalus.app\`.
 
@@ -99,9 +100,9 @@ Do not paste API keys, full manuscripts, or live databases into public issues.
 
 Full list: [`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md).
 
-## What’s new in v0.5.0
+## What’s new in v0.5.3
 
-Optional OPALUS account (sign-up / sign-in, change password, forgot-password with email code), Agent knowledge attach and implicit open-document context, plus earlier writing-focus and statistics work. Full notes: [`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md).
+Encrypted local `.opbackup` export/import, plus optional Google Drive cloud backup of those packages after OPALUS sign-in (never uploads plaintext SQLite). Full notes: [`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md).
 
 ## User docs
 
@@ -131,7 +132,7 @@ npm run tauri build
 Typical artifacts:
 
 - `src-tauri/target/release/opalus.exe`
-- `src-tauri/target/release/bundle/nsis/OPALUS_0.5.0_x64-setup.exe`
+- `src-tauri/target/release/bundle/nsis/OPALUS_0.5.3_x64-setup.exe`
 
 | Command | Purpose |
 |---------|---------|

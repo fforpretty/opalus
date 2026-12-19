@@ -1,5 +1,6 @@
 mod account;
 mod ai;
+mod cloud_backup;
 mod commands;
 mod db;
 mod diagnostics;
@@ -49,6 +50,7 @@ pub fn run() {
             // Soft account init: missing Supabase config / keyring issues never
             // abort startup or touch SQLite.
             app.manage(AccountAuthService::bootstrap());
+            app.manage(crate::cloud_backup::CloudBackupService::bootstrap());
             let import_staging = Arc::new(ImportStagingStore::new());
             import_staging::init_global(import_staging.clone());
             app.manage(import_staging);
@@ -77,6 +79,18 @@ pub fn run() {
             commands::export::export_chapter_pdf,
             commands::backup::backup_database,
             commands::restore::restore_database,
+            commands::encrypted_backup::export_encrypted_backup,
+            commands::encrypted_backup::verify_encrypted_backup_password,
+            commands::encrypted_backup::import_encrypted_backup,
+            commands::cloud_backup::cloud_backup_status,
+            commands::cloud_backup::cloud_backup_connect_google,
+            commands::cloud_backup::cloud_backup_disconnect_google,
+            commands::cloud_backup::cloud_backup_list,
+            commands::cloud_backup::cloud_backup_create,
+            commands::cloud_backup::cloud_backup_delete,
+            commands::cloud_backup::cloud_backup_restore,
+            commands::cloud_backup::cloud_backup_progress,
+            commands::cloud_backup::cloud_backup_cancel,
             commands::ai::ask_ai_about_project,
             commands::agent::agent_list_sessions,
             commands::agent::agent_create_session,
