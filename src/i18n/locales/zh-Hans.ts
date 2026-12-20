@@ -114,13 +114,15 @@ export const zhHans: Record<MessageKey, string> = {
 
   "settings.data.restoreConfirm":
     "恢复将用所选备份替换当前本地数据库。切换前 OPALUS 会创建当前数据库的安全副本。若不确定，请先备份当前数据。是否继续？",
-  "settings.data.restoreSuccess":
-    "恢复成功。已应用迁移：{applied}；已知迁移：{known}。",
+  "settings.data.restoreSuccess": "恢复成功。",
   "settings.data.backupSuccess": "备份成功。",
   "settings.data.title": "数据",
-  "settings.data.description": "备份与恢复你的数据。",
-  "settings.data.note":
-    "备份会把当前数据另存为一个文件；恢复会用备份覆盖当前数据，操作前会先请你确认。主题、语言等设置偏好不会包含在数据库备份中。",
+  "settings.data.description": "备份与恢复本机的写作与知识数据。",
+  "settings.data.local.title": "本地备份",
+  "settings.data.local.hint":
+    "将数据另存为文件，或从已有备份恢复。主题与语言等设置不包含在内。",
+  "settings.data.files.title": "数据文件夹",
+  "settings.data.files.hint": "打开 OPALUS 存放本机数据的文件夹。",
   "settings.data.backup": "备份",
   "settings.data.restore": "恢复",
   "settings.data.idle": "还没有进行备份或恢复。",
@@ -129,18 +131,14 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.data.backupDialogTitle": "备份数据库",
   "settings.data.restoreDialogTitle": "恢复数据库",
   "settings.data.sqliteFilter": "SQLite 数据库",
-  "settings.data.appDataDir": "数据目录",
-  "settings.data.databasePath": "数据库文件",
-  "settings.data.openFolder": "打开数据文件夹",
+  "settings.data.openFolder": "打开文件夹",
   "settings.data.openFolderBusy": "正在打开…",
   "settings.data.openFolderError": "无法打开数据文件夹。",
-  "settings.data.pathsLoading": "正在读取路径…",
-  "settings.data.pathsError": "无法读取数据路径。",
   "settings.data.encrypted.sectionTitle": "加密备份",
   "settings.data.encrypted.sectionNote":
-    "生成受密码保护的 .opbackup 文件，可自行存放（后续也可上传到你自己的云盘）。丢失密码后备份将无法恢复。",
-  "settings.data.encrypted.export": "导出加密备份",
-  "settings.data.encrypted.import": "恢复加密备份",
+    "带密码保护的备份文件。丢失密码后无法恢复。",
+  "settings.data.encrypted.export": "导出",
+  "settings.data.encrypted.import": "恢复",
   "settings.data.encrypted.filter": "OPALUS 加密备份",
   "settings.data.encrypted.exportDialogTitle": "导出加密备份",
   "settings.data.encrypted.importDialogTitle": "恢复加密备份",
@@ -163,14 +161,14 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.data.encrypted.verifying": "正在验证密码…",
   "settings.data.encrypted.importing": "正在解密并恢复…",
   "settings.data.encrypted.exportSuccess":
-    "加密备份已保存（{sizeMb} MB）。创建时间：{createdAt}。",
+    "加密备份已保存（{sizeMb} MB）。",
   "settings.data.encrypted.restoreConfirm":
     "恢复将解密所选 .opbackup 并替换当前本地数据库。切换前 OPALUS 会创建安全副本。若不确定，请先备份当前数据。是否继续？",
 
   "errors.cloudBackup.accountRequired":
     "请先登录 OPALUS 账号后再使用云备份。本地备份无需登录仍可使用。",
   "errors.cloudBackup.googleNotConfigured":
-    "当前构建未配置 Google Drive。请在 .env 设置 OPALUS_GOOGLE_OAUTH_CLIENT_ID 与 OPALUS_GOOGLE_OAUTH_CLIENT_SECRET 后重新编译。",
+    "当前版本未启用 Google Drive 云备份。",
   "errors.cloudBackup.googleAuthRequired":
     "请先连接 Google Drive 后再使用云备份。",
   "errors.cloudBackup.googleAuthExpired":
@@ -191,20 +189,20 @@ export const zhHans: Record<MessageKey, string> = {
     "系统凭据存储不可用，无法安全连接 Google Drive。",
   "errors.cloudBackup.validation": "云备份请求未通过校验，请检查后重试。",
 
-  "settings.data.cloud.sectionTitle": "云备份（Google Drive）",
+  "settings.data.cloud.sectionTitle": "云备份",
+  "settings.data.cloud.rowLabel": "Google Drive",
   "settings.data.cloud.sectionNote":
-    "将加密的 .opbackup 文件上传到你自己的 Google Drive。OPALUS 不会上传明文数据库。需要 OPALUS 账号，并单独完成 Google 授权。",
+    "将加密备份上传到你自己的网盘。需要 OPALUS 账号并完成 Google 授权。",
   "settings.data.cloud.loading": "正在读取云备份状态…",
   "settings.data.cloud.signInRequired":
-    "请先在「设置 → 账号」登录后，再连接 Google Drive 并管理云备份。本地备份仍然可用。",
-  "settings.data.cloud.notConfigured":
-    "当前构建未配置 Google Drive。请在 .env 设置 Desktop 客户端的 Client ID 与 Client Secret 后重新编译。",
-  "settings.data.cloud.notConnected": "尚未连接 Google Drive。",
-  "settings.data.cloud.connected": "已连接 Google Drive（{email}）。",
-  "settings.data.cloud.connect": "连接 Google Drive",
-  "settings.data.cloud.connecting": "正在等待浏览器完成 Google 授权…",
+    "请先在「设置 → 账号」登录。本地备份无需登录仍可使用。",
+  "settings.data.cloud.notConfigured": "当前版本未启用 Google Drive 云备份。",
+  "settings.data.cloud.notConnected": "尚未连接。",
+  "settings.data.cloud.connected": "已连接（{email}）。",
+  "settings.data.cloud.connect": "连接",
+  "settings.data.cloud.connecting": "等待 Google 授权…",
   "settings.data.cloud.cancel": "取消",
-  "settings.data.cloud.disconnect": "断开 Google Drive",
+  "settings.data.cloud.disconnect": "断开",
   "settings.data.cloud.disconnectConfirm":
     "断开本机的 Google Drive 连接？云端已有备份仍会保留在你的网盘中，之后可重新连接。",
   "settings.data.cloud.connectSuccess": "已连接 Google Drive。",
@@ -268,17 +266,22 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.nav.data": "数据",
   "settings.nav.about": "关于",
 
-  "settings.account.title": "OPALUS 账号",
+  "settings.account.title": "账号",
   "settings.account.description":
-    "可选身份，用于未来的云端功能。本地写作不需要账号。",
+    "可选身份。本地写作不需要账号。",
   "settings.account.loading": "正在加载账号…",
   "settings.account.retry": "重试",
   "settings.account.working": "处理中…",
   "settings.account.notConfigured":
-    "当前构建未配置账号功能。本地写作仍可完整使用。",
+    "当前版本暂不可用账号登录。本地写作仍可照常使用。",
+  "settings.account.access.label": "OPALUS 账号",
   "settings.account.signedOut.note":
-    "项目、章节、知识库和 Agent 保存在本机。云同步与云备份尚未提供。",
-  "settings.account.actions.label": "操作",
+    "登录后可使用云备份等可选功能。项目与知识库仍保存在本机。",
+  "settings.account.profile.label": "资料",
+  "settings.account.security.label": "安全",
+  "settings.account.danger.label": "注销账号",
+  "settings.account.danger.hint":
+    "将删除此账号。本机上的写作与知识数据会保留。",
   "settings.account.status.label": "状态",
   "settings.account.status.signedOut": "未登录",
   "settings.account.status.signedIn": "已登录",
@@ -287,17 +290,18 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.account.password": "密码",
   "settings.account.confirmPassword": "确认密码",
   "settings.account.keyringUnavailableHint":
-    "系统凭据存储不可用，因此无法在本机保存账号登录。",
-  "settings.account.session.label": "会话",
+    "暂时无法在本机安全保存登录信息，因此不能登录。",
+  "settings.account.session.label": "登录状态",
+  "settings.account.session.attention": "需要处理",
   "settings.account.session.signedOut": "已退出",
-  "settings.account.session.valid": "会话有效",
-  "settings.account.session.expiring": "会话即将过期",
-  "settings.account.session.refreshing": "正在刷新会话…",
+  "settings.account.session.valid": "正常",
+  "settings.account.session.expiring": "即将过期，请保持联网以续期",
+  "settings.account.session.refreshing": "正在续期…",
   "settings.account.session.networkError":
-    "无法向账号服务确认会话。本地数据未被修改。",
-  "settings.account.session.invalid": "会话无效",
-  "settings.account.session.keyringUnavailable": "凭据存储不可用",
-  "settings.account.session.persistFailed": "会话未能写入凭据存储",
+    "暂时无法确认登录状态。本地数据未改动。",
+  "settings.account.session.invalid": "登录已失效",
+  "settings.account.session.keyringUnavailable": "无法在本机保存登录",
+  "settings.account.session.persistFailed": "未能在本机保存登录",
   "settings.account.signIn.action": "登录",
   "settings.account.signIn.title": "登录",
   "settings.account.signIn.submit": "登录",
@@ -308,51 +312,55 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.account.signUp.successSignedIn": "账号已创建并登录。",
   "settings.account.pending.title": "请验证邮箱",
   "settings.account.pending.body":
-    "我们已向 {email} 发送确认链接。请在浏览器中打开链接以完成注册。若打开后显示无法访问，验证仍可能已成功——请回到此处直接登录。",
+    "我们已向 {email} 发送确认链接。请在浏览器中打开完成验证；返回 OPALUS 后即可登录。",
   "settings.account.pending.smtpNote":
-    "邮件送达取决于账号服务的邮件配置。在自定义 SMTP 配置完成前，部分邮箱可能收不到验证信。",
-  "settings.account.pending.resend": "重新发送验证邮件",
+    "若长时间未收到邮件，可尝试重新发送。",
+  "settings.account.pending.resend": "重新发送",
   "settings.account.pending.resendOk":
     "若该邮箱可接收邮件，验证信已发送。",
   "settings.account.pending.backToSignIn": "返回登录",
+  "settings.account.pending.readyToSignIn":
+    "若已完成邮箱验证，请在此登录。",
   "settings.account.forgot.action": "忘记密码？",
   "settings.account.forgot.title": "重置密码",
   "settings.account.forgot.body":
-    "输入邮箱后，我们将发送可在 OPALUS 内使用的验证码（不必依赖浏览器跳转页）。",
+    "输入邮箱后，我们将发送可在 OPALUS 内填写的验证码。",
   "settings.account.forgot.submit": "发送验证码",
   "settings.account.forgot.sent":
-    "若该邮箱可接收邮件，重置验证码已发送。请在下方输入验证码。",
+    "若该邮箱可接收邮件，重置验证码已发送。请在下方输入。",
   "settings.account.forgot.otpHint":
-    "请使用重置邮件中的数字验证码。在 Supabase 的「Reset password」邮件模板中需包含 {{ .Token }}。",
+    "请输入重置邮件中的数字验证码。",
   "settings.account.reset.title": "设置新密码",
   "settings.account.reset.otp": "验证码",
   "settings.account.reset.submit": "更新密码并登录",
   "settings.account.reset.success": "密码已更新，你已登录。",
   "settings.account.reset.backToForgot": "重新发送验证码",
   "settings.account.changePassword.action": "修改密码",
+  "settings.account.changePassword.hint": "更改此账号的登录密码。",
   "settings.account.changePassword.title": "修改密码",
   "settings.account.changePassword.current": "当前密码",
   "settings.account.changePassword.next": "新密码",
   "settings.account.changePassword.submit": "保存新密码",
   "settings.account.changePassword.success": "密码已更新。",
-  "settings.account.persistRetry.action": "重试保存会话",
-  "settings.account.persistRetry.success": "会话已保存到本机。",
+  "settings.account.persistRetry.action": "重试保存",
+  "settings.account.persistRetry.success": "登录已保存在本机。",
   "settings.account.persistRetry.failed":
-    "仍无法将会话写入凭据存储。当前应用会话内可继续使用，请稍后重试或退出登录。",
+    "仍无法在本机保存登录。当前可继续使用，请稍后重试或退出登录。",
   "settings.account.signOut.action": "退出登录",
+  "settings.account.signOut.hint": "结束本机上的当前登录。",
   "settings.account.signOut.success": "已退出登录。",
   "settings.account.signOut.remoteFailedLocalOk":
-    "已在本机退出登录。远程退出请求未完成。",
+    "已在本机退出登录。",
   "settings.account.signOut.localClearFailed":
-    "未能完全清除本机保存的会话。界面已显示为未登录，但凭据可能仍残留。",
+    "已退出登录，但本机可能仍留有登录痕迹。可尝试重新打开应用。",
   "settings.account.delete.action": "注销账号",
   "settings.account.delete.title": "确认注销账号？",
   "settings.account.delete.message":
-    "将永久删除服务器上的 OPALUS 账号，之后可用同一邮箱重新注册。本机写作数据不会删除。该账号关联的 Google Drive 云备份授权会被清除。",
+    "注销后将无法再用此账号登录。本机上的写作与知识数据会保留；若已连接 Google Drive 云备份，相关授权会被清除。",
   "settings.account.delete.confirm": "确认注销",
-  "settings.account.delete.success": "账号已注销。你可以用同一邮箱重新创建账号。",
+  "settings.account.delete.success": "账号已注销。",
   "settings.account.delete.localClearFailed":
-    "服务器上的账号已删除，但本机可能仍残留已保存的会话凭据。",
+    "账号已注销，但本机登录状态可能未完全清除。可尝试重新打开应用。",
   "settings.account.validation.emailInvalid": "请输入有效的邮箱地址。",
   "settings.account.validation.passwordRequired": "请输入密码。",
   "settings.account.validation.passwordTooShort": "密码至少需要 8 个字符。",
@@ -389,21 +397,22 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.workspace.reset": "重置布局",
   "settings.workspace.resetDone": "已将工作区布局重置为默认。",
 
-  "settings.ai.sectionTitle": "AI 服务商",
-  "settings.ai.sectionDescription": "Agent 侧栏默认与 AI 服务配置。",
+  "settings.ai.sectionTitle": "服务商",
+  "settings.ai.sectionDescription": "Agent 侧栏默认与模型服务配置。",
+  "settings.ai.agentGroup": "Agent",
+  "settings.ai.providersGroup": "服务商",
   "settings.ai.agentPanelExpanded": "默认展开 Agent 侧栏",
   "settings.ai.agentPanelExpandedHint":
-    "启动应用时生效；之后仍可从工具栏折叠。",
+    "启动时生效；之后仍可从工具栏折叠。",
   "settings.ai.allowRelationshipWrites": "允许 Agent 创建关联",
   "settings.ai.allowRelationshipWritesHint":
-    "默认关闭。开启后，Agent 可提议创建或删除知识/章节关联（仍会出现在变更列表中，且可撤销）。",
-  "settings.ai.note":
-    "添加一个 AI 服务，用于项目问答。密钥会安全地保存在系统凭据中，不会写进本地数据或界面。",
-  "settings.ai.addProvider": "添加服务商",
+    "开启后，Agent 可提议创建或删除关联；仍会出现在变更列表中，且可撤销。",
+  "settings.ai.note": "添加模型服务后即可用于 Agent。密钥保存在系统凭据中。",
+  "settings.ai.addProvider": "添加",
   "settings.ai.refresh": "刷新",
   "settings.ai.loading": "正在加载服务商…",
-  "settings.ai.empty.title": "暂无 AI 服务商",
-  "settings.ai.empty.description": "添加服务地址和模型，再填入密钥即可。",
+  "settings.ai.empty.title": "暂无服务商",
+  "settings.ai.empty.description": "添加后填写模型与密钥即可使用。",
   "settings.ai.actionsIdle": "服务商操作空闲。",
   "settings.ai.working": "处理中…",
   "settings.ai.setApiKey": "设置 API 密钥",
@@ -459,7 +468,6 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.about.version": "版本",
   "settings.about.focus": "定位",
   "settings.about.focusValue": "小说写作与知识工作区",
-  "settings.about.dataDir": "数据目录",
 
   "nav.home": "首页",
   "nav.home.description": "工作区概览",

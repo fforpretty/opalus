@@ -1530,7 +1530,7 @@ mod tests {
         let login_body = refresh_body("at-secret", "rt-secret", now() + 3600);
         let http = ScriptedAuthHttp::new(vec![
             ("/token?grant_type=password", 200, login_body),
-            ("/user", 500, br#"{"msg":"denied"}"#.to_vec()),
+            ("/rpc/delete_own_account", 500, br#"{"msg":"denied"}"#.to_vec()),
         ]);
         let engine = AuthTestEngine::new(cfg(), store, http, true);
         engine
@@ -1548,7 +1548,7 @@ mod tests {
         let login_body = refresh_body("at-secret", "rt-secret", now() + 3600);
         let http = ScriptedAuthHttp::new(vec![
             ("/token?grant_type=password", 200, login_body),
-            ("/user", 200, br#"{}"#.to_vec()),
+            ("/rpc/delete_own_account", 200, br#"{}"#.to_vec()),
         ]);
         let engine = AuthTestEngine::new(cfg(), store, http, true);
         engine
@@ -1559,7 +1559,7 @@ mod tests {
         assert!(result.local_cleared);
         assert!(!result.account.signed_in);
         assert!(!engine.credentials.contains(ACCOUNT_SESSION_CREDENTIAL_ID));
-        assert_eq!(engine.http.last_methods.lock().unwrap()[1], "DELETE");
+        assert_eq!(engine.http.last_methods.lock().unwrap()[1], "POST");
     }
 
     #[test]

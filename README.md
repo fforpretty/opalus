@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-**v0.5.5 Early Access** — a desktop writing and knowledge workspace for novelists and long-form writers.
+**v0.5.6 Early Access** — a desktop writing and knowledge workspace for novelists and long-form writers.
 
 OPALUS helps you manage projects, chapters, and worldbuilding in one place. When you want help, configure your own OpenAI-compatible model provider and use the docked **Agent** rail to search, ask, and propose changes that apply only after you confirm.
 
@@ -12,8 +12,8 @@ OPALUS helps you manage projects, chapters, and worldbuilding in one place. When
 
 ## Status (Early Access)
 
-- **OPALUS v0.5.5 Early Access** for **Windows x64**
-- Windows installer: **`OPALUS_0.5.5_x64-setup.exe`** (distributed from this repository’s **GitHub Releases** when the v0.5.5 Release is published)
+- **OPALUS v0.5.6 Early Access** for **Windows x64**
+- Windows installer: **`OPALUS_0.5.6_x64-setup.exe`** (distributed from this repository’s **GitHub Releases** when the v0.5.6 Release is published)
 - **No code signing** yet — Windows SmartScreen may warn on first run
 - **No** full cloud sync or automatic updater; optional encrypted backups to your own Google Drive
 - **Optional** account identity in Settings (not required for local writing)
@@ -61,8 +61,8 @@ Known gaps: [`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md).
 
 ## Install (Windows x64)
 
-1. Open this repository’s **GitHub Releases** page and select the **v0.5.5** Release (once published).
-2. Download **`OPALUS_0.5.5_x64-setup.exe`**.
+1. Open this repository’s **GitHub Releases** page and select the **v0.5.6** Release (once published).
+2. Download **`OPALUS_0.5.6_x64-setup.exe`**.
 3. Run the installer. If **SmartScreen** appears (“Windows protected your PC”), choose **More info** → **Run anyway** only if you trust this Release from the official repository.
 4. First launch creates the local database under `%APPDATA%\com.opalus.app\`.
 
@@ -100,9 +100,9 @@ Do not paste API keys, full manuscripts, or live databases into public issues.
 
 Full list: [`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md).
 
-## What’s new in v0.5.5
+## What’s new in v0.5.6
 
-Account deletion in Settings → Account (server account only; local writing data stays), plus a static email-confirm landing page under `site/` for hosting on the product domain. Full notes: [`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md).
+Settings UI polish (Data / AI / Account), account forms, email-confirm returns to sign-in, and account delete via SQL RPC. Full notes: [`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md).
 
 ## User docs
 
@@ -132,7 +132,7 @@ npm run tauri build
 Typical artifacts:
 
 - `src-tauri/target/release/opalus.exe`
-- `src-tauri/target/release/bundle/nsis/OPALUS_0.5.5_x64-setup.exe`
+- `src-tauri/target/release/bundle/nsis/OPALUS_0.5.6_x64-setup.exe`
 
 | Command | Purpose |
 |---------|---------|

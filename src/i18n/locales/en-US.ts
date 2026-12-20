@@ -139,13 +139,15 @@ export const enUS = {
 
   "settings.data.restoreConfirm":
     "Restore will replace your current local database with the selected backup. OPALUS creates a safety copy of the current database before switching. Back up your current data first if you are unsure. Continue?",
-  "settings.data.restoreSuccess":
-    "Restore succeeded. Applied migrations: {applied}; known migrations: {known}.",
+  "settings.data.restoreSuccess": "Restore succeeded.",
   "settings.data.backupSuccess": "Backup succeeded.",
   "settings.data.title": "Data",
-  "settings.data.description": "Back up and restore your data.",
-  "settings.data.note":
-    "Backup saves a copy of your data to a file. Restore replaces your current data with a backup, and asks you to confirm first. Theme, language, and other Settings preferences are not included in the database backup.",
+  "settings.data.description": "Back up writing and knowledge data on this computer.",
+  "settings.data.local.title": "Local backup",
+  "settings.data.local.hint":
+    "Save a copy to a file, or restore from a previous copy. Theme and language settings are not included.",
+  "settings.data.files.title": "Data folder",
+  "settings.data.files.hint": "Open the folder where OPALUS stores your local data.",
   "settings.data.backup": "Backup",
   "settings.data.restore": "Restore",
   "settings.data.idle": "No backup or restore yet.",
@@ -154,18 +156,14 @@ export const enUS = {
   "settings.data.backupDialogTitle": "Backup database",
   "settings.data.restoreDialogTitle": "Restore database",
   "settings.data.sqliteFilter": "SQLite database",
-  "settings.data.appDataDir": "Data folder",
-  "settings.data.databasePath": "Database file",
-  "settings.data.openFolder": "Open data folder",
+  "settings.data.openFolder": "Open folder",
   "settings.data.openFolderBusy": "Opening…",
   "settings.data.openFolderError": "Could not open the data folder.",
-  "settings.data.pathsLoading": "Loading paths…",
-  "settings.data.pathsError": "Could not read data paths.",
   "settings.data.encrypted.sectionTitle": "Encrypted backup",
   "settings.data.encrypted.sectionNote":
-    "Creates a password-protected .opbackup file you can store anywhere (including your own cloud drive later). Losing the password means the backup cannot be recovered.",
-  "settings.data.encrypted.export": "Export encrypted backup",
-  "settings.data.encrypted.import": "Restore encrypted backup",
+    "Password-protected backup file. If you lose the password, the backup cannot be recovered.",
+  "settings.data.encrypted.export": "Export",
+  "settings.data.encrypted.import": "Restore",
   "settings.data.encrypted.filter": "OPALUS encrypted backup",
   "settings.data.encrypted.exportDialogTitle": "Export encrypted backup",
   "settings.data.encrypted.importDialogTitle": "Restore encrypted backup",
@@ -190,14 +188,14 @@ export const enUS = {
   "settings.data.encrypted.verifying": "Verifying password…",
   "settings.data.encrypted.importing": "Decrypting and restoring…",
   "settings.data.encrypted.exportSuccess":
-    "Encrypted backup saved ({sizeMb} MB). Created at {createdAt}.",
+    "Encrypted backup saved ({sizeMb} MB).",
   "settings.data.encrypted.restoreConfirm":
     "Restore will decrypt the selected .opbackup and replace your current local database. OPALUS creates a safety copy before switching. Back up your current data first if you are unsure. Continue?",
 
   "errors.cloudBackup.accountRequired":
     "Sign in to your OPALUS account to use cloud backup. Local backups still work without signing in.",
   "errors.cloudBackup.googleNotConfigured":
-    "Google Drive is not configured in this build. Set OPALUS_GOOGLE_OAUTH_CLIENT_ID and OPALUS_GOOGLE_OAUTH_CLIENT_SECRET in .env, then rebuild.",
+    "Google Drive cloud backup is not available in this build.",
   "errors.cloudBackup.googleAuthRequired":
     "Connect Google Drive before using cloud backup.",
   "errors.cloudBackup.googleAuthExpired":
@@ -225,21 +223,21 @@ export const enUS = {
   "errors.cloudBackup.validation":
     "The cloud backup request could not be validated. Check your input and try again.",
 
-  "settings.data.cloud.sectionTitle": "Cloud backup (Google Drive)",
+  "settings.data.cloud.sectionTitle": "Cloud backup",
+  "settings.data.cloud.rowLabel": "Google Drive",
   "settings.data.cloud.sectionNote":
-    "Upload encrypted .opbackup files to your own Google Drive. OPALUS never uploads plaintext databases. Requires an OPALUS account and a separate Google authorization.",
+    "Upload encrypted backups to your own Drive. Requires an OPALUS account and Google authorization.",
   "settings.data.cloud.loading": "Loading cloud backup status…",
   "settings.data.cloud.signInRequired":
-    "Sign in under Settings → Account to connect Google Drive and manage cloud backups. Local backups remain available.",
+    "Sign in under Settings → Account first. Local backups still work without signing in.",
   "settings.data.cloud.notConfigured":
-    "Google Drive is not configured in this build. Add the Desktop OAuth Client ID and Client Secret to .env, then rebuild.",
-  "settings.data.cloud.notConnected": "Google Drive is not connected.",
-  "settings.data.cloud.connected": "Connected to Google Drive as {email}.",
-  "settings.data.cloud.connect": "Connect Google Drive",
-  "settings.data.cloud.connecting":
-    "Waiting for Google authorization in the browser…",
+    "Google Drive cloud backup is not available in this build.",
+  "settings.data.cloud.notConnected": "Not connected.",
+  "settings.data.cloud.connected": "Connected as {email}.",
+  "settings.data.cloud.connect": "Connect",
+  "settings.data.cloud.connecting": "Waiting for Google…",
   "settings.data.cloud.cancel": "Cancel",
-  "settings.data.cloud.disconnect": "Disconnect Google Drive",
+  "settings.data.cloud.disconnect": "Disconnect",
   "settings.data.cloud.disconnectConfirm":
     "Disconnect Google Drive on this computer? Existing cloud backups stay in your Drive. You can reconnect later.",
   "settings.data.cloud.connectSuccess": "Google Drive connected.",
@@ -307,17 +305,22 @@ export const enUS = {
   "settings.nav.data": "Data",
   "settings.nav.about": "About",
 
-  "settings.account.title": "OPALUS Account",
+  "settings.account.title": "Account",
   "settings.account.description":
-    "Optional identity for future cloud features. Local writing does not require an account.",
+    "Optional identity. Local writing does not require an account.",
   "settings.account.loading": "Loading account…",
   "settings.account.retry": "Retry",
   "settings.account.working": "Working…",
   "settings.account.notConfigured":
-    "Account features are not configured in this build. Local writing remains fully available.",
+    "Account sign-in is unavailable in this build. Local writing still works as usual.",
+  "settings.account.access.label": "OPALUS account",
   "settings.account.signedOut.note":
-    "Projects, chapters, knowledge, and Agent stay on this computer. Cloud sync and cloud backup are not available yet.",
-  "settings.account.actions.label": "Actions",
+    "Sign in to use optional features such as cloud backup. Projects and knowledge stay on this computer.",
+  "settings.account.profile.label": "Profile",
+  "settings.account.security.label": "Security",
+  "settings.account.danger.label": "Delete account",
+  "settings.account.danger.hint":
+    "Removes this account. Local writing and knowledge stay on this computer.",
   "settings.account.status.label": "Status",
   "settings.account.status.signedOut": "Not signed in",
   "settings.account.status.signedIn": "Signed in",
@@ -326,19 +329,20 @@ export const enUS = {
   "settings.account.password": "Password",
   "settings.account.confirmPassword": "Confirm password",
   "settings.account.keyringUnavailableHint":
-    "The system credential store is unavailable, so account sign-in cannot be saved on this device.",
-  "settings.account.session.label": "Session",
+    "Sign-in cannot be saved securely on this device right now.",
+  "settings.account.session.label": "Sign-in status",
+  "settings.account.session.attention": "Needs attention",
   "settings.account.session.signedOut": "Signed out",
-  "settings.account.session.valid": "Session valid",
-  "settings.account.session.expiring": "Session expiring soon",
-  "settings.account.session.refreshing": "Refreshing session…",
+  "settings.account.session.valid": "Active",
+  "settings.account.session.expiring": "Expiring soon — stay online to renew",
+  "settings.account.session.refreshing": "Renewing…",
   "settings.account.session.networkError":
-    "Could not confirm the session with the account service. Local data was not changed.",
-  "settings.account.session.invalid": "Session invalid",
+    "Could not confirm sign-in status. Local data was not changed.",
+  "settings.account.session.invalid": "Sign-in expired",
   "settings.account.session.keyringUnavailable":
-    "Credential store unavailable",
+    "Cannot save sign-in on this device",
   "settings.account.session.persistFailed":
-    "Session could not be saved to the credential store",
+    "Could not save sign-in on this device",
   "settings.account.signIn.action": "Sign in",
   "settings.account.signIn.title": "Sign in",
   "settings.account.signIn.submit": "Sign in",
@@ -349,51 +353,55 @@ export const enUS = {
   "settings.account.signUp.successSignedIn": "Account created and signed in.",
   "settings.account.pending.title": "Verify your email",
   "settings.account.pending.body":
-    "We sent a confirmation link to {email}. Open the link in your browser to finish creating your account. If the page that opens cannot load, verification may still have succeeded—return here and sign in.",
+    "We sent a confirmation link to {email}. Open it in your browser to finish. When you return to OPALUS, you can sign in.",
   "settings.account.pending.smtpNote":
-    "Delivery depends on the account service email settings. Some inboxes may not receive mail until custom SMTP is configured.",
-  "settings.account.pending.resend": "Resend verification email",
+    "If the email does not arrive, try resending.",
+  "settings.account.pending.resend": "Resend email",
   "settings.account.pending.resendOk":
     "If the address can receive mail, a verification message was sent.",
   "settings.account.pending.backToSignIn": "Back to sign in",
+  "settings.account.pending.readyToSignIn":
+    "If you already confirmed your email, sign in here.",
   "settings.account.forgot.action": "Forgot password?",
   "settings.account.forgot.title": "Reset password",
   "settings.account.forgot.body":
-    "Enter your email. We will send a verification code you can use in OPALUS (not the browser redirect).",
+    "Enter your email. We will send a verification code you can enter in OPALUS.",
   "settings.account.forgot.submit": "Send code",
   "settings.account.forgot.sent":
-    "If that address can receive mail, a reset code was sent. Enter the code below.",
+    "If that address can receive mail, a reset code was sent. Enter it below.",
   "settings.account.forgot.otpHint":
-    "Use the numeric code from the reset email. In Supabase, the Reset password template should include {{ .Token }}.",
+    "Enter the numeric code from the reset email.",
   "settings.account.reset.title": "Set a new password",
   "settings.account.reset.otp": "Verification code",
   "settings.account.reset.submit": "Update password and sign in",
   "settings.account.reset.success": "Password updated. You are signed in.",
   "settings.account.reset.backToForgot": "Resend code",
   "settings.account.changePassword.action": "Change password",
+  "settings.account.changePassword.hint": "Update the password for this account.",
   "settings.account.changePassword.title": "Change password",
   "settings.account.changePassword.current": "Current password",
   "settings.account.changePassword.next": "New password",
   "settings.account.changePassword.submit": "Save new password",
   "settings.account.changePassword.success": "Password updated.",
-  "settings.account.persistRetry.action": "Retry saving session",
-  "settings.account.persistRetry.success": "Session saved on this device.",
+  "settings.account.persistRetry.action": "Retry save",
+  "settings.account.persistRetry.success": "Sign-in saved on this device.",
   "settings.account.persistRetry.failed":
-    "Still could not save the session to the credential store. You can keep working in this app session, then try again or sign out.",
+    "Still could not save sign-in on this device. You can keep working for now, then try again or sign out.",
   "settings.account.signOut.action": "Sign out",
+  "settings.account.signOut.hint": "Ends this session on this device.",
   "settings.account.signOut.success": "Signed out.",
   "settings.account.signOut.remoteFailedLocalOk":
-    "Signed out on this device. The remote sign-out request did not complete.",
+    "Signed out on this device.",
   "settings.account.signOut.localClearFailed":
-    "Could not fully clear the saved session on this device. You appear signed out here, but a saved credential may remain.",
+    "Signed out here, but this device may still keep a leftover sign-in. Try reopening the app.",
   "settings.account.delete.action": "Delete account",
   "settings.account.delete.title": "Delete account?",
   "settings.account.delete.message":
-    "This permanently deletes your OPALUS account on the server so you can register again with the same email. Local writing data on this computer is not deleted. Google Drive cloud-backup authorization for this account will be cleared.",
+    "You will no longer be able to sign in with this account. Writing and knowledge on this computer stay. If Google Drive cloud backup was connected, that authorization will be cleared.",
   "settings.account.delete.confirm": "Delete account",
-  "settings.account.delete.success": "Account deleted. You can create a new account with the same email.",
+  "settings.account.delete.success": "Account deleted.",
   "settings.account.delete.localClearFailed":
-    "The account was deleted on the server, but a saved session credential may remain on this device.",
+    "Account deleted, but this device may still show a leftover sign-in. Try reopening the app.",
   "settings.account.validation.emailInvalid": "Enter a valid email address.",
   "settings.account.validation.passwordRequired": "Enter a password.",
   "settings.account.validation.passwordTooShort":
@@ -431,21 +439,23 @@ export const enUS = {
   "settings.workspace.reset": "Reset layout",
   "settings.workspace.resetDone": "Workspace layout reset to defaults.",
 
-  "settings.ai.sectionTitle": "AI Provider",
-  "settings.ai.sectionDescription": "Agent panel defaults and AI service setup.",
-  "settings.ai.agentPanelExpanded": "Expand Agent rail by default",
+  "settings.ai.sectionTitle": "Providers",
+  "settings.ai.sectionDescription": "Agent sidebar defaults and model providers.",
+  "settings.ai.agentGroup": "Agent",
+  "settings.ai.providersGroup": "Providers",
+  "settings.ai.agentPanelExpanded": "Expand Agent sidebar by default",
   "settings.ai.agentPanelExpandedHint":
-    "Applies when you open the app. You can still collapse the rail from the toolbar.",
+    "Applies at startup. You can still collapse it from the toolbar.",
   "settings.ai.allowRelationshipWrites": "Allow Agent to create relationships",
   "settings.ai.allowRelationshipWritesHint":
-    "Off by default. When on, the Agent may propose creating or deleting knowledge/chapter links (still shown in the change list and undoable).",
+    "When on, Agent may propose creating or deleting links. Changes still need review and can be undone.",
   "settings.ai.note":
-    "Add an AI service for project Q&A. Keys are kept safely in the system credential store — never in your local data or this screen.",
-  "settings.ai.addProvider": "Add provider",
+    "Add a model provider for Agent. Keys stay in the system credential store.",
+  "settings.ai.addProvider": "Add",
   "settings.ai.refresh": "Refresh",
   "settings.ai.loading": "Loading providers…",
-  "settings.ai.empty.title": "No AI providers yet",
-  "settings.ai.empty.description": "Add a service address and model, then enter a key.",
+  "settings.ai.empty.title": "No providers yet",
+  "settings.ai.empty.description": "Add one, then set the model and API key.",
   "settings.ai.actionsIdle": "Provider actions idle.",
   "settings.ai.working": "Working…",
   "settings.ai.setApiKey": "Set API key",
@@ -503,8 +513,6 @@ export const enUS = {
   "settings.about.focus": "Focus",
   "settings.about.focusValue":
     "Novel writing and knowledge workspace",
-  "settings.about.dataDir": "Data folder",
-
   "nav.home": "Home",
   "nav.home.description": "Workspace overview",
   "nav.writing": "Writing",

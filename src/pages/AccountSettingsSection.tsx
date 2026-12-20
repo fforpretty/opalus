@@ -84,6 +84,48 @@ export function AccountSettingsSection() {
     };
   }, []);
 
+  // After the user leaves to confirm email in the browser, return to sign-in
+  // when OPALUS is focused again (email prefilled).
+  useEffect(() => {
+    if (mode !== "pendingVerification" || !pendingEmail) {
+      return;
+    }
+    let leftApp = false;
+
+    function markLeft() {
+      leftApp = true;
+    }
+
+    function goToSignIn() {
+      if (!leftApp) {
+        return;
+      }
+      leftApp = false;
+      setMode("signIn");
+      setFeedback({
+        kind: "ok",
+        text: t("settings.account.pending.readyToSignIn"),
+      });
+    }
+
+    function onVisibilityChange() {
+      if (document.visibilityState === "hidden") {
+        markLeft();
+      } else if (document.visibilityState === "visible") {
+        goToSignIn();
+      }
+    }
+
+    window.addEventListener("blur", markLeft);
+    window.addEventListener("focus", goToSignIn);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.removeEventListener("blur", markLeft);
+      window.removeEventListener("focus", goToSignIn);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [mode, pendingEmail, t]);
+
   async function runExclusive(work: () => Promise<void>) {
     if (busyRef.current) {
       return;
@@ -127,15 +169,17 @@ export function AccountSettingsSection() {
 
   if (!account.auth_configured) {
     return (
-      <div className="settings-stack">
-        <div className="settings-row">
-          <div className="settings-row__copy">
-            <p className="settings-row__label">
-              {t("settings.account.status.signedOut")}
-            </p>
-            <p className="settings-row__hint">
-              {t("settings.account.notConfigured")}
-            </p>
+      <div className="settings-account">
+        <div className="settings-stack">
+          <div className="settings-row">
+            <div className="settings-row__copy">
+              <p className="settings-row__label">
+                {t("settings.account.access.label")}
+              </p>
+              <p className="settings-row__hint">
+                {t("settings.account.notConfigured")}
+              </p>
+            </div>
           </div>
         </div>
       </div>
@@ -287,7 +331,10 @@ export function AccountSettingsSection() {
         }
         onBackToSignIn={() => {
           setMode("signIn");
-          setFeedback({ kind: "idle" });
+          setFeedback({
+            kind: "ok",
+            text: t("settings.account.pending.readyToSignIn"),
+          });
         }}
       />
     );
@@ -365,10 +412,12 @@ export function AccountSettingsSection() {
   if (mode === "signIn") {
     return (
       <SignInForm
+        initialEmail={pendingEmail ?? ""}
         feedback={feedback}
         busy={feedback.kind === "busy"}
         onCancel={() => {
           setMode("home");
+          setPendingEmail(null);
           setFeedback({ kind: "idle" });
         }}
         onForgotPassword={(email) => {
@@ -383,10 +432,7 @@ export function AccountSettingsSection() {
               setLoad({ kind: "ready", account: next });
               setMode("home");
               setPendingEmail(null);
-              setFeedback({
-                kind: "ok",
-                text: t("settings.account.signIn.success"),
-              });
+              setFeedback({ kind: "idle" });
             } catch (error) {
               setFeedback({
                 kind: "error",
@@ -421,10 +467,7 @@ export function AccountSettingsSection() {
               }
               setMode("home");
               setPendingEmail(null);
-              setFeedback({
-                kind: "ok",
-                text: t("settings.account.signUp.successSignedIn"),
-              });
+              setFeedback({ kind: "idle" });
             } catch (error) {
               setFeedback({
                 kind: "error",
@@ -488,22 +531,10 @@ function SignedOutHome({
         <div className="settings-row">
           <div className="settings-row__copy">
             <p className="settings-row__label">
-              {t("settings.account.status.label")}
+              {t("settings.account.access.label")}
             </p>
             <p className="settings-row__hint">
               {t("settings.account.signedOut.note")}
-            </p>
-          </div>
-          <div className="settings-row__control settings-account__status-control">
-            <span className="status-chip" data-status="disabled">
-              {t("settings.account.status.signedOut")}
-            </span>
-          </div>
-        </div>
-        <div className="settings-row">
-          <div className="settings-row__copy">
-            <p className="settings-row__label">
-              {t("settings.account.actions.label")}
             </p>
           </div>
           <div className="settings-row__control settings-row__control--actions">
@@ -525,18 +556,32 @@ function SignedOutHome({
             </button>
           </div>
         </div>
+        {!account.keyring_available ? (
+          <div className="settings-row">
+            <div className="settings-row__copy">
+              <p className="status status--error">
+                {t("settings.account.keyringUnavailableHint")}
+              </p>
+            </div>
+          </div>
+        ) : null}
+        {account.session_status === "network_error" ? (
+          <div className="settings-row">
+            <div className="settings-row__copy">
+              <p className="status status--warn">
+                {t("settings.account.session.networkError")}
+              </p>
+            </div>
+          </div>
+        ) : null}
+        {feedback.kind !== "idle" ? (
+          <div className="settings-row">
+            <div className="settings-row__copy">
+              <FeedbackView feedback={feedback} />
+            </div>
+          </div>
+        ) : null}
       </div>
-      {!account.keyring_available ? (
-        <p className="status status--error">
-          {t("settings.account.keyringUnavailableHint")}
-        </p>
-      ) : null}
-      {account.session_status === "network_error" ? (
-        <p className="status status--warn">
-          {t("settings.account.session.networkError")}
-        </p>
-      ) : null}
-      <FeedbackView feedback={feedback} />
     </div>
   );
 }
@@ -561,87 +606,147 @@ function SignedInView({
   const t = useT();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const sessionCaution = shouldShowSessionCaution(account);
+  const showFeedback =
+    feedback.kind === "busy" ||
+    feedback.kind === "warn" ||
+    feedback.kind === "error" ||
+    (feedback.kind === "ok" &&
+      feedback.text !== t("settings.account.signIn.success") &&
+      feedback.text !== t("settings.account.signUp.successSignedIn"));
   return (
     <div className="settings-account">
-      <div className="settings-stack">
-        <div className="settings-row">
-          <div className="settings-row__copy">
-            <p className="settings-row__label">{t("settings.account.email")}</p>
-            <p className="settings-row__hint settings-account__email">
-              {account.email ?? t("settings.account.emailUnknown")}
-            </p>
-          </div>
-          <div className="settings-row__control settings-account__status-control">
-            <span className="status-chip" data-status="enabled">
-              {t("settings.account.status.signedIn")}
-            </span>
-          </div>
-        </div>
-        <div className="settings-row">
-          <div className="settings-row__copy">
-            <p className="settings-row__label">
-              {t("settings.account.session.label")}
-            </p>
-            {sessionCaution ? (
-              <p className="settings-row__hint">
-                {sessionStatusLabel(account.session_status)}
+      <div className="settings-subsection">
+        <h3 className="settings-subsection__title">
+          {t("settings.account.profile.label")}
+        </h3>
+        <div className="settings-stack">
+          <div className="settings-row">
+            <div className="settings-row__copy">
+              <p className="settings-row__label">{t("settings.account.email")}</p>
+              <p className="settings-row__hint settings-account__email">
+                {account.email ?? t("settings.account.emailUnknown")}
               </p>
-            ) : null}
+            </div>
+            <div className="settings-row__control settings-account__status-control">
+              <span className="status-chip" data-status="enabled">
+                {t("settings.account.status.signedIn")}
+              </span>
+            </div>
           </div>
-          <div className="settings-row__control settings-account__status-control">
-            <span
-              className="status-chip"
-              data-status={sessionCaution ? "disabled" : "enabled"}
-            >
-              {sessionStatusLabel(account.session_status)}
-            </span>
-          </div>
+          {sessionCaution ? (
+            <div className="settings-row">
+              <div className="settings-row__copy">
+                <p className="settings-row__label">
+                  {t("settings.account.session.label")}
+                </p>
+                <p className="settings-row__hint">
+                  {sessionStatusLabel(account.session_status)}
+                </p>
+              </div>
+              <div className="settings-row__control settings-row__control--actions">
+                {account.session_status === "persist_failed" ? (
+                  <button
+                    type="button"
+                    className="button--primary button--sm"
+                    disabled={busy}
+                    onClick={onRetryPersist}
+                  >
+                    {t("settings.account.persistRetry.action")}
+                  </button>
+                ) : (
+                  <span className="status-chip" data-status="disabled">
+                    {t("settings.account.session.attention")}
+                  </span>
+                )}
+              </div>
+            </div>
+          ) : null}
+          {showFeedback ? (
+            <div className="settings-row">
+              <div className="settings-row__copy">
+                <FeedbackView feedback={feedback} />
+              </div>
+            </div>
+          ) : null}
         </div>
-        <div className="settings-row">
-          <div className="settings-row__copy">
-            <p className="settings-row__label">
-              {t("settings.account.actions.label")}
-            </p>
-          </div>
-          <div className="settings-row__control settings-row__control--actions">
-            {account.session_status === "persist_failed" ? (
+      </div>
+
+      <div className="settings-subsection">
+        <h3 className="settings-subsection__title">
+          {t("settings.account.security.label")}
+        </h3>
+        <div className="settings-stack">
+          <div className="settings-row">
+            <div className="settings-row__copy">
+              <p className="settings-row__label">
+                {t("settings.account.changePassword.action")}
+              </p>
+              <p className="settings-row__hint">
+                {t("settings.account.changePassword.hint")}
+              </p>
+            </div>
+            <div className="settings-row__control settings-row__control--actions">
               <button
                 type="button"
-                className="button--primary button--sm"
+                className="button--secondary button--sm"
                 disabled={busy}
-                onClick={onRetryPersist}
+                onClick={onChangePassword}
               >
-                {t("settings.account.persistRetry.action")}
+                {t("settings.account.changePassword.action")}
               </button>
-            ) : null}
-            <button
-              type="button"
-              className="button--secondary button--sm"
-              disabled={busy}
-              onClick={onChangePassword}
-            >
-              {t("settings.account.changePassword.action")}
-            </button>
-            <button
-              type="button"
-              className="button--secondary button--sm"
-              disabled={busy}
-              onClick={onSignOut}
-            >
-              {t("settings.account.signOut.action")}
-            </button>
-            <button
-              type="button"
-              className="button--danger button--sm"
-              disabled={busy}
-              onClick={() => setConfirmDelete(true)}
-            >
-              {t("settings.account.delete.action")}
-            </button>
+            </div>
+          </div>
+          <div className="settings-row">
+            <div className="settings-row__copy">
+              <p className="settings-row__label">
+                {t("settings.account.signOut.action")}
+              </p>
+              <p className="settings-row__hint">
+                {t("settings.account.signOut.hint")}
+              </p>
+            </div>
+            <div className="settings-row__control settings-row__control--actions">
+              <button
+                type="button"
+                className="button--secondary button--sm"
+                disabled={busy}
+                onClick={onSignOut}
+              >
+                {t("settings.account.signOut.action")}
+              </button>
+            </div>
           </div>
         </div>
       </div>
-      <FeedbackView feedback={feedback} />
+
+      <div className="settings-subsection">
+        <h3 className="settings-subsection__title">
+          {t("settings.account.danger.label")}
+        </h3>
+        <div className="settings-stack">
+          <div className="settings-row">
+            <div className="settings-row__copy">
+              <p className="settings-row__label">
+                {t("settings.account.delete.action")}
+              </p>
+              <p className="settings-row__hint">
+                {t("settings.account.danger.hint")}
+              </p>
+            </div>
+            <div className="settings-row__control settings-row__control--actions">
+              <button
+                type="button"
+                className="button--danger button--sm"
+                disabled={busy}
+                onClick={() => setConfirmDelete(true)}
+              >
+                {t("settings.account.delete.action")}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {confirmDelete ? (
         <ConfirmDialog
           title={t("settings.account.delete.title")}
@@ -693,13 +798,6 @@ function PendingVerificationView({
               {t("settings.account.pending.smtpNote")}
             </p>
           </div>
-        </div>
-        <div className="settings-row">
-          <div className="settings-row__copy">
-            <p className="settings-row__label">
-              {t("settings.account.actions.label")}
-            </p>
-          </div>
           <div className="settings-row__control settings-row__control--actions">
             <button
               type="button"
@@ -719,19 +817,27 @@ function PendingVerificationView({
             </button>
           </div>
         </div>
+        {feedback.kind !== "idle" ? (
+          <div className="settings-row">
+            <div className="settings-row__copy">
+              <FeedbackView feedback={feedback} />
+            </div>
+          </div>
+        ) : null}
       </div>
-      <FeedbackView feedback={feedback} />
     </div>
   );
 }
 
 function SignInForm({
+  initialEmail = "",
   feedback,
   busy,
   onCancel,
   onForgotPassword,
   onSubmit,
 }: {
+  initialEmail?: string;
   feedback: Feedback;
   busy: boolean;
   onCancel: () => void;
@@ -741,7 +847,7 @@ function SignInForm({
   const t = useT();
   const emailId = useId();
   const passwordId = useId();
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
 
@@ -765,11 +871,13 @@ function SignInForm({
   }
 
   return (
-    <form className="settings-account" onSubmit={handleSubmit}>
-      <div className="settings-stack settings-stack--form">
-        <h3 className="settings-subsection__title">
+    <form className="settings-account-form" onSubmit={handleSubmit}>
+      <div className="settings-account-form__head">
+        <h3 className="settings-account-form__title">
           {t("settings.account.signIn.title")}
         </h3>
+      </div>
+      <div className="settings-account-form__fields">
         <label className="settings-field" htmlFor={emailId}>
           <span>{t("settings.account.email")}</span>
           <input
@@ -792,35 +900,37 @@ function SignInForm({
             onChange={(e) => setPassword(e.target.value)}
           />
         </label>
-        {localError ? (
-          <p className="status status--error">{localError}</p>
-        ) : null}
-        <FeedbackView feedback={feedback} />
-        <div className="settings-actions">
-          <button
-            type="submit"
-            className="button--primary button--sm"
-            disabled={busy}
-          >
-            {t("settings.account.signIn.submit")}
-          </button>
-          <button
-            type="button"
-            className="button--ghost button--sm"
-            disabled={busy}
-            onClick={onCancel}
-          >
-            {t("common.cancel")}
-          </button>
-          <button
-            type="button"
-            className="button--ghost button--sm"
-            disabled={busy}
-            onClick={() => onForgotPassword(email.trim())}
-          >
-            {t("settings.account.forgot.action")}
-          </button>
-        </div>
+      </div>
+      {localError ? (
+        <p className="status status--error">{localError}</p>
+      ) : null}
+      <FeedbackView feedback={feedback} />
+      <div className="settings-account-form__actions">
+        <button
+          type="submit"
+          className="button--primary button--sm"
+          disabled={busy}
+        >
+          {t("settings.account.signIn.submit")}
+        </button>
+        <button
+          type="button"
+          className="button--secondary button--sm"
+          disabled={busy}
+          onClick={onCancel}
+        >
+          {t("common.cancel")}
+        </button>
+      </div>
+      <div className="settings-account-form__links">
+        <button
+          type="button"
+          className="button--ghost button--sm"
+          disabled={busy}
+          onClick={() => onForgotPassword(email.trim())}
+        >
+          {t("settings.account.forgot.action")}
+        </button>
       </div>
     </form>
   );
@@ -876,11 +986,13 @@ function SignUpForm({
   }
 
   return (
-    <form className="settings-account" onSubmit={handleSubmit}>
-      <div className="settings-stack settings-stack--form">
-        <h3 className="settings-subsection__title">
+    <form className="settings-account-form" onSubmit={handleSubmit}>
+      <div className="settings-account-form__head">
+        <h3 className="settings-account-form__title">
           {t("settings.account.signUp.title")}
         </h3>
+      </div>
+      <div className="settings-account-form__fields">
         <label className="settings-field" htmlFor={emailId}>
           <span>{t("settings.account.email")}</span>
           <input
@@ -914,27 +1026,27 @@ function SignUpForm({
             onChange={(e) => setConfirmPassword(e.target.value)}
           />
         </label>
-        {localError ? (
-          <p className="status status--error">{localError}</p>
-        ) : null}
-        <FeedbackView feedback={feedback} />
-        <div className="settings-actions">
-          <button
-            type="submit"
-            className="button--primary button--sm"
-            disabled={busy}
-          >
-            {t("settings.account.signUp.submit")}
-          </button>
-          <button
-            type="button"
-            className="button--ghost button--sm"
-            disabled={busy}
-            onClick={onCancel}
-          >
-            {t("common.cancel")}
-          </button>
-        </div>
+      </div>
+      {localError ? (
+        <p className="status status--error">{localError}</p>
+      ) : null}
+      <FeedbackView feedback={feedback} />
+      <div className="settings-account-form__actions">
+        <button
+          type="submit"
+          className="button--primary button--sm"
+          disabled={busy}
+        >
+          {t("settings.account.signUp.submit")}
+        </button>
+        <button
+          type="button"
+          className="button--secondary button--sm"
+          disabled={busy}
+          onClick={onCancel}
+        >
+          {t("common.cancel")}
+        </button>
       </div>
     </form>
   );
@@ -970,12 +1082,16 @@ function ForgotPasswordForm({
   }
 
   return (
-    <form className="settings-account" onSubmit={handleSubmit}>
-      <div className="settings-stack settings-stack--form">
-        <h3 className="settings-subsection__title">
+    <form className="settings-account-form" onSubmit={handleSubmit}>
+      <div className="settings-account-form__head">
+        <h3 className="settings-account-form__title">
           {t("settings.account.forgot.title")}
         </h3>
-        <p className="settings-row__hint">{t("settings.account.forgot.body")}</p>
+        <p className="settings-account-form__hint">
+          {t("settings.account.forgot.body")}
+        </p>
+      </div>
+      <div className="settings-account-form__fields">
         <label className="settings-field" htmlFor={emailId}>
           <span>{t("settings.account.email")}</span>
           <input
@@ -987,27 +1103,27 @@ function ForgotPasswordForm({
             onChange={(e) => setEmail(e.target.value)}
           />
         </label>
-        {localError ? (
-          <p className="status status--error">{localError}</p>
-        ) : null}
-        <FeedbackView feedback={feedback} />
-        <div className="settings-actions">
-          <button
-            type="submit"
-            className="button--primary button--sm"
-            disabled={busy}
-          >
-            {t("settings.account.forgot.submit")}
-          </button>
-          <button
-            type="button"
-            className="button--ghost button--sm"
-            disabled={busy}
-            onClick={onCancel}
-          >
-            {t("common.cancel")}
-          </button>
-        </div>
+      </div>
+      {localError ? (
+        <p className="status status--error">{localError}</p>
+      ) : null}
+      <FeedbackView feedback={feedback} />
+      <div className="settings-account-form__actions">
+        <button
+          type="submit"
+          className="button--primary button--sm"
+          disabled={busy}
+        >
+          {t("settings.account.forgot.submit")}
+        </button>
+        <button
+          type="button"
+          className="button--secondary button--sm"
+          disabled={busy}
+          onClick={onCancel}
+        >
+          {t("common.cancel")}
+        </button>
       </div>
     </form>
   );
@@ -1078,12 +1194,16 @@ function ResetWithOtpForm({
   }
 
   return (
-    <form className="settings-account" onSubmit={handleSubmit}>
-      <div className="settings-stack settings-stack--form">
-        <h3 className="settings-subsection__title">
+    <form className="settings-account-form" onSubmit={handleSubmit}>
+      <div className="settings-account-form__head">
+        <h3 className="settings-account-form__title">
           {t("settings.account.reset.title")}
         </h3>
-        <p className="settings-row__hint">{t("settings.account.forgot.otpHint")}</p>
+        <p className="settings-account-form__hint">
+          {t("settings.account.forgot.otpHint")}
+        </p>
+      </div>
+      <div className="settings-account-form__fields">
         <label className="settings-field" htmlFor={emailId}>
           <span>{t("settings.account.email")}</span>
           <input
@@ -1129,35 +1249,37 @@ function ResetWithOtpForm({
             onChange={(e) => setConfirmPassword(e.target.value)}
           />
         </label>
-        {localError ? (
-          <p className="status status--error">{localError}</p>
-        ) : null}
-        <FeedbackView feedback={feedback} />
-        <div className="settings-actions">
-          <button
-            type="submit"
-            className="button--primary button--sm"
-            disabled={busy}
-          >
-            {t("settings.account.reset.submit")}
-          </button>
-          <button
-            type="button"
-            className="button--ghost button--sm"
-            disabled={busy}
-            onClick={onBackToForgot}
-          >
-            {t("settings.account.reset.backToForgot")}
-          </button>
-          <button
-            type="button"
-            className="button--ghost button--sm"
-            disabled={busy}
-            onClick={onCancel}
-          >
-            {t("common.cancel")}
-          </button>
-        </div>
+      </div>
+      {localError ? (
+        <p className="status status--error">{localError}</p>
+      ) : null}
+      <FeedbackView feedback={feedback} />
+      <div className="settings-account-form__actions">
+        <button
+          type="submit"
+          className="button--primary button--sm"
+          disabled={busy}
+        >
+          {t("settings.account.reset.submit")}
+        </button>
+        <button
+          type="button"
+          className="button--secondary button--sm"
+          disabled={busy}
+          onClick={onCancel}
+        >
+          {t("common.cancel")}
+        </button>
+      </div>
+      <div className="settings-account-form__links">
+        <button
+          type="button"
+          className="button--ghost button--sm"
+          disabled={busy}
+          onClick={onBackToForgot}
+        >
+          {t("settings.account.reset.backToForgot")}
+        </button>
       </div>
     </form>
   );
@@ -1217,11 +1339,13 @@ function ChangePasswordForm({
   }
 
   return (
-    <form className="settings-account" onSubmit={handleSubmit}>
-      <div className="settings-stack settings-stack--form">
-        <h3 className="settings-subsection__title">
+    <form className="settings-account-form" onSubmit={handleSubmit}>
+      <div className="settings-account-form__head">
+        <h3 className="settings-account-form__title">
           {t("settings.account.changePassword.title")}
         </h3>
+      </div>
+      <div className="settings-account-form__fields">
         <label className="settings-field" htmlFor={currentId}>
           <span>{t("settings.account.changePassword.current")}</span>
           <input
@@ -1255,27 +1379,27 @@ function ChangePasswordForm({
             onChange={(e) => setConfirmPassword(e.target.value)}
           />
         </label>
-        {localError ? (
-          <p className="status status--error">{localError}</p>
-        ) : null}
-        <FeedbackView feedback={feedback} />
-        <div className="settings-actions">
-          <button
-            type="submit"
-            className="button--primary button--sm"
-            disabled={busy}
-          >
-            {t("settings.account.changePassword.submit")}
-          </button>
-          <button
-            type="button"
-            className="button--ghost button--sm"
-            disabled={busy}
-            onClick={onCancel}
-          >
-            {t("common.cancel")}
-          </button>
-        </div>
+      </div>
+      {localError ? (
+        <p className="status status--error">{localError}</p>
+      ) : null}
+      <FeedbackView feedback={feedback} />
+      <div className="settings-account-form__actions">
+        <button
+          type="submit"
+          className="button--primary button--sm"
+          disabled={busy}
+        >
+          {t("settings.account.changePassword.submit")}
+        </button>
+        <button
+          type="button"
+          className="button--secondary button--sm"
+          disabled={busy}
+          onClick={onCancel}
+        >
+          {t("common.cancel")}
+        </button>
       </div>
     </form>
   );

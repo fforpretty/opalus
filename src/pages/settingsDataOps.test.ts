@@ -173,13 +173,12 @@ describe("formatDataOpError", () => {
 });
 
 describe("formatRestoreSuccess", () => {
-  it("includes migration counts without paths", () => {
+  it("returns a short success message without paths", () => {
     const message = formatRestoreSuccess({
       applied_prefix_len: 3,
       known_migration_count: 5,
     });
-    expect(message).toContain("3");
-    expect(message).toContain("5");
+    expect(message).toBe("Restore succeeded.");
     expect(message.toLowerCase()).not.toContain("staging");
     expect(message.toLowerCase()).not.toContain("sqlite");
   });

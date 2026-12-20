@@ -172,6 +172,19 @@ fn auth_url(config: &SupabaseConfig, path_and_query: &str) -> Result<String, Aut
     Ok(format!("{base}/auth/v1{path}"))
 }
 
+fn rest_url(config: &SupabaseConfig, path_and_query: &str) -> Result<String, AuthError> {
+    let base = config.project_url().trim_end_matches('/');
+    if base.is_empty() {
+        return Err(AuthError::NotConfigured);
+    }
+    let path = if path_and_query.starts_with('/') {
+        path_and_query.to_string()
+    } else {
+        format!("/{path_and_query}")
+    };
+    Ok(format!("{base}/rest/v1{path}"))
+}
+
 fn require_configured(config: &SupabaseConfig) -> Result<(), AuthError> {
     if config.is_configured() {
         Ok(())
@@ -337,8 +350,10 @@ pub fn logout(
     }
 }
 
-/// DELETE /auth/v1/user — permanently delete the authenticated user.
-/// Requires Supabase Auth setting “Allow users to delete their accounts”.
+/// POST /rest/v1/rpc/delete_own_account — permanently delete the authenticated user.
+///
+/// GoTrue does not expose self-delete on `/auth/v1/user` with the publishable key.
+/// Projects must install the SQL in `docs/ops/supabase_delete_own_account.sql` once.
 pub fn delete_user(
     http: &impl AuthHttpPort,
     config: &SupabaseConfig,
@@ -348,9 +363,9 @@ pub fn delete_user(
     if access_token.trim().is_empty() {
         return Err(AuthError::SessionInvalid);
     }
-    let url = auth_url(config, "/user")?;
+    let url = rest_url(config, "/rpc/delete_own_account")?;
     let body = json!({});
-    let raw = http.delete_json(
+    let raw = http.post_json(
         &url,
         config.publishable_key(),
         Some(access_token),

@@ -209,24 +209,26 @@ export function AiProviderSettingsSection() {
   }
 
   return (
-    <div className="ai-provider-settings">
-      <p className="settings-note">{t("settings.ai.note")}</p>
-
-      <div className="settings-actions">
-        <button
-          type="button"
-          disabled={busy || list.kind === "loading"}
-          onClick={() => setEditor({ kind: "create" })}
-        >
-          {t("settings.ai.addProvider")}
-        </button>
-        <button
-          type="button"
-          disabled={busy || list.kind === "loading"}
-          onClick={() => void reload()}
-        >
-          {t("settings.ai.refresh")}
-        </button>
+    <div className="settings-subsection ai-provider-settings">
+      <h3 className="settings-subsection__title">
+        {t("settings.ai.providersGroup")}
+      </h3>
+      <div className="settings-stack">
+        <div className="settings-row">
+          <div className="settings-row__copy">
+            <p className="settings-row__hint">{t("settings.ai.note")}</p>
+          </div>
+          <div className="settings-row__control settings-row__control--actions">
+            <button
+              type="button"
+              className="button--secondary button--sm"
+              disabled={busy || list.kind === "loading"}
+              onClick={() => setEditor({ kind: "create" })}
+            >
+              {t("settings.ai.addProvider")}
+            </button>
+          </div>
+        </div>
       </div>
 
       <ActionStatusView status={action} />
@@ -264,85 +266,69 @@ export function AiProviderSettingsSection() {
                   </span>
                 </div>
                 <p className="ai-provider-list__meta">
-                  {config.base_url}
-                  <span aria-hidden="true"> · </span>
                   {config.model}
+                  {config.supports_tools
+                    ? ` · ${t("settings.ai.toolsBadge")}`
+                    : ""}
+                  {!config.has_credential
+                    ? ` · ${credentialStatusLabel(config, locale)}`
+                    : ""}
                 </p>
-                <div className="ai-provider-list__badges">
-                  <span
-                    className="ai-provider-list__badge"
-                    data-kind={
-                      config.has_credential ? "credential-ok" : "credential-missing"
-                    }
-                  >
-                    {credentialStatusLabel(config, locale)}
-                  </span>
-                  {config.supports_tools ? (
-                    <span
-                      className="ai-provider-list__badge"
-                      data-kind="tools"
-                    >
-                      {t("settings.ai.toolsBadge")}
-                    </span>
-                  ) : null}
-                </div>
               </div>
               <div className="ai-provider-list__actions">
-                <div className="ai-provider-list__action-group">
-                  <button
-                    type="button"
-                    className="button--secondary button--sm"
-                    disabled={busy}
-                    onClick={() => setEditor({ kind: "edit", config })}
-                  >
-                    {t("common.edit")}
-                  </button>
-                  <button
-                    type="button"
-                    className="button--secondary button--sm"
-                    disabled={busy}
-                    onClick={() => setKeyDialog({ kind: "set", config })}
-                  >
-                    {t("settings.ai.setApiKey")}
-                  </button>
+                <button
+                  type="button"
+                  className="button--secondary button--sm"
+                  disabled={busy}
+                  onClick={() => setEditor({ kind: "edit", config })}
+                >
+                  {t("common.edit")}
+                </button>
+                <button
+                  type="button"
+                  className="button--secondary button--sm"
+                  disabled={busy}
+                  onClick={() => setKeyDialog({ kind: "set", config })}
+                >
+                  {t("settings.ai.setApiKey")}
+                </button>
+                {config.has_credential ? (
                   <button
                     type="button"
                     className="button--ghost button--sm"
-                    disabled={busy || !config.has_credential}
+                    disabled={busy}
                     onClick={() => void handleClearKey(config)}
                   >
                     {t("settings.ai.clearKey")}
                   </button>
-                </div>
-                <div className="ai-provider-list__action-group">
-                  {config.enabled ? (
-                    <button
-                      type="button"
-                      className="button--secondary button--sm"
-                      disabled={busy}
-                      onClick={() => void handleDisable(config)}
-                    >
-                      {t("settings.ai.disable")}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="button--primary button--sm"
-                      disabled={busy}
-                      onClick={() => void handleEnable(config)}
-                    >
-                      {t("settings.ai.enable")}
-                    </button>
-                  )}
+                ) : null}
+                {config.enabled ? (
                   <button
                     type="button"
-                    className="button--danger button--sm"
+                    className="button--ghost button--sm"
                     disabled={busy}
-                    onClick={() => void handleDelete(config)}
+                    onClick={() => void handleDisable(config)}
                   >
-                    {t("common.delete")}
+                    {t("settings.ai.disable")}
                   </button>
-                </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="button--primary button--sm"
+                    disabled={busy}
+                    onClick={() => void handleEnable(config)}
+                  >
+                    {t("settings.ai.enable")}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="button--danger button--sm"
+                  disabled={busy}
+                  onClick={() => void handleDelete(config)}
+                >
+                  {t("common.delete")}
+                </button>
               </div>
             </li>
           ))}
@@ -420,11 +406,16 @@ function ActionStatusView({ status }: { status: ActionStatus }) {
   const t = useT();
   const locale = getLocale();
 
-  if (status.kind === "idle" || status.kind === "ok") {
+  if (status.kind === "idle") {
     return null;
   }
   if (status.kind === "busy") {
     return <p className="status">{t("settings.ai.working")}</p>;
+  }
+  if (status.kind === "ok") {
+    return (
+      <p className="status status--ok">{t(status.key, status.params)}</p>
+    );
   }
   return (
     <p className="status status--error">

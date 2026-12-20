@@ -103,13 +103,10 @@ export function formatDataOpError(
 }
 
 export function formatRestoreSuccess(
-  report: RestoreReport,
+  _report: RestoreReport,
   locale: Locale = getLocale(),
 ): string {
-  return t("settings.data.restoreSuccess", locale, {
-    applied: report.applied_prefix_len,
-    known: report.known_migration_count,
-  });
+  return t("settings.data.restoreSuccess", locale);
 }
 
 export function formatEncryptedBackupSuccess(
@@ -119,7 +116,6 @@ export function formatEncryptedBackupSuccess(
   const sizeMb = (report.size_bytes / (1024 * 1024)).toFixed(2);
   return t("settings.data.encrypted.exportSuccess", locale, {
     sizeMb,
-    createdAt: report.created_at_utc,
   });
 }
 

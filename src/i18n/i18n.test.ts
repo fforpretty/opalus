@@ -191,8 +191,8 @@ describe("t / interpolate", () => {
 
   it("interpolates named placeholders", () => {
     expect(
-      t("settings.data.restoreSuccess", "en-US", { applied: 2, known: 4 }),
-    ).toBe("Restore succeeded. Applied migrations: 2; known migrations: 4.");
+      t("settings.data.encrypted.exportSuccess", "en-US", { sizeMb: "1.25" }),
+    ).toBe("Encrypted backup saved (1.25 MB).");
     expect(interpolate("Hello {name}", { name: "OPALUS" })).toBe("Hello OPALUS");
     expect(interpolate("Keep {missing}", {})).toBe("Keep {missing}");
   });

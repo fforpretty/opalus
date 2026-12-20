@@ -268,137 +268,149 @@ export function CloudBackupSection({
   }
 
   if (status == null) {
-    return <p className="status">{t("settings.data.cloud.loading")}</p>;
+    return (
+      <div className="settings-subsection cloud-backup">
+        <h3 className="settings-subsection__title">
+          {t("settings.data.cloud.sectionTitle")}
+        </h3>
+        <p className="status">{t("settings.data.cloud.loading")}</p>
+      </div>
+    );
   }
 
+  const cloudHint = !status.account_signed_in
+    ? t("settings.data.cloud.signInRequired")
+    : !status.google_configured
+      ? t("settings.data.cloud.notConfigured")
+      : status.google_connected
+        ? t("settings.data.cloud.connected", {
+            email: status.google_account_email ?? "Google Drive",
+          })
+        : t("settings.data.cloud.notConnected");
+
   return (
-    <div className="cloud-backup">
-      <h3 className="settings-subheading">
+    <div className="settings-subsection cloud-backup">
+      <h3 className="settings-subsection__title">
         {t("settings.data.cloud.sectionTitle")}
       </h3>
-      <p className="settings-note">{t("settings.data.cloud.sectionNote")}</p>
-
-      {!status.account_signed_in ? (
-        <p className="settings-note">{t("settings.data.cloud.signInRequired")}</p>
-      ) : null}
-
-      {status.account_signed_in && !status.google_configured ? (
-        <p className="settings-note">
-          {t("settings.data.cloud.notConfigured")}
-        </p>
-      ) : null}
-
-      {status.account_signed_in && status.google_configured ? (
-        <>
-          <p className="settings-note">
-            {status.google_connected
-              ? t("settings.data.cloud.connected", {
-                  email: status.google_account_email ?? "Google Drive",
-                })
-              : t("settings.data.cloud.notConnected")}
-          </p>
-          <div className="settings-actions">
-            {!status.google_connected ? (
-              <>
-                <button
-                  type="button"
-                  disabled={busy || !status.keyring_available}
-                  onClick={() => void handleConnect()}
-                >
-                  {busy
-                    ? t("settings.data.cloud.connecting")
-                    : t("settings.data.cloud.connect")}
-                </button>
-                {busy ? (
-                  <button
-                    type="button"
-                    className="button--ghost"
-                    onClick={handleCancelBusy}
-                  >
-                    {t("settings.data.cloud.cancel")}
-                  </button>
-                ) : null}
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    setPasswordError(null);
-                    setCreatePasswordOpen(true);
-                  }}
-                >
-                  {t("settings.data.cloud.create")}
-                </button>
-                <button
-                  type="button"
-                  className="button--ghost"
-                  disabled={busy}
-                  onClick={() => setDisconnectConfirm(true)}
-                >
-                  {t("settings.data.cloud.disconnect")}
-                </button>
-                {busy ? (
-                  <button
-                    type="button"
-                    className="button--ghost"
-                    onClick={handleCancelBusy}
-                  >
-                    {t("settings.data.cloud.cancel")}
-                  </button>
-                ) : null}
-              </>
-            )}
+      <div className="settings-stack">
+        <div className="settings-row">
+          <div className="settings-row__copy">
+            <p className="settings-row__label">
+              {t("settings.data.cloud.rowLabel")}
+            </p>
+            <p className="settings-row__hint">
+              {t("settings.data.cloud.sectionNote")}
+            </p>
+            <p className="settings-row__hint">{cloudHint}</p>
           </div>
-
-          {status.google_connected ? (
-            <div className="cloud-backup__list">
-              {items.length === 0 ? (
-                <p className="settings-note">
-                  {t("settings.data.cloud.emptyList")}
-                </p>
+          <div className="settings-row__control settings-row__control--actions">
+            {status.account_signed_in && status.google_configured ? (
+              !status.google_connected ? (
+                <>
+                  <button
+                    type="button"
+                    className="button--secondary button--sm"
+                    disabled={busy || !status.keyring_available}
+                    onClick={() => void handleConnect()}
+                  >
+                    {busy
+                      ? t("settings.data.cloud.connecting")
+                      : t("settings.data.cloud.connect")}
+                  </button>
+                  {busy ? (
+                    <button
+                      type="button"
+                      className="button--ghost button--sm"
+                      onClick={handleCancelBusy}
+                    >
+                      {t("settings.data.cloud.cancel")}
+                    </button>
+                  ) : null}
+                </>
               ) : (
-                <ul className="cloud-backup__items">
-                  {items.map((item) => (
-                    <li key={item.id} className="cloud-backup__item">
-                      <div className="cloud-backup__item-main">
-                        <span className="cloud-backup__item-name">
-                          {item.name}
-                        </span>
-                        <span className="cloud-backup__item-meta">
-                          {(item.size_bytes / (1024 * 1024)).toFixed(2)} MB ·{" "}
-                          {item.created_at_utc}
-                        </span>
-                      </div>
-                      <div className="settings-actions">
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => {
-                            setRestoreTarget(item);
-                            setPasswordError(null);
-                            setRestorePasswordOpen(true);
-                          }}
-                        >
-                          {t("settings.data.cloud.restore")}
-                        </button>
-                        <button
-                          type="button"
-                          className="button--danger"
-                          disabled={busy}
-                          onClick={() => setDeleteTarget(item)}
-                        >
-                          {t("settings.data.cloud.delete")}
-                        </button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          ) : null}
-        </>
+                <>
+                  <button
+                    type="button"
+                    className="button--secondary button--sm"
+                    disabled={busy}
+                    onClick={() => {
+                      setPasswordError(null);
+                      setCreatePasswordOpen(true);
+                    }}
+                  >
+                    {t("settings.data.cloud.create")}
+                  </button>
+                  <button
+                    type="button"
+                    className="button--ghost button--sm"
+                    disabled={busy}
+                    onClick={() => setDisconnectConfirm(true)}
+                  >
+                    {t("settings.data.cloud.disconnect")}
+                  </button>
+                  {busy ? (
+                    <button
+                      type="button"
+                      className="button--ghost button--sm"
+                      onClick={handleCancelBusy}
+                    >
+                      {t("settings.data.cloud.cancel")}
+                    </button>
+                  ) : null}
+                </>
+              )
+            ) : null}
+          </div>
+        </div>
+      </div>
+
+      {status.account_signed_in &&
+      status.google_configured &&
+      status.google_connected ? (
+        <div className="cloud-backup__list">
+          {items.length === 0 ? (
+            <p className="settings-row__hint">
+              {t("settings.data.cloud.emptyList")}
+            </p>
+          ) : (
+            <ul className="cloud-backup__items">
+              {items.map((item) => (
+                <li key={item.id} className="cloud-backup__item">
+                  <div className="cloud-backup__item-main">
+                    <span className="cloud-backup__item-name">{item.name}</span>
+                    <span className="cloud-backup__item-meta">
+                      {(item.size_bytes / (1024 * 1024)).toFixed(2)} MB ·{" "}
+                      {item.created_at_utc}
+                    </span>
+                  </div>
+                  <div className="settings-row__control settings-row__control--actions">
+                    <button
+                      type="button"
+                      className="button--secondary button--sm"
+                      disabled={busy}
+                      onClick={() => {
+                        setRestoreTarget(item);
+                        setPasswordError(null);
+                        setRestorePasswordOpen(true);
+                      }}
+                    >
+                      {t("settings.data.cloud.restore")}
+                    </button>
+                    <button
+                      type="button"
+                      className="button--danger button--sm"
+                      disabled={busy}
+                      onClick={() => setDeleteTarget(item)}
+                    >
+                      {t("settings.data.cloud.delete")}
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       ) : null}
 
       {progressLabel ? <p className="status">{progressLabel}</p> : null}

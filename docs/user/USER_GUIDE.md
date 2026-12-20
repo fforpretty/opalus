@@ -4,7 +4,7 @@
 
 OPALUS is a **desktop writing and project knowledge application**. You organize novels (or other long-form work) with volumes and chapters, keep worldbuilding in a project knowledge base, and optionally use the docked **Agent** rail with materials grounded in **saved** project content.
 
-This guide describes **behavior that exists in OPALUS v0.5.5 Early Access**. See [`LIMITATIONS.md`](./LIMITATIONS.md) for what is out of scope.
+This guide describes **behavior that exists in OPALUS v0.5.6 Early Access**. See [`LIMITATIONS.md`](./LIMITATIONS.md) for what is out of scope.
 
 ---
 
@@ -30,10 +30,10 @@ Release notes: [`RELEASE_NOTES.md`](./RELEASE_NOTES.md).
 
 ### Install from GitHub Releases (recommended for most users)
 
-When a **v0.5.5** GitHub Release is published for this repository:
+When a **v0.5.6** GitHub Release is published for this repository:
 
 1. Open the repository’s **Releases** page on GitHub.
-2. Download **`OPALUS_0.5.5_x64-setup.exe`** (Windows x64).
+2. Download **`OPALUS_0.5.6_x64-setup.exe`** (Windows x64).
 3. Run the installer.
 
 **SmartScreen (unsigned installer):** OPALUS Early Access builds are **not code-signed**. Windows may show **“Windows protected your PC—*. If you downloaded the file from this project’s official GitHub Release, you can choose **More info** →**Run anyway**. Do not run installers from unknown mirrors.

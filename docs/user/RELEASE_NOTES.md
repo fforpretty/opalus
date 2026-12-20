@@ -1,5 +1,59 @@
 # OPALUS — Release Notes
 
+## v0.5.6 Early Access (Windows x64)
+
+**Installer:** `OPALUS_0.5.6_x64-setup.exe`  
+**Compared to:** v0.5.5
+
+### Highlights
+
+- **Settings polish** — Data, AI, and Account panels use a clearer row layout with shorter, user-facing copy (no developer/ops wording in the UI).
+- **Account forms** — Sign-in / sign-up / reset / change-password screens are tighter and consistent with the rest of Settings.
+- **Email confirm → sign-in** — After leaving to verify email in the browser, returning to OPALUS opens the sign-in form with the email filled in.
+- **Delete account (RPC)** — In-app delete calls the project SQL RPC (`docs/ops/supabase_delete_own_account.sql`) instead of a GoTrue admin-only endpoint, so self-delete works with the publishable key.
+
+### Install
+
+1. Download **`OPALUS_0.5.6_x64-setup.exe`** from this Release.
+2. Run the installer. Unsigned build: if SmartScreen appears, use **More info → Run anyway** only if you trust this official Release.
+3. WebView2 is required; first install may need network if WebView2 is missing.
+
+### Notes
+
+- Still Early Access: no code signing, no auto-updater, no full cloud sync (Drive backup is opt-in, encrypted packages only).
+- Delete account requires the SQL RPC to be installed once on the Auth project.
+- Google Drive cloud backup in **Testing** OAuth mode still needs Test users added in Google Cloud Console (or publish the OAuth app).
+- Full behavior: [`USER_GUIDE.md`](./USER_GUIDE.md) · gaps: [`LIMITATIONS.md`](./LIMITATIONS.md) · help: [`TROUBLESHOOTING.md`](./TROUBLESHOOTING.md)
+
+---
+
+## v0.5.6 Early Access（简体中文）
+
+**安装包：** `OPALUS_0.5.6_x64-setup.exe`  
+**相对版本：** v0.5.5
+
+### 主要更新
+
+- **设置页整理** — 数据、AI、账号分区改为更清晰的行布局，文案更短、面向用户（界面不再出现开发/运维口吻）。
+- **账号表单** — 登录 / 注册 / 重置 / 改密与设置页风格一致。
+- **邮箱验证后回登录** — 在浏览器完成验证后回到 OPALUS，会自动进入登录页并预填邮箱。
+- **注销账号（RPC）** — 应用内注销改为调用项目 SQL RPC（`docs/ops/supabase_delete_own_account.sql`），公开密钥即可自助注销。
+
+### 安装
+
+1. 从本 Release 下载 **`OPALUS_0.5.6_x64-setup.exe`**。
+2. 运行安装程序。未签名：若出现 SmartScreen，仅在确认来自本仓库官方 Release 时选择 **更多信息 → 仍要运行**。
+3. 需要 WebView2；若本机没有，首次安装可能需联网下载。
+
+### 说明
+
+- 仍为 Early Access：无代码签名、无自动更新、无完整云同步（Drive 云备份为可选，且仅加密包）。
+- 注销账号需在 Auth 项目中一次性执行上述 SQL RPC。
+- Google Drive 云备份若 OAuth 仍为 Testing，仍需在 Google Cloud 控制台添加 Test users（或将应用发布到 Production）。
+- 完整说明：[`USER_GUIDE.md`](./USER_GUIDE.md) · 限制：[`LIMITATIONS.md`](./LIMITATIONS.md) · 排障：[`TROUBLESHOOTING.md`](./TROUBLESHOOTING.md)
+
+---
+
 ## v0.5.5 Early Access (Windows x64)
 
 **Installer:** `OPALUS_0.5.5_x64-setup.exe`  
@@ -7,7 +61,7 @@
 
 ### Highlights
 
-- **Delete account** — Settings → Account can permanently delete the OPALUS account on the server (with confirmation) so the same email can be registered again. Local writing data is not deleted; Google Drive authorization for that account is cleared. Requires the Auth provider setting that allows users to delete their own accounts.
+- **Delete account** — Settings → Account can permanently delete the OPALUS account on the server (with confirmation) so the same email can be registered again. Local writing data is not deleted; Google Drive authorization for that account is cleared. Requires the project SQL RPC in [`docs/ops/supabase_delete_own_account.sql`](../ops/supabase_delete_own_account.sql) (Auth has no self-serve delete with the publishable key).
 - **Email confirmation landing** — Static confirm-success page under `site/` for hosting at the product domain (e.g. `https://opalus.ink`) so verification redirects are no longer a blank page.
 
 ### Install
@@ -31,7 +85,7 @@
 
 ### 主要更新
 
-- **注销账号** — 设置 → 账号可在确认后永久删除服务器上的 OPALUS 账号，便于用同一邮箱重新注册。本机写作数据不会删除；该账号的 Google Drive 授权会被清除。需在 Auth 服务开启「允许用户删除自己的账号」。
+- **注销账号** — 设置 → 账号可在确认后永久删除服务器上的 OPALUS 账号，便于用同一邮箱重新注册。本机写作数据不会删除；该账号的 Google Drive 授权会被清除。需先在项目执行 [`docs/ops/supabase_delete_own_account.sql`](../ops/supabase_delete_own_account.sql)（公开密钥无法直接调用 Auth 管理删除接口）。
 - **邮箱确认落地页** — 仓库 `site/` 提供确认成功静态页，可托管到产品域名（如 `https://opalus.ink`），避免验证跳转落在空白页。
 
 ### 安装

@@ -79,11 +79,7 @@ import {
   type WorkspacePaneDefaults,
 } from "../preferences/workspaceLayoutStore";
 import { backupDatabase } from "../services/backup";
-import {
-  getAppDataInfo,
-  openAppDataDir,
-  type AppDataInfo,
-} from "../services/appData";
+import { openAppDataDir } from "../services/appData";
 import {
   exportEncryptedBackup,
   importEncryptedBackup,
@@ -129,11 +125,6 @@ type DataOpStatus =
 type EncryptedPasswordPrompt =
   | { mode: "export"; path: string }
   | { mode: "import"; path: string };
-
-type PathsStatus =
-  | { kind: "loading" }
-  | { kind: "ready"; info: AppDataInfo }
-  | { kind: "error" };
 
 const AUTOSAVE_DELAY_LABEL_KEYS: Record<AutosaveDelayMs, MessageKey> = {
   1000: "settings.editor.autosaveDelay.1s",
@@ -218,9 +209,6 @@ export function SettingsPage({
     path: string;
     password: string;
   } | null>(null);
-  const [pathsStatus, setPathsStatus] = useState<PathsStatus>({
-    kind: "loading",
-  });
   const [openFolderBusy, setOpenFolderBusy] = useState(false);
   const [openFolderError, setOpenFolderError] = useState(false);
   const [cloudBusy, setCloudBusy] = useState(false);
@@ -278,24 +266,6 @@ export function SettingsPage({
     return subscribeWorkspaceLayoutChanged(() => {
       setPaneDefaults(readWorkspacePaneDefaults());
     });
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    void getAppDataInfo()
-      .then((info) => {
-        if (!cancelled) {
-          setPathsStatus({ kind: "ready", info });
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setPathsStatus({ kind: "error" });
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
   }, []);
 
   function sqliteFilter() {
@@ -539,8 +509,6 @@ export function SettingsPage({
     setLayoutResetFlash(true);
     window.setTimeout(() => setLayoutResetFlash(false), 2500);
   }
-
-  const pathsInfo = pathsStatus.kind === "ready" ? pathsStatus.info : null;
 
   const navItems: {
     id: SettingsSectionId;
@@ -853,28 +821,32 @@ export function SettingsPage({
 
           {section === "ai" ? (
             <SettingsPanel
-              title={t("settings.ai.sectionTitle")}
+              title={t("settings.nav.ai")}
               description={t("settings.ai.sectionDescription")}
             >
-              <div className="settings-stack">
-                <SettingsToggleRow
-                  id={agentPanelSwitchId}
-                  label={t("settings.ai.agentPanelExpanded")}
-                  hint={t("settings.ai.agentPanelExpandedHint")}
-                  hintId={agentPanelHintId}
-                  checked={agentPanelExpanded}
-                  onCheckedChange={setAndPersistAgentPanelExpanded}
-                />
-                <SettingsToggleRow
-                  id={relWritesSwitchId}
-                  label={t("settings.ai.allowRelationshipWrites")}
-                  hint={t("settings.ai.allowRelationshipWritesHint")}
-                  hintId={relWritesHintId}
-                  checked={allowRelationshipWrites}
-                  onCheckedChange={setAndPersistAgentAllowRelationshipWrites}
-                />
+              <div className="settings-subsection">
+                <h3 className="settings-subsection__title">
+                  {t("settings.ai.agentGroup")}
+                </h3>
+                <div className="settings-stack">
+                  <SettingsToggleRow
+                    id={agentPanelSwitchId}
+                    label={t("settings.ai.agentPanelExpanded")}
+                    hint={t("settings.ai.agentPanelExpandedHint")}
+                    hintId={agentPanelHintId}
+                    checked={agentPanelExpanded}
+                    onCheckedChange={setAndPersistAgentPanelExpanded}
+                  />
+                  <SettingsToggleRow
+                    id={relWritesSwitchId}
+                    label={t("settings.ai.allowRelationshipWrites")}
+                    hint={t("settings.ai.allowRelationshipWritesHint")}
+                    hintId={relWritesHintId}
+                    checked={allowRelationshipWrites}
+                    onCheckedChange={setAndPersistAgentAllowRelationshipWrites}
+                  />
+                </div>
               </div>
-              <div className="settings-divider" />
               <AiProviderSettingsSection />
             </SettingsPanel>
           ) : null}
@@ -893,74 +865,85 @@ export function SettingsPage({
               title={t("settings.data.title")}
               description={t("settings.data.description")}
             >
-              <p className="settings-note">{t("settings.data.note")}</p>
-              {pathsStatus.kind === "loading" ? (
-                <p className="status">{t("settings.data.pathsLoading")}</p>
-              ) : null}
-              {pathsStatus.kind === "error" ? (
-                <p className="status status--error">
-                  {t("settings.data.pathsError")}
-                </p>
-              ) : null}
-              {pathsInfo ? (
-                <dl className="settings-about settings-about--paths">
-                  <div>
-                    <dt>{t("settings.data.appDataDir")}</dt>
-                    <dd className="settings-path">{pathsInfo.app_data_dir}</dd>
+              <div className="settings-stack">
+                <div className="settings-row">
+                  <div className="settings-row__copy">
+                    <p className="settings-row__label">
+                      {t("settings.data.local.title")}
+                    </p>
+                    <p className="settings-row__hint">
+                      {t("settings.data.local.hint")}
+                    </p>
                   </div>
-                  <div>
-                    <dt>{t("settings.data.databasePath")}</dt>
-                    <dd className="settings-path">{pathsInfo.database_path}</dd>
+                  <div className="settings-row__control settings-row__control--actions">
+                    <button
+                      type="button"
+                      className="button--secondary button--sm"
+                      disabled={dialogBusy}
+                      onClick={() => void runBackup()}
+                    >
+                      {t("settings.data.backup")}
+                    </button>
+                    <button
+                      type="button"
+                      className="button--secondary button--sm"
+                      disabled={dialogBusy}
+                      onClick={() => void runRestore()}
+                    >
+                      {t("settings.data.restore")}
+                    </button>
                   </div>
-                </dl>
-              ) : null}
-              <div className="settings-actions">
-                <button
-                  type="button"
-                  className="button--ghost"
-                  disabled={openFolderBusy || pathsStatus.kind !== "ready"}
-                  onClick={() => void handleOpenDataFolder()}
-                >
-                  {openFolderBusy
-                    ? t("settings.data.openFolderBusy")
-                    : t("settings.data.openFolder")}
-                </button>
-                <button
-                  type="button"
-                  disabled={dialogBusy}
-                  onClick={() => void runBackup()}
-                >
-                  {t("settings.data.backup")}
-                </button>
-                <button
-                  type="button"
-                  disabled={dialogBusy}
-                  onClick={() => void runRestore()}
-                >
-                  {t("settings.data.restore")}
-                </button>
-              </div>
-              <h3 className="settings-subheading">
-                {t("settings.data.encrypted.sectionTitle")}
-              </h3>
-              <p className="settings-note">
-                {t("settings.data.encrypted.sectionNote")}
-              </p>
-              <div className="settings-actions">
-                <button
-                  type="button"
-                  disabled={dialogBusy}
-                  onClick={() => void runEncryptedExport()}
-                >
-                  {t("settings.data.encrypted.export")}
-                </button>
-                <button
-                  type="button"
-                  disabled={dialogBusy}
-                  onClick={() => void runEncryptedImport()}
-                >
-                  {t("settings.data.encrypted.import")}
-                </button>
+                </div>
+                <div className="settings-row">
+                  <div className="settings-row__copy">
+                    <p className="settings-row__label">
+                      {t("settings.data.encrypted.sectionTitle")}
+                    </p>
+                    <p className="settings-row__hint">
+                      {t("settings.data.encrypted.sectionNote")}
+                    </p>
+                  </div>
+                  <div className="settings-row__control settings-row__control--actions">
+                    <button
+                      type="button"
+                      className="button--secondary button--sm"
+                      disabled={dialogBusy}
+                      onClick={() => void runEncryptedExport()}
+                    >
+                      {t("settings.data.encrypted.export")}
+                    </button>
+                    <button
+                      type="button"
+                      className="button--secondary button--sm"
+                      disabled={dialogBusy}
+                      onClick={() => void runEncryptedImport()}
+                    >
+                      {t("settings.data.encrypted.import")}
+                    </button>
+                  </div>
+                </div>
+                <div className="settings-row">
+                  <div className="settings-row__copy">
+                    <p className="settings-row__label">
+                      {t("settings.data.files.title")}
+                    </p>
+                    <p className="settings-row__hint">
+                      {t("settings.data.files.hint")}
+                    </p>
+                  </div>
+                  <div className="settings-row__control settings-row__control--actions">
+                    <button
+                      type="button"
+                      className="button--ghost button--sm"
+                      disabled={openFolderBusy}
+                      onClick={() => void handleOpenDataFolder()}
+                    >
+                      {openFolderBusy
+                        ? t("settings.data.openFolderBusy")
+                        : t("settings.data.openFolder")}
+                    </button>
+                  </div>
+                </div>
               </div>
               {openFolderError ? (
                 <p className="status status--error">
@@ -988,18 +971,12 @@ export function SettingsPage({
                 </div>
                 <div>
                   <dt>{t("settings.about.version")}</dt>
-                  <dd>0.5.5</dd>
+                  <dd>0.5.6</dd>
                 </div>
                 <div>
                   <dt>{t("settings.about.focus")}</dt>
                   <dd>{t("settings.about.focusValue")}</dd>
                 </div>
-                {pathsInfo ? (
-                  <div>
-                    <dt>{t("settings.about.dataDir")}</dt>
-                    <dd className="settings-path">{pathsInfo.app_data_dir}</dd>
-                  </div>
-                ) : null}
               </dl>
             </SettingsPanel>
           ) : null}
