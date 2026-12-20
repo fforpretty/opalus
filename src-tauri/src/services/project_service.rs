@@ -51,6 +51,7 @@ pub fn create_project(
 
     let tx = connection.unchecked_transaction()?;
     project_repository::insert(&tx, &project)?;
+    crate::services::default_knowledge_types::seed_default_types_for_project(&tx, &project.id)?;
     tx.commit()?;
     Ok(project)
 }
@@ -107,7 +108,7 @@ pub fn archive_project(connection: &Connection, id: &str) -> Result<Project, App
 }
 
 /// Permanently deletes a project and all project-scoped data.
-/// Built-in global knowledge types are retained. Requires confirmation in the UI.
+/// Requires confirmation in the UI.
 pub fn delete_project(connection: &Connection, id: &str) -> Result<(), AppError> {
     let _existing = get_project(connection, id)?;
 
@@ -126,7 +127,7 @@ pub fn delete_project(connection: &Connection, id: &str) -> Result<(), AppError>
         [&still_there.id],
     )?;
     tx.execute("DELETE FROM tags WHERE project_id = ?1", [&still_there.id])?;
-    // Custom types only (`project_id IS NOT NULL`); builtins are global.
+    // Project-scoped knowledge types (including former defaults).
     tx.execute(
         "DELETE FROM knowledge_types WHERE project_id = ?1",
         [&still_there.id],

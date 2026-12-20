@@ -375,9 +375,8 @@ pub fn list_entry_counts_by_type(
              WHERE project_id = ?1
              GROUP BY type_id
          ) ec ON ec.type_id = t.id
-         WHERE t.is_builtin = 1
-            OR t.project_id = ?1
-         ORDER BY t.is_builtin DESC, t.name COLLATE NOCASE ASC",
+         WHERE t.project_id = ?1
+         ORDER BY t.name COLLATE NOCASE ASC",
     )?;
     let rows = stmt.query_map(params![project_id], |row| {
         let is_builtin: i64 = row.get(2)?;

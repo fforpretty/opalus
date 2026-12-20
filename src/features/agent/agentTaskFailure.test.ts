@@ -11,13 +11,13 @@ describe("classifyAgentTaskFailure", () => {
     ).toEqual({ kind: "protocolToolCalls" });
   });
 
-  it("maps generic protocol", () => {
+  it("maps generic protocol to tool-call guidance in Agent", () => {
     expect(
       classifyAgentTaskFailure(
         "AI_PROTOCOL",
         "AI provider returned an invalid response",
       ),
-    ).toEqual({ kind: "key", key: "errors.askAi.protocol" });
+    ).toEqual({ kind: "protocolToolCalls" });
   });
 
   it("maps cancelled", () => {

@@ -1,11 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   assertLocaleKeyParity,
-  BUILTIN_KNOWLEDGE_TYPE_IDS,
   detectSystemLocale,
   getLocale,
   interpolate,
-  isBuiltinKnowledgeTypeId,
   knowledgeTypeDisplayName,
   LOCALE_STORAGE_KEY,
   readStoredLocale,
@@ -76,7 +74,6 @@ describe("catalog parity", () => {
       "knowledge.tags.deleteConfirmUsed",
       "knowledge.relationships.deleteConfirm",
       "knowledge.builtin.character",
-      "knowledge.builtin.suffix",
     ] as const;
     for (const key of knowledgeKeys) {
       expect(t(key, "en-US").length).toBeGreaterThan(0);
@@ -135,13 +132,13 @@ describe("catalog parity", () => {
 });
 
 describe("builtin knowledge type display names", () => {
-  it("maps built-in types by stable UUID only", () => {
+  it("maps unrenamed default types by English seed name", () => {
     expect(
       knowledgeTypeDisplayName(
         {
-          id: BUILTIN_KNOWLEDGE_TYPE_IDS.character,
+          id: "any-uuid",
           name: "Character",
-          is_builtin: true,
+          is_builtin: false,
         },
         "zh-Hans",
       ),
@@ -149,18 +146,15 @@ describe("builtin knowledge type display names", () => {
     expect(
       knowledgeTypeDisplayName(
         {
-          id: BUILTIN_KNOWLEDGE_TYPE_IDS.worldRule,
+          id: "any-uuid-2",
           name: "World Rule",
         },
         "en-US",
       ),
     ).toBe("World Rule");
-    expect(isBuiltinKnowledgeTypeId(BUILTIN_KNOWLEDGE_TYPE_IDS.location)).toBe(
-      true,
-    );
   });
 
-  it("leaves custom and unknown type names unchanged", () => {
+  it("leaves custom and renamed type names unchanged", () => {
     expect(
       knowledgeTypeDisplayName(
         { id: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee", name: "Faction" },
@@ -170,9 +164,9 @@ describe("builtin knowledge type display names", () => {
     expect(
       knowledgeTypeDisplayName(
         {
-          id: "not-a-builtin",
+          id: "not-a-default",
           name: "角色",
-          is_builtin: true,
+          is_builtin: false,
         },
         "en-US",
       ),

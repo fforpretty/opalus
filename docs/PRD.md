@@ -181,7 +181,7 @@ The first usable version should prioritize the following:
 2. Project management.
 3. Volume and hierarchical chapter management.
 4. Markdown editing and automatic saving to SQLite.
-5. Knowledge base with built-in (global, read-only) and custom (per-project) types.
+5. Knowledge base with per-project types (six editable defaults seeded on project create, plus user-defined types).
 6. Relationships between chapters and knowledge entries.
 7. Application settings persisted in SQLite (Phase 1 gap: Settings UI exists; SQLite AppSettings persistence not shipped yet).
 8. Manual backup and restoration of local data.

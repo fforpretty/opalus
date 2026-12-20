@@ -91,29 +91,20 @@ describe("knowledgeEntryCustomFieldInputs", () => {
     ).toEqual({ alive: false, age: 0, orphan: "x" });
   });
 
-  it("hides panel when blocked or empty; shows for builtin seeded fields", () => {
+  it("hides panel when blocked or empty; shows when schema has fields", () => {
     expect(
       shouldShowCustomFieldsPanel(sampleFields, {
         customFieldsBlocked: false,
-        typeIsBuiltin: false,
       }),
     ).toBe(true);
     expect(
       shouldShowCustomFieldsPanel(sampleFields, {
         customFieldsBlocked: true,
-        typeIsBuiltin: false,
       }),
     ).toBe(false);
     expect(
-      shouldShowCustomFieldsPanel(sampleFields, {
-        customFieldsBlocked: false,
-        typeIsBuiltin: true,
-      }),
-    ).toBe(true);
-    expect(
       shouldShowCustomFieldsPanel([], {
         customFieldsBlocked: false,
-        typeIsBuiltin: false,
       }),
     ).toBe(false);
   });

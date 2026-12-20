@@ -194,7 +194,7 @@ pub fn default_safe_declarations() -> Vec<ToolDeclaration> {
         ToolDeclaration {
             id: ToolId::new("list_knowledge_types"),
             name: "list_knowledge_types".into(),
-            description: "List knowledge types usable in a project (builtin + custom): id UUID, name, description, is_builtin. Call this before create_knowledge_entry or filtering by type_id — type_id must be the returned id, never a name slug like character. If nothing fits, create_knowledge_type then use the new id.".into(),
+            description: "List knowledge types in a project: id UUID, name, description, schema.fields (key/label/type). New projects start with editable defaults (Character, Location, …). Call this before create_knowledge_entry — type_id must be the returned id, never a name slug. When creating/updating an entry, fill custom_fields using those field keys. If nothing fits, create_knowledge_type then use the new id.".into(),
             parameters: project_id_required_params(),
             risk_tier: RiskTier::Safe,
             scope_class: ScopeClass::ProjectContent,
@@ -371,7 +371,7 @@ pub fn default_mutating_declarations() -> Vec<ToolDeclaration> {
                     "chapter_content": {
                         "type": "string",
                         "maxLength": 8000,
-                        "description": "Optional Markdown/plain body for the first chapter. Prefer with chapter_title. For longer attached drafts, use staged_import_id instead."
+                        "description": "Optional Markdown body for the first chapter with blank lines between paragraphs (\\n\\n). Prefer with chapter_title. For longer attached drafts, use staged_import_id instead."
                     },
                     "staged_import_id": {
                         "type": "string",
@@ -396,7 +396,7 @@ pub fn default_mutating_declarations() -> Vec<ToolDeclaration> {
         ToolDeclaration {
             id: ToolId::new("create_chapter"),
             name: "create_chapter".into(),
-            description: "Create a chapter in a volume. Optional initial Markdown/plain body (max 32000 chars). For large drafts, stage via import and use apply_staged_import instead.".into(),
+            description: "Create a chapter in a volume. Optional initial Markdown body with blank lines between paragraphs (max 32000 chars). For large drafts, stage via import and use apply_staged_import instead.".into(),
             parameters: project_scoped_params(
                 json!({
                     "volume_id": { "type": "string", "minLength": 1, "maxLength": 64 },
@@ -404,7 +404,7 @@ pub fn default_mutating_declarations() -> Vec<ToolDeclaration> {
                     "content": {
                         "type": "string",
                         "maxLength": 32000,
-                        "description": "Optional initial chapter body."
+                        "description": "Optional initial chapter body as Markdown. Separate paragraphs with blank lines (\\n\\n); do not squeeze all text into one block."
                     },
                     "parent_id": {
                         "type": "string",
@@ -496,7 +496,7 @@ pub fn default_mutating_declarations() -> Vec<ToolDeclaration> {
         ToolDeclaration {
             id: ToolId::new("create_knowledge_type"),
             name: "create_knowledge_type".into(),
-            description: "Create a custom knowledge type in the project when builtins (Character, Location, …) do not fit. Returns the new type UUID for create_knowledge_entry. Prefer an existing type from list_knowledge_types when it fits; do not invent type_id values.".into(),
+            description: "Create a knowledge type in the project when the defaults (Character, Location, …) or other existing types do not fit. Returns the new type UUID for create_knowledge_entry. Prefer an existing type from list_knowledge_types when it fits; do not invent type_id values.".into(),
             parameters: project_scoped_params(json!({
                 "name": {
                     "type": "string",
@@ -517,13 +517,17 @@ pub fn default_mutating_declarations() -> Vec<ToolDeclaration> {
         ToolDeclaration {
             id: ToolId::new("update_knowledge_entry"),
             name: "update_knowledge_entry".into(),
-            description: "Update a knowledge entry's name/summary/content/custom_fields. Omitted fields are kept.".into(),
+            description: "Update a knowledge entry's name/summary/content/custom_fields. Omitted fields are kept. When extracting from chapters, fill custom_fields (JSON object keyed by the type's schema.fields), not only summary.".into(),
             parameters: project_scoped_params(json!({
                 "entry_id": { "type": "string", "minLength": 1, "maxLength": 64 },
                 "name": { "type": "string", "minLength": 1, "maxLength": 200 },
                 "summary": { "type": "string", "maxLength": 4000 },
                 "content": { "type": "string", "maxLength": 8000 },
-                "custom_fields": { "type": "string", "maxLength": 8000 }
+                "custom_fields": {
+                    "type": "string",
+                    "maxLength": 8000,
+                    "description": "JSON object of typed fields (keys from list_knowledge_types schema.fields), e.g. {\"age\":\"17\",\"personality\":\"…\"}."
+                }
             }), &["entry_id"]),
             risk_tier: RiskTier::Write,
             scope_class: ScopeClass::ProjectContent,
@@ -532,7 +536,7 @@ pub fn default_mutating_declarations() -> Vec<ToolDeclaration> {
         ToolDeclaration {
             id: ToolId::new("create_knowledge_entry"),
             name: "create_knowledge_entry".into(),
-            description: "Create a knowledge entry of the given type. type_id must be a UUID from list_knowledge_types or a just-created create_knowledge_type id (e.g. builtin Character), never a name slug like character or person.".into(),
+            description: "Create a knowledge entry of the given type. type_id must be a UUID from list_knowledge_types or a just-created create_knowledge_type id, never a name slug. When extracting from text, fill custom_fields from that type's schema.fields — do not leave only a summary.".into(),
             parameters: project_scoped_params(json!({
                 "type_id": {
                     "type": "string",
@@ -541,8 +545,21 @@ pub fn default_mutating_declarations() -> Vec<ToolDeclaration> {
                     "description": "Knowledge type UUID from list_knowledge_types (not a name slug)."
                 },
                 "name": { "type": "string", "minLength": 1, "maxLength": 200 },
-                "summary": { "type": "string", "maxLength": 4000 },
-                "content": { "type": "string", "maxLength": 8000 }
+                "summary": {
+                    "type": "string",
+                    "maxLength": 4000,
+                    "description": "Short one-line overview. Put structured facts in custom_fields, longer notes in content."
+                },
+                "content": {
+                    "type": "string",
+                    "maxLength": 8000,
+                    "description": "Optional longer freeform notes (not a substitute for typed custom_fields)."
+                },
+                "custom_fields": {
+                    "type": "string",
+                    "maxLength": 8000,
+                    "description": "JSON object of typed entry fields. Keys MUST match schema.fields from list_knowledge_types for this type_id (e.g. Character: aliases, age, occupation, affiliation, appearance, personality). Omit unknown keys; use empty string only when unknown."
+                }
             }), &["type_id", "name"]),
             risk_tier: RiskTier::Write,
             scope_class: ScopeClass::ProjectContent,
@@ -609,10 +626,14 @@ pub fn default_mutating_declarations() -> Vec<ToolDeclaration> {
         ToolDeclaration {
             id: ToolId::new("edit_chapter_content"),
             name: "edit_chapter_content".into(),
-            description: "Replace a chapter's Markdown body (full replacement). Fails if the body changed since this edit was prepared. Does not rename the chapter — use rename_chapter for titles.".into(),
+            description: "Replace a chapter's Markdown body (full replacement). Use blank lines between paragraphs (\\n\\n); do not paste one squeezed block. Fails if the body changed since this edit was prepared. Does not rename the chapter — use rename_chapter for titles.".into(),
             parameters: project_scoped_params(json!({
                 "chapter_id": { "type": "string", "minLength": 1, "maxLength": 64 },
-                "after": { "type": "string", "maxLength": 8000 },
+                "after": {
+                    "type": "string",
+                    "maxLength": 8000,
+                    "description": "Full chapter body as Markdown with paragraph breaks (\\n\\n between paragraphs)."
+                },
                 "note": { "type": "string", "maxLength": 500 }
             }), &["chapter_id", "after"]),
             risk_tier: RiskTier::Write,

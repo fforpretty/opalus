@@ -149,10 +149,6 @@ pub(crate) fn resolve_usable_type(
         },
     )?;
 
-    if knowledge_type.is_builtin {
-        return Ok(knowledge_type);
-    }
-
     match knowledge_type.project_id.as_deref() {
         Some(owner) if owner == project_id => Ok(knowledge_type),
         _ => Err(AppError::Validation(

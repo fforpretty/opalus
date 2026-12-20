@@ -19,6 +19,24 @@ pub fn list_knowledge_types(
     knowledge_type_repository::list_for_project(connection, project_id)
 }
 
+/// Resolve a project type id by exact display name (e.g. `"Character"`).
+pub fn require_type_id_by_name(
+    connection: &Connection,
+    project_id: &str,
+    name: &str,
+) -> Result<String, AppError> {
+    let types = list_knowledge_types(connection, project_id)?;
+    types
+        .into_iter()
+        .find(|t| t.name == name)
+        .map(|t| t.id)
+        .ok_or_else(|| {
+            AppError::NotFound(format!(
+                "knowledge type named '{name}' not found in project"
+            ))
+        })
+}
+
 pub fn create_custom_knowledge_type(
     connection: &Connection,
     input: CreateCustomKnowledgeTypeInput,
@@ -48,17 +66,10 @@ pub fn update_custom_knowledge_type(
     connection: &Connection,
     input: UpdateCustomKnowledgeTypeInput,
 ) -> Result<KnowledgeType, AppError> {
-    let existing = knowledge_type_repository::get_by_id(connection, &input.id)?
-        .ok_or_else(|| AppError::NotFound(format!("knowledge type not found: {}", input.id)))?;
-
-    if existing.is_builtin {
-        return Err(AppError::Validation(
-            "built-in knowledge types cannot be modified".to_string(),
-        ));
-    }
+    let existing = require_project_type(connection, &input.id)?;
 
     let project_id = existing.project_id.clone().ok_or_else(|| {
-        AppError::Internal("custom knowledge type missing project_id".to_string())
+        AppError::Internal("knowledge type missing project_id".to_string())
     })?;
     project_guard::require_writable_project(connection, &project_id)?;
 
@@ -80,9 +91,9 @@ pub fn preview_delete_custom_knowledge_type(
     connection: &Connection,
     id: &str,
 ) -> Result<KnowledgeTypeDeletePreview, AppError> {
-    let existing = require_custom_type(connection, id)?;
+    let existing = require_project_type(connection, id)?;
     let project_id = existing.project_id.as_deref().ok_or_else(|| {
-        AppError::Internal("custom knowledge type missing project_id".to_string())
+        AppError::Internal("knowledge type missing project_id".to_string())
     })?;
     project_guard::require_existing_project(connection, project_id)?;
     Ok(KnowledgeTypeDeletePreview {
@@ -91,16 +102,16 @@ pub fn preview_delete_custom_knowledge_type(
 }
 
 pub fn delete_custom_knowledge_type(connection: &Connection, id: &str) -> Result<(), AppError> {
-    let existing = require_custom_type(connection, id)?;
+    let existing = require_project_type(connection, id)?;
     let project_id = existing.project_id.as_deref().ok_or_else(|| {
-        AppError::Internal("custom knowledge type missing project_id".to_string())
+        AppError::Internal("knowledge type missing project_id".to_string())
     })?;
     project_guard::require_writable_project(connection, project_id)?;
 
     let tx = connection.unchecked_transaction()?;
-    let still_there = require_custom_type(&tx, id)?;
+    let still_there = require_project_type(&tx, id)?;
     let project_id = still_there.project_id.as_deref().ok_or_else(|| {
-        AppError::Internal("custom knowledge type missing project_id".to_string())
+        AppError::Internal("knowledge type missing project_id".to_string())
     })?;
     project_guard::require_writable_project(&tx, project_id)?;
 
@@ -116,12 +127,12 @@ pub fn delete_custom_knowledge_type(connection: &Connection, id: &str) -> Result
     Ok(())
 }
 
-fn require_custom_type(connection: &Connection, id: &str) -> Result<KnowledgeType, AppError> {
+fn require_project_type(connection: &Connection, id: &str) -> Result<KnowledgeType, AppError> {
     let existing = knowledge_type_repository::get_by_id(connection, id)?
         .ok_or_else(|| AppError::NotFound(format!("knowledge type not found: {id}")))?;
-    if existing.is_builtin {
+    if existing.project_id.is_none() {
         return Err(AppError::Validation(
-            "built-in knowledge types cannot be deleted".to_string(),
+            "knowledge type is not project-scoped".to_string(),
         ));
     }
     Ok(existing)

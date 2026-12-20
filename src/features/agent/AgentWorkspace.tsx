@@ -48,10 +48,7 @@ import type {
   AgentTaskSnapshot,
 } from "../../types/agent";
 import { canSubmitAskAi } from "../ai/projectAskAi";
-import {
-  endSession as endWritingFocusSession,
-  noteActivity,
-} from "../writing/writingFocusTracker";
+import { noteActivity } from "../writing/writingFocusTracker";
 import {
   clearAllChapterAttaches,
   clearChapterAttaches,
@@ -185,6 +182,12 @@ export const AgentWorkspace = forwardRef<
   const [importAttachBusy, setImportAttachBusy] = useState(false);
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
   const [clearBusy, setClearBusy] = useState(false);
+  const [rewindPending, setRewindPending] = useState<
+    | { kind: "restore"; journalIndex: number }
+    | { kind: "edit_resubmit"; journalIndex: number; text: string }
+    | null
+  >(null);
+  const [rewindBusy, setRewindBusy] = useState(false);
   const [chapterAttaches, setChapterAttaches] = useState<AgentChapterAttach[]>(
     [],
   );
@@ -360,12 +363,6 @@ export const AgentWorkspace = forwardRef<
   }, [activeSessionId]);
 
   useEffect(() => {
-    return () => {
-      endWritingFocusSession("leave");
-    };
-  }, []);
-
-  useEffect(() => {
     const el = bodyRef.current;
     if (!el) {
       return;
@@ -410,7 +407,6 @@ export const AgentWorkspace = forwardRef<
   }
 
   async function selectSession(sessionId: string) {
-    endWritingFocusSession("switch");
     setSessionBusy(true);
     try {
       const session = await agentGetSession(sessionId);
@@ -684,28 +680,37 @@ export const AgentWorkspace = forwardRef<
   }
 
   function handleRestoreToHere(journalIndex: number) {
-    void (async () => {
-      const result = await rewindSessionTo(journalIndex);
-      if (!result) {
-        return;
-      }
-      setQuery(result.restoredText);
-      setRewindNotice(rewindNoticeFor(result));
-      window.requestAnimationFrame(() => {
-        inputRef.current?.focus();
-      });
-    })();
+    setRewindPending({ kind: "restore", journalIndex });
   }
 
   function handleEditResubmit(journalIndex: number, text: string) {
-    void (async () => {
-      const result = await rewindSessionTo(journalIndex);
+    setRewindPending({ kind: "edit_resubmit", journalIndex, text });
+  }
+
+  async function confirmRewindPending() {
+    if (rewindPending == null || rewindBusy) {
+      return;
+    }
+    const pending = rewindPending;
+    setRewindBusy(true);
+    try {
+      const result = await rewindSessionTo(pending.journalIndex);
       if (!result) {
         return;
       }
       setRewindNotice(rewindNoticeFor(result));
-      submitAgentOrAsk(text, { ignoreLoading: true });
-    })();
+      if (pending.kind === "restore") {
+        setQuery(result.restoredText);
+        window.requestAnimationFrame(() => {
+          inputRef.current?.focus();
+        });
+      } else {
+        submitAgentOrAsk(pending.text, { ignoreLoading: true });
+      }
+    } finally {
+      setRewindBusy(false);
+      setRewindPending(null);
+    }
   }
 
   function submitAgentOrAsk(
@@ -1217,6 +1222,34 @@ export const AgentWorkspace = forwardRef<
             danger
             onCancel={() => setClearConfirmOpen(false)}
             onConfirm={() => void handleClearTranscript()}
+          />
+        ) : null}
+
+        {rewindPending != null ? (
+          <ConfirmDialog
+            title={
+              rewindPending.kind === "edit_resubmit"
+                ? t("agent.transcript.rewindEditConfirmTitle")
+                : t("agent.transcript.rewindConfirmTitle")
+            }
+            message={
+              rewindPending.kind === "edit_resubmit"
+                ? t("agent.transcript.rewindEditConfirmMessage")
+                : t("agent.transcript.rewindConfirmMessage")
+            }
+            confirmLabel={
+              rewindPending.kind === "edit_resubmit"
+                ? t("agent.transcript.rewindEditConfirm")
+                : t("agent.transcript.rewindConfirm")
+            }
+            busy={rewindBusy}
+            danger
+            onCancel={() => {
+              if (!rewindBusy) {
+                setRewindPending(null);
+              }
+            }}
+            onConfirm={() => void confirmRewindPending()}
           />
         ) : null}
 

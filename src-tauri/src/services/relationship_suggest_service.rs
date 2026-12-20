@@ -811,7 +811,7 @@ mod tests {
             &conn,
             CreateKnowledgeEntryInput {
                 project_id: project.id.clone(),
-                type_id: crate::models::BUILTIN_CHARACTER_ID.to_string(),
+                type_id: crate::services::knowledge_type_service::require_type_id_by_name(&conn, &project.id, "Character").unwrap(),
                 name: "克拉拉".into(),
                 summary: Some("主角".into()),
                 content: Some("克拉拉的设定。".into()),
@@ -823,7 +823,7 @@ mod tests {
             &conn,
             CreateKnowledgeEntryInput {
                 project_id: project.id.clone(),
-                type_id: crate::models::BUILTIN_LOCATION_ID.to_string(),
+                type_id: crate::services::knowledge_type_service::require_type_id_by_name(&conn, &project.id, "Location").unwrap(),
                 name: "大厅".into(),
                 summary: Some("克拉拉常去的地方".into()),
                 content: None,

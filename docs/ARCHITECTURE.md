@@ -238,7 +238,7 @@ Before insert or update, Rust must:
 - Allow only known entity types (MVP: `chapter`, `knowledge_entry`).
 - Load the source and target rows and reject missing IDs.
 - Require both ends to belong to the same project.
-- If a knowledge type is involved, the entry’s type must exist (built-in global or custom type for that project).
+- If a knowledge type is involved, the entry’s type must exist and belong to that project.
 - Reject cycles only where the product forbids them (chapter parent hierarchy is separate; relationship graphs may be cyclic unless a specific type says otherwise).
 
 On delete of a chapter or knowledge entry, dependent relationship rows must be removed or the delete must be rejected—never leave dangling IDs.
@@ -260,13 +260,15 @@ Custom fields use the existing `KnowledgeType.schema` and `KnowledgeEntry.custom
 
 ### Data flow
 
-1. User edits a custom type’s field list → UI produces canonical schema JSON → existing update/create custom-type command → Service validates → repository stores `schema`.
-2. User opens an entry → load entry + resolve type schema → UI renders fields for keys in `schema.fields` (built-in or empty schema → no custom-field controls).
+1. User edits a type’s field list → UI produces canonical schema JSON → existing update/create knowledge-type command → Service validates → repository stores `schema`.
+2. User opens an entry → load entry + resolve type schema → UI renders fields for keys in `schema.fields` (empty schema → no custom-field controls).
 3. User saves entry → UI merges form values for schema-managed keys with any pre-existing keys outside the schema → existing update-entry command → Service validates → repository stores `custom_fields`.
+
+Default types are seeded per project (ADR-035); there are no global read-only builtins in the current model.
 
 ### Out of scope for this architecture slice
 
-Required-field engines, defaults, dependencies, extra field types, automatic orphan purge, editing built-in type schemas, new tables/migrations/commands.
+Required-field engines, field default values, dependencies, extra field types, automatic orphan purge.
 
 ## 9. Project Structure
 

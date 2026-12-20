@@ -4,38 +4,29 @@ import { t } from "./t";
 import type { Locale } from "./types";
 
 /**
- * Fixed UUIDs for built-in knowledge types (migration 0004 /
- * src-tauri/src/models/knowledge_type.rs). Display only — never rewrite DB `name`.
+ * Canonical English names for project default types (seeded on create_project).
+ * Localized display maps by name until the user renames the type.
  */
-export const BUILTIN_KNOWLEDGE_TYPE_IDS = {
-  character: "11111111-1111-4111-8111-111111111101",
-  location: "11111111-1111-4111-8111-111111111102",
-  event: "11111111-1111-4111-8111-111111111103",
-  object: "11111111-1111-4111-8111-111111111104",
-  organization: "11111111-1111-4111-8111-111111111105",
-  worldRule: "11111111-1111-4111-8111-111111111106",
+export const DEFAULT_KNOWLEDGE_TYPE_NAMES = {
+  character: "Character",
+  location: "Location",
+  event: "Event",
+  object: "Object",
+  organization: "Organization",
+  worldRule: "World Rule",
 } as const;
 
-export const BUILTIN_KNOWLEDGE_TYPE_ID_LIST: readonly string[] = [
-  BUILTIN_KNOWLEDGE_TYPE_IDS.character,
-  BUILTIN_KNOWLEDGE_TYPE_IDS.location,
-  BUILTIN_KNOWLEDGE_TYPE_IDS.event,
-  BUILTIN_KNOWLEDGE_TYPE_IDS.object,
-  BUILTIN_KNOWLEDGE_TYPE_IDS.organization,
-  BUILTIN_KNOWLEDGE_TYPE_IDS.worldRule,
-];
-
-const BUILTIN_LABEL_KEYS: Record<string, MessageKey> = {
-  [BUILTIN_KNOWLEDGE_TYPE_IDS.character]: "knowledge.builtin.character",
-  [BUILTIN_KNOWLEDGE_TYPE_IDS.location]: "knowledge.builtin.location",
-  [BUILTIN_KNOWLEDGE_TYPE_IDS.event]: "knowledge.builtin.event",
-  [BUILTIN_KNOWLEDGE_TYPE_IDS.object]: "knowledge.builtin.object",
-  [BUILTIN_KNOWLEDGE_TYPE_IDS.organization]: "knowledge.builtin.organization",
-  [BUILTIN_KNOWLEDGE_TYPE_IDS.worldRule]: "knowledge.builtin.worldRule",
+const DEFAULT_TYPE_NAME_KEYS: Record<string, MessageKey> = {
+  [DEFAULT_KNOWLEDGE_TYPE_NAMES.character]: "knowledge.builtin.character",
+  [DEFAULT_KNOWLEDGE_TYPE_NAMES.location]: "knowledge.builtin.location",
+  [DEFAULT_KNOWLEDGE_TYPE_NAMES.event]: "knowledge.builtin.event",
+  [DEFAULT_KNOWLEDGE_TYPE_NAMES.object]: "knowledge.builtin.object",
+  [DEFAULT_KNOWLEDGE_TYPE_NAMES.organization]: "knowledge.builtin.organization",
+  [DEFAULT_KNOWLEDGE_TYPE_NAMES.worldRule]: "knowledge.builtin.worldRule",
 };
 
-/** Stable schema keys seeded on built-ins (migration 0013) → localized labels. */
-const BUILTIN_FIELD_LABEL_KEYS: Record<string, MessageKey> = {
+/** Stable schema keys seeded on defaults → localized labels. */
+const DEFAULT_FIELD_LABEL_KEYS: Record<string, MessageKey> = {
   aliases: "knowledge.builtinField.aliases",
   age: "knowledge.builtinField.age",
   occupation: "knowledge.builtinField.occupation",
@@ -68,19 +59,15 @@ const BUILTIN_FIELD_LABEL_KEYS: Record<string, MessageKey> = {
   publicly_known: "knowledge.builtinField.publiclyKnown",
 };
 
-export function isBuiltinKnowledgeTypeId(id: string): boolean {
-  return Object.prototype.hasOwnProperty.call(BUILTIN_LABEL_KEYS, id);
-}
-
 /**
  * Localized display label for a knowledge type.
- * Built-ins map by stable UUID only. Custom (and unknown) types return `name` unchanged.
+ * Unrenamed project defaults map by English seed name; otherwise `name` is shown as stored.
  */
 export function knowledgeTypeDisplayName(
   type: { id: string; name: string; is_builtin?: boolean },
   locale: Locale = getLocale(),
 ): string {
-  const key = BUILTIN_LABEL_KEYS[type.id];
+  const key = DEFAULT_TYPE_NAME_KEYS[type.name];
   if (key !== undefined) {
     return t(key, locale);
   }
@@ -88,14 +75,14 @@ export function knowledgeTypeDisplayName(
 }
 
 /**
- * Localized label for a schema field. Built-in seeded keys map by `key`;
- * custom (and unknown) fields return `label` unchanged.
+ * Localized label for a schema field. Default seeded keys map by `key`;
+ * other fields return `label` unchanged.
  */
 export function knowledgeFieldDisplayLabel(
   field: { key: string; label: string },
   locale: Locale = getLocale(),
 ): string {
-  const messageKey = BUILTIN_FIELD_LABEL_KEYS[field.key];
+  const messageKey = DEFAULT_FIELD_LABEL_KEYS[field.key];
   if (messageKey !== undefined) {
     return t(messageKey, locale);
   }

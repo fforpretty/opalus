@@ -3,10 +3,10 @@ use rusqlite::Connection;
 use crate::db;
 use crate::error::AppError;
 use crate::models::{
-    CreateProjectInput, CreateTagInput, ProjectStatus, RenameTagInput, BUILTIN_CHARACTER_ID,
+    CreateProjectInput, CreateTagInput, ProjectStatus, RenameTagInput,
 };
 use crate::repositories::tag_repository;
-use crate::services::{project_service, tag_service};
+use crate::services::{knowledge_type_service, project_service, tag_service};
 use crate::time_util::utc_now_iso;
 
 fn setup() -> Connection {
@@ -33,7 +33,7 @@ fn seed_entry(connection: &Connection, project_id: &str, entry_id: &str) {
             "INSERT INTO knowledge_entries (
                 id, project_id, type_id, name, summary, content, custom_fields, created_at, updated_at
              ) VALUES (?1, ?2, ?3, 'Entry', '', '', '{}', ?4, ?4)",
-            rusqlite::params![entry_id, project_id, BUILTIN_CHARACTER_ID, now],
+            rusqlite::params![entry_id, project_id, knowledge_type_service::require_type_id_by_name(connection, project_id, "Character").expect("character"), now],
         )
         .expect("seed entry");
 }

@@ -51,7 +51,12 @@ type NodeDragState = {
   startClientX: number;
   startClientY: number;
   moved: boolean;
+  /** Whether the node was user-pinned before this drag started. */
+  wasPinned: boolean;
 };
+
+/** Delay single-click open so a double-click can toggle pin instead. */
+const NODE_CLICK_DELAY_MS = 280;
 
 type PanDragState = {
   pointerId: number;
@@ -78,6 +83,7 @@ export function RelationshipGraphPanel({
   const viewRef = useRef<ViewTransform>({ scale: 1, tx: 0, ty: 0 });
   const nodeDragRef = useRef<NodeDragState | null>(null);
   const panDragRef = useRef<PanDragState | null>(null);
+  const nodeClickTimerRef = useRef<number | null>(null);
   const hasGraphRef = useRef(false);
 
   const [includeSuggestions, setIncludeSuggestions] = useState(false);
@@ -89,6 +95,8 @@ export function RelationshipGraphPanel({
   const [layout, setLayout] = useState<GraphLayout | null>(null);
   const [view, setView] = useState<ViewTransform>({ scale: 1, tx: 0, ty: 0 });
   const [draggingNodeId, setDraggingNodeId] = useState<string | null>(null);
+  /** While dragging an unpinned node, fx/fy are temporary — hide pin chrome. */
+  const [draggingWasPinned, setDraggingWasPinned] = useState(false);
   const [isPanning, setIsPanning] = useState(false);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   /** Neighbor dimming only while this column is focused (or a node is hovered). */
@@ -280,7 +288,16 @@ export function RelationshipGraphPanel({
     return () => observer.disconnect();
   }, []);
 
-  useEffect(() => () => stopLoop(), [stopLoop]);
+  useEffect(
+    () => () => {
+      stopLoop();
+      if (nodeClickTimerRef.current != null) {
+        window.clearTimeout(nodeClickTimerRef.current);
+        nodeClickTimerRef.current = null;
+      }
+    },
+    [stopLoop],
+  );
 
   useEffect(() => {
     viewRef.current = view;
@@ -309,12 +326,62 @@ export function RelationshipGraphPanel({
     };
   }
 
+  function clearNodeClickTimer() {
+    if (nodeClickTimerRef.current != null) {
+      window.clearTimeout(nodeClickTimerRef.current);
+      nodeClickTimerRef.current = null;
+    }
+  }
+
   function handleNodeActivate(nodeId: string) {
     setPanelActive(true);
     setSelectedNodeId(nodeId);
     const parsed = parseGraphNodeId(nodeId);
     if (parsed?.kind === "knowledge_entry") {
       onOpenEntry(parsed.entityId);
+    }
+  }
+
+  function scheduleNodeActivate(nodeId: string) {
+    clearNodeClickTimer();
+    nodeClickTimerRef.current = window.setTimeout(() => {
+      nodeClickTimerRef.current = null;
+      handleNodeActivate(nodeId);
+    }, NODE_CLICK_DELAY_MS);
+  }
+
+  function pinNodeAtCurrent(nodeId: string) {
+    const sim = simRef.current;
+    const node = sim?.getNode(nodeId);
+    if (!sim || !node) {
+      return;
+    }
+    sim.setPinned(nodeId, { x: node.x, y: node.y });
+    publishSnapshot();
+  }
+
+  function unpinNode(nodeId: string) {
+    const sim = simRef.current;
+    if (!sim) {
+      return;
+    }
+    sim.setPinned(nodeId, null);
+    sim.reheat(0.55);
+    publishSnapshot();
+    startLoop();
+  }
+
+  function toggleNodePin(nodeId: string) {
+    const sim = simRef.current;
+    const node = sim?.getNode(nodeId);
+    if (!sim || !node) {
+      return;
+    }
+    const isPinned = node.fx != null && node.fy != null;
+    if (isPinned) {
+      unpinNode(nodeId);
+    } else {
+      pinNodeAtCurrent(nodeId);
     }
   }
 
@@ -328,15 +395,19 @@ export function RelationshipGraphPanel({
     event.stopPropagation();
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
+    const live = simRef.current?.getNode(nodeId);
+    const wasPinned = live?.fx != null && live?.fy != null;
     nodeDragRef.current = {
       id: nodeId,
       pointerId: event.pointerId,
       startClientX: event.clientX,
       startClientY: event.clientY,
       moved: false,
+      wasPinned,
     };
     setPanelActive(true);
     setDraggingNodeId(nodeId);
+    setDraggingWasPinned(wasPinned);
     setSelectedNodeId(nodeId);
   }
 
@@ -360,6 +431,7 @@ export function RelationshipGraphPanel({
     if (!world || !sim) {
       return;
     }
+    // Hold fx/fy while dragging so the node follows the pointer.
     sim.setPinned(drag.id, world);
     sim.reheat(0.25);
     publishSnapshot();
@@ -378,22 +450,25 @@ export function RelationshipGraphPanel({
     }
     const wasClick = !drag.moved;
     const nodeId = drag.id;
+    const wasPinned = drag.wasPinned;
     nodeDragRef.current = null;
     setDraggingNodeId(null);
-    if (wasClick) {
-      handleNodeActivate(nodeId);
-    }
-  }
+    setDraggingWasPinned(false);
 
-  function unpinNode(nodeId: string) {
-    const sim = simRef.current;
-    if (!sim) {
-      return;
+    if (!wasClick && !wasPinned) {
+      // Drag moves position only; do not leave the node permanently pinned.
+      const sim = simRef.current;
+      if (sim) {
+        sim.setPinned(nodeId, null);
+        sim.reheat(0.35);
+        publishSnapshot();
+        startLoop();
+      }
     }
-    sim.setPinned(nodeId, null);
-    sim.reheat(0.55);
-    publishSnapshot();
-    startLoop();
+
+    if (wasClick) {
+      scheduleNodeActivate(nodeId);
+    }
   }
 
   function onNodeDoubleClick(
@@ -402,7 +477,9 @@ export function RelationshipGraphPanel({
   ) {
     event.stopPropagation();
     event.preventDefault();
-    unpinNode(nodeId);
+    clearNodeClickTimer();
+    setSelectedNodeId(nodeId);
+    toggleNodePin(nodeId);
   }
 
   function onNodeContextMenu(
@@ -411,16 +488,19 @@ export function RelationshipGraphPanel({
     event: React.MouseEvent<SVGElement>,
   ) {
     event.stopPropagation();
-    if (!pinned) {
-      event.preventDefault();
-      return;
-    }
+    event.preventDefault();
     setMenuItems([
-      {
-        id: "unpin",
-        label: t("knowledge.graph.unpin"),
-        onSelect: () => unpinNode(nodeId),
-      },
+      pinned
+        ? {
+            id: "unpin",
+            label: t("knowledge.graph.unpin"),
+            onSelect: () => unpinNode(nodeId),
+          }
+        : {
+            id: "pin",
+            label: t("knowledge.graph.pin"),
+            onSelect: () => pinNodeAtCurrent(nodeId),
+          },
     ]);
     openMenuAt(event);
   }
@@ -708,14 +788,17 @@ export function RelationshipGraphPanel({
                 {layout.nodes.map((node) => {
                   const isSelected = node.id === selectedNodeId;
                   const isChapter = node.kind === "chapter";
-                  const isPinned = Boolean(node.pinned);
                   const isDragging = draggingNodeId === node.id;
+                  // During drag of an unpinned node, fx/fy are temporary.
+                  const showPinned =
+                    Boolean(node.pinned) &&
+                    !(isDragging && !draggingWasPinned);
                   const isDimmed =
                     neighborIds != null && !neighborIds.has(node.id);
                   const classNames = [
                     "relationship-graph-panel__node",
                     isSelected ? "relationship-graph-panel__node--selected" : null,
-                    isPinned ? "relationship-graph-panel__node--pinned" : null,
+                    showPinned ? "relationship-graph-panel__node--pinned" : null,
                     isDragging ? "relationship-graph-panel__node--dragging" : null,
                     isDimmed ? "relationship-graph-panel__node--dim" : null,
                   ]
@@ -738,9 +821,9 @@ export function RelationshipGraphPanel({
                           ? t("knowledge.graph.kind.chapter")
                           : t("knowledge.graph.kind.entry")}
                         : {node.label}
-                        {isPinned
+                        {showPinned
                           ? ` · ${t("knowledge.graph.pinnedHint")}`
-                          : ""}
+                          : ` · ${t("knowledge.graph.pinHint")}`}
                       </title>
                       {isChapter ? (
                         <rect
@@ -763,7 +846,7 @@ export function RelationshipGraphPanel({
                             onNodeDoubleClick(node.id, event)
                           }
                           onContextMenu={(event) =>
-                            onNodeContextMenu(node.id, isPinned, event)
+                            onNodeContextMenu(node.id, showPinned, event)
                           }
                           onKeyDown={(event) => {
                             if (event.key === "Enter" || event.key === " ") {
@@ -789,7 +872,7 @@ export function RelationshipGraphPanel({
                             onNodeDoubleClick(node.id, event)
                           }
                           onContextMenu={(event) =>
-                            onNodeContextMenu(node.id, isPinned, event)
+                            onNodeContextMenu(node.id, showPinned, event)
                           }
                           onKeyDown={(event) => {
                             if (event.key === "Enter" || event.key === " ") {
@@ -799,7 +882,7 @@ export function RelationshipGraphPanel({
                           }}
                         />
                       )}
-                      {isPinned ? (
+                      {showPinned ? (
                         <circle
                           className="relationship-graph-panel__pin-dot"
                           r={3}

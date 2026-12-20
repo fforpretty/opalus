@@ -14,6 +14,9 @@ use crate::error::AppError;
 /// Default end-to-end request budget (connect + write + read body).
 pub const DEFAULT_REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
 
+/// Agent tool turns: larger prompts + multi-tool JSON need a longer budget.
+pub const AGENT_REQUEST_TIMEOUT: Duration = Duration::from_secs(120);
+
 /// Max bytes accepted from the response body after any decompression.
 pub const MAX_RESPONSE_BODY_BYTES: usize = 2 * 1024 * 1024;
 
@@ -21,8 +24,8 @@ pub const MAX_RESPONSE_BODY_BYTES: usize = 2 * 1024 * 1024;
 const DEFAULT_TEMPERATURE: f64 = 0.2;
 const DEFAULT_MAX_TOKENS: u32 = 2048;
 /// Agent tool turns often emit large JSON arguments (e.g. knowledge extracts).
-/// 2048 commonly truncates mid-tool-call → invalid JSON → AI_PROTOCOL.
-const AGENT_TURN_MAX_TOKENS: u32 = 8192;
+/// Too-low caps truncate mid-tool-call → invalid JSON → AI_PROTOCOL.
+const AGENT_TURN_MAX_TOKENS: u32 = 16_384;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -437,29 +440,52 @@ fn parse_chat_completion_turn_value(value: &Value) -> Result<ChatCompletionTurnR
     let choices = value
         .get("choices")
         .and_then(|c| c.as_array())
-        .ok_or(AppError::AiProtocol)?;
-    let first = choices.first().ok_or(AppError::AiProtocol)?;
-    let message = first.get("message").ok_or(AppError::AiProtocol)?;
-
-    let content = match message.get("content") {
-        None => None,
-        Some(v) => message_content_text(v)?,
-    };
-
-    let tool_calls = crate::ai::tool::tool_calls_from_openai_message(message).map_err(|err| {
-        // Keep code stable; surface our own safe ToolError text for the journal/UI.
-        log::warn!(
-            "agent tool_calls parse failed code={} message={}",
-            err.code,
-            err.message
-        );
-        AppError::Validation(format!("tool_calls_protocol:{}", err.message))
+        .ok_or_else(|| {
+            AppError::Validation(
+                "tool_calls_protocol:provider response missing choices".to_string(),
+            )
+        })?;
+    let first = choices.first().ok_or_else(|| {
+        AppError::Validation("tool_calls_protocol:provider response has empty choices".to_string())
+    })?;
+    let message = first.get("message").ok_or_else(|| {
+        AppError::Validation(
+            "tool_calls_protocol:provider response missing message".to_string(),
+        )
     })?;
 
     let finish_reason = first
         .get("finish_reason")
         .and_then(|v| v.as_str())
         .map(str::to_string);
+
+    let content = match message.get("content") {
+        None => None,
+        Some(v) => message_content_text(v).map_err(|_| {
+            AppError::Validation(
+                "tool_calls_protocol:provider message content has an unsupported shape".to_string(),
+            )
+        })?,
+    };
+
+    let tool_calls = crate::ai::tool::tool_calls_from_openai_message(message).map_err(|err| {
+        // Keep code stable; surface our own safe ToolError text for the journal/UI.
+        log::warn!(
+            "agent tool_calls parse failed code={} message={} finish_reason={:?}",
+            err.code,
+            err.message,
+            finish_reason
+        );
+        let detail = if finish_reason.as_deref() == Some("length") {
+            format!(
+                "{} (response truncated: finish_reason=length)",
+                err.message
+            )
+        } else {
+            err.message.clone()
+        };
+        AppError::Validation(format!("tool_calls_protocol:{detail}"))
+    })?;
 
     Ok(ChatCompletionTurnResult {
         content,

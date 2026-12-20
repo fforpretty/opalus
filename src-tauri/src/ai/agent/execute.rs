@@ -311,11 +311,14 @@ fn exec_list_knowledge_types(
     let items: Vec<Value> = types
         .into_iter()
         .map(|t| {
+            // Include schema so WRITE tools can fill custom_fields by field key.
+            let schema = serde_json::from_str::<Value>(&t.schema).unwrap_or_else(|_| json!({}));
             json!({
                 "id": t.id,
                 "name": t.name,
                 "description": t.description,
                 "is_builtin": t.is_builtin,
+                "schema": schema,
             })
         })
         .collect();
@@ -746,11 +749,13 @@ mod tests {
         let types = result.payload["types"].as_array().unwrap();
         assert!(types.len() >= 6);
         let character = types.iter().find(|t| t["name"] == "Character").unwrap();
-        assert_eq!(
-            character["id"].as_str().unwrap(),
-            crate::models::BUILTIN_CHARACTER_ID
+        assert_eq!(character["name"], "Character");
+        assert_eq!(character["is_builtin"], false);
+        let fields = character["schema"]["fields"].as_array().unwrap();
+        assert!(
+            fields.iter().any(|f| f["key"] == "appearance"),
+            "builtin Character schema should expose field keys for Agent custom_fields"
         );
-        assert_eq!(character["is_builtin"], true);
     }
 
     #[test]

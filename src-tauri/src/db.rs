@@ -76,6 +76,10 @@ const MIGRATIONS: &[(&str, &str)] = &[
         "0016_writing_focus_activity_kinds",
         include_str!("../migrations/0016_writing_focus_activity_kinds.sql"),
     ),
+    (
+        "0017_project_default_knowledge_types",
+        include_str!("../migrations/0017_project_default_knowledge_types.sql"),
+    ),
 ];
 
 /// Known migration version ids in apply order (derived from [`MIGRATIONS`], not a second list).
@@ -290,7 +294,14 @@ fn apply_migrations(connection: &Connection) -> Result<(), AppError> {
         // On any error, dropping the Transaction rolls back both.
         let apply_result = (|| -> Result<(), AppError> {
             let tx = connection.unchecked_transaction()?;
-            tx.execute_batch(sql)?;
+            if *version == "0017_project_default_knowledge_types" {
+                // Clone legacy global builtins into each project, remap entries, drop globals.
+                crate::services::default_knowledge_types::migrate_legacy_builtins_to_project_defaults(
+                    &tx,
+                )?;
+            } else {
+                tx.execute_batch(sql)?;
+            }
             tx.execute(
                 "INSERT INTO schema_migrations (version, applied_at) VALUES (?1, ?2)",
                 [*version, &utc_now_iso()],
@@ -770,7 +781,8 @@ mod tests {
                 |row| row.get(0),
             )
             .expect("builtin count");
-        assert_eq!(builtins, 6);
+        // Migration 0017 removes global builtins; defaults are seeded per project.
+        assert_eq!(builtins, 0);
 
         assert_table_exists(&connection, "tags");
         assert_table_exists(&connection, "knowledge_entry_tags");

@@ -13,7 +13,8 @@ use crate::models::{
 };
 use crate::repositories::volume_repository;
 use crate::services::{
-    chapter_service, import_parse, import_staging::ImportStagingStore, project_guard,
+    chapter_body_format, chapter_service, import_parse, import_staging::ImportStagingStore,
+    project_guard,
 };
 use crate::services::import_staging::StagedImport;
 
@@ -134,11 +135,12 @@ pub fn apply_import(
             },
         )?;
         if !body.is_empty() {
+            let content = chapter_body_format::format_chapter_body_for_editor(&body);
             chapter_service::save_chapter_content(
                 connection,
                 SaveChapterContentInput {
                     id: summary.id.clone(),
-                    content: body,
+                    content,
                 },
             )?;
         }

@@ -90,7 +90,6 @@ export function KnowledgeEntryFormDialog({
               {types.map((type) => (
                 <option key={type.id} value={type.id}>
                   {knowledgeTypeDisplayName(type)}
-                  {type.is_builtin ? t("knowledge.builtin.suffix") : ""}
                 </option>
               ))}
             </select>

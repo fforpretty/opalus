@@ -180,6 +180,7 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
     }, []);
 
     const discardAndClear = useCallback(() => {
+      // Leaving the open document on purpose — close focus for stats.
       endWritingFocusSession("leave");
       loadTokenRef.current += 1;
       controllerRef.current?.cancel();
@@ -198,8 +199,8 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
 
     const applyLoadedChapter = useCallback(
       (chapterId: string, chapterTitle: string, content: string) => {
-        // Remount / Agent reload / chapter switch — close prior focus session.
-        endWritingFocusSession("switch");
+        // Do not end focus here — module switches and loads must keep the
+        // continuity pulse; target changes close on the next typed activity.
         controllerRef.current?.cancel();
         acceptChangesRef.current = false;
         activityPendingRef.current = false;
@@ -335,7 +336,8 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
         },
       });
       return () => {
-        endWritingFocusSession("leave");
+        // Keep the live focus pulse across Writing ↔ Knowledge (and remounts).
+        // Idle / unload / explicit clear still end the session.
         setEditorDirtyChecker(null);
         registerLeaveSource("chapter", null);
         registerWorkspaceSaveShortcut("chapter", null);
@@ -434,7 +436,7 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
 
     useEffect(() => {
       if (!chapter) {
-        endWritingFocusSession("leave");
+        // Keep focus pulse; idle / unload / discardAndClear end the session.
         loadTokenRef.current += 1;
         controllerRef.current?.cancel();
         acceptChangesRef.current = false;

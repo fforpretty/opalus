@@ -4,10 +4,9 @@ use crate::db;
 use crate::error::AppError;
 use crate::models::{
     CreateKnowledgeEntryInput, CreateProjectInput, CreateTagInput, ProjectStatus,
-    BUILTIN_CHARACTER_ID,
 };
 use crate::repositories::{knowledge_entry_tag_repository, tag_repository};
-use crate::services::{knowledge_entry_service, project_service, tag_service};
+use crate::services::{knowledge_entry_service, knowledge_type_service, project_service, tag_service};
 
 fn count_links_for_entry(connection: &Connection, entry_id: &str) -> i64 {
     connection
@@ -41,7 +40,7 @@ fn seed_entry(connection: &Connection, project_id: &str, name: &str) -> String {
         connection,
         CreateKnowledgeEntryInput {
             project_id: project_id.to_string(),
-            type_id: BUILTIN_CHARACTER_ID.to_string(),
+            type_id: knowledge_type_service::require_type_id_by_name(&connection, &project_id, "Character").expect("character"),
             name: name.to_string(),
             summary: None,
             content: None,

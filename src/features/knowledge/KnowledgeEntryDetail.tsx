@@ -118,10 +118,8 @@ type KnowledgeEntryDetailProps = {
   error: string | null;
   /** When set, Save is blocked so invalid schema/custom_fields JSON cannot be overwritten. */
   customFieldsBlockedReason: CustomFieldsBlockReason | null;
-  /** Parsed schema fields for the entry’s type (empty when builtin / none / unsafe). */
+  /** Parsed schema fields for the entry’s type (empty when none / unsafe). */
   customFieldDefinitions: KnowledgeField[];
-  /** True when the entry’s knowledge type is built-in (no custom-field panel). */
-  entryTypeIsBuiltin: boolean;
   projectWritable: boolean;
   editorFrozen: boolean;
   entryTags: Tag[];
@@ -321,7 +319,6 @@ export function KnowledgeEntryDetail({
   error,
   customFieldsBlockedReason,
   customFieldDefinitions,
-  entryTypeIsBuiltin,
   projectWritable,
   editorFrozen,
   entryTags,
@@ -362,7 +359,6 @@ export function KnowledgeEntryDetail({
     !projectWritable || editorFrozen || relationshipBusy;
   const showCustomFields = shouldShowCustomFieldsPanel(customFieldDefinitions, {
     customFieldsBlocked,
-    typeIsBuiltin: entryTypeIsBuiltin,
   });
   const [sectionOpen, setSectionOpen] = useState<SectionOpenState>(() =>
     readSectionOpen(),
@@ -551,11 +547,7 @@ export function KnowledgeEntryDetail({
                 {showCustomFields ? (
                   <section
                     className="knowledge-entry-section"
-                    aria-label={
-                      entryTypeIsBuiltin
-                        ? t("knowledge.fields.entryFieldsAria")
-                        : t("knowledge.fields.aria")
-                    }
+                    aria-label={t("knowledge.fields.aria")}
                   >
                     <button
                       type="button"
@@ -569,11 +561,7 @@ export function KnowledgeEntryDetail({
                         }
                         size={14}
                       />
-                      <span>
-                        {entryTypeIsBuiltin
-                          ? t("knowledge.fields.entryFields")
-                          : t("knowledge.fields.title")}
-                      </span>
+                      <span>{t("knowledge.fields.title")}</span>
                       <span className="knowledge-entry-section__meta">
                         {t("knowledge.section.fieldCount", {
                           count: customFieldDefinitions.length,

@@ -327,11 +327,12 @@ mod tests {
     use crate::db;
     use crate::models::{
         CreateChapterInput, CreateKnowledgeEntryInput, CreateProjectInput, CreateVolumeInput,
-        ProjectStatus, SaveChapterContentInput, BUILTIN_CHARACTER_ID,
+        ProjectStatus, SaveChapterContentInput,
     };
     use crate::repositories::writing_activity_repository;
     use crate::services::{
-        chapter_service, knowledge_entry_service, project_service, volume_service,
+        chapter_service, knowledge_entry_service, knowledge_type_service, project_service,
+        volume_service,
     };
 
     fn setup() -> Connection {
@@ -389,7 +390,7 @@ mod tests {
             &connection,
             CreateKnowledgeEntryInput {
                 project_id: project_id.clone(),
-                type_id: BUILTIN_CHARACTER_ID.to_string(),
+                type_id: knowledge_type_service::require_type_id_by_name(&connection, &project_id, "Character").expect("character"),
                 name: "Alice".to_string(),
                 summary: None,
                 content: None,

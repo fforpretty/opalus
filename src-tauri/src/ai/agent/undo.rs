@@ -15,8 +15,8 @@ use crate::models::{
     ENTITY_TYPE_KNOWLEDGE_ENTRY,
 };
 use crate::services::{
-    chapter_service, knowledge_entry_service, knowledge_type_service, project_service,
-    relationship_service, tag_service,
+    chapter_body_format, chapter_service, knowledge_entry_service, knowledge_type_service,
+    project_service, relationship_service, tag_service,
 };
 use crate::time_util::utc_now_iso;
 
@@ -302,11 +302,12 @@ pub fn build_inverse(proposal: &Proposal, execution: &MutationExecution) -> Opti
         "edit_chapter_content" => {
             let preview = proposal.preview.as_ref()?;
             let before = preview.get("before")?.as_str()?.to_string();
-            let after = proposal
-                .arguments
+            let after_raw = preview
                 .get("after")
                 .and_then(|v| v.as_str())
+                .or_else(|| proposal.arguments.get("after").and_then(|v| v.as_str()))
                 .unwrap_or("");
+            let after = chapter_body_format::format_chapter_body_for_editor(after_raw);
             let chapter_id = preview
                 .get("chapter_id")
                 .and_then(|v| v.as_str())
@@ -315,7 +316,7 @@ pub fn build_inverse(proposal: &Proposal, execution: &MutationExecution) -> Opti
             Some(UndoInverse::RestoreChapterContent {
                 chapter_id,
                 before,
-                expected_after_hash: sha256_hex(after),
+                expected_after_hash: sha256_hex(&after),
             })
         }
         "rename_tag" => {

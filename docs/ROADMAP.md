@@ -113,14 +113,14 @@ Users can create a project, organize chapters, write Markdown, and reopen the ap
 Tasks:
 
 - [x] Add migrations for KnowledgeType, KnowledgeEntry, Relationship, Tag, and entry–tag links (`knowledge_entry_tags`). Polymorphic `EntityTag` deferred (ADR-014).
-- [x] Seed built-in knowledge types as global read-only rows.
-- [x] Implement custom knowledge types scoped to a project.
+- [x] Seed default knowledge types (originally global read-only; superseded by ADR-035 per-project editable defaults).
+- [x] Implement knowledge types scoped to a project.
 - [x] Create and edit knowledge entries (required `project_id`).
-- [x] Phase 3.4 — Support custom fields (ADR-016, minimal dynamic form):
-  - Custom KnowledgeTypes only: edit `schema.fields` with types `text` | `textarea` | `number` | `boolean`.
+- [x] Phase 3.4 — Support custom fields (ADR-016, minimal dynamic form; schema editability extended by ADR-035):
+  - Project KnowledgeTypes: edit `schema.fields` with types `text` | `textarea` | `number` | `boolean`.
   - Entry UI renders and saves `custom_fields` from the type schema using merge + orphan-key retention.
-  - Built-in types stay read-only (no user-configurable schema); no new tables, migrations, or Tauri commands.
-  - Done when a user can define fields on a custom type, edit values on entries of that type, reload without losing orphan keys, and never silently overwrite JSON with `{}` on parse failure.
+  - Default types are project-scoped and editable (ADR-035); no separate global builtin lock.
+  - Done when a user can define fields on a type, edit values on entries of that type, reload without losing orphan keys, and never silently overwrite JSON with `{}` on parse failure.
 - [x] Implement tags.
 - [x] Implement knowledge search and filtering with SQL `LIKE`.
 - [x] Implement knowledge entry details.

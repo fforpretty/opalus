@@ -126,7 +126,7 @@ fn extract_docx_text(bytes: &[u8]) -> Result<String, AppError> {
             let line = paragraph.trim_end();
             if !line.is_empty() {
                 if !out.is_empty() {
-                    out.push('\n');
+                    out.push_str("\n\n");
                 }
                 out.push_str(line);
             }
@@ -138,7 +138,7 @@ fn extract_docx_text(bytes: &[u8]) -> Result<String, AppError> {
     }
     if !paragraph.trim().is_empty() {
         if !out.is_empty() {
-            out.push('\n');
+            out.push_str("\n\n");
         }
         out.push_str(paragraph.trim_end());
     }

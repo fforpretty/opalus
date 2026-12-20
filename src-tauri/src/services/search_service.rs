@@ -119,7 +119,7 @@ mod tests {
     use crate::models::{
         CreateChapterInput, CreateCustomKnowledgeTypeInput, CreateKnowledgeEntryInput,
         CreateProjectInput, CreateTagInput, CreateVolumeInput, ProjectStatus,
-        SaveChapterContentInput, BUILTIN_CHARACTER_ID, BUILTIN_LOCATION_ID,
+        SaveChapterContentInput,
     };
     use crate::services::{
         chapter_service, knowledge_entry_service, knowledge_type_service, project_service,
@@ -176,7 +176,7 @@ mod tests {
             &connection,
             CreateKnowledgeEntryInput {
                 project_id: project_id.clone(),
-                type_id: BUILTIN_CHARACTER_ID.to_string(),
+                type_id: knowledge_type_service::require_type_id_by_name(&connection, &project_id, "Character").expect("character"),
                 name: "龙族勇士".to_string(),
                 summary: None,
                 content: None,
@@ -374,7 +374,7 @@ mod tests {
             &connection,
             CreateKnowledgeEntryInput {
                 project_id: project_id.clone(),
-                type_id: BUILTIN_CHARACTER_ID.to_string(),
+                type_id: knowledge_type_service::require_type_id_by_name(&connection, &project_id, "Character").expect("character"),
                 name: "共享关键词角色".to_string(),
                 summary: None,
                 content: None,
@@ -386,7 +386,7 @@ mod tests {
             &connection,
             CreateKnowledgeEntryInput {
                 project_id: project_id.clone(),
-                type_id: BUILTIN_LOCATION_ID.to_string(),
+                type_id: knowledge_type_service::require_type_id_by_name(&connection, &project_id, "Location").expect("location"),
                 name: "共享关键词地点".to_string(),
                 summary: None,
                 content: None,
@@ -399,7 +399,7 @@ mod tests {
             &connection,
             &project_id,
             "共享关键词",
-            Some(BUILTIN_LOCATION_ID),
+            Some(knowledge_type_service::require_type_id_by_name(&connection, &project_id, "Location").expect("location").as_str()),
             None,
         )
         .expect("search");
@@ -445,7 +445,7 @@ mod tests {
             &connection,
             CreateKnowledgeEntryInput {
                 project_id: project_id.clone(),
-                type_id: BUILTIN_CHARACTER_ID.to_string(),
+                type_id: knowledge_type_service::require_type_id_by_name(&connection, &project_id, "Character").expect("character"),
                 name: "标签关键词已标记".to_string(),
                 summary: None,
                 content: None,
@@ -458,7 +458,7 @@ mod tests {
             &connection,
             CreateKnowledgeEntryInput {
                 project_id: project_id.clone(),
-                type_id: BUILTIN_CHARACTER_ID.to_string(),
+                type_id: knowledge_type_service::require_type_id_by_name(&connection, &project_id, "Character").expect("character"),
                 name: "标签关键词未标记".to_string(),
                 summary: None,
                 content: None,
@@ -488,7 +488,7 @@ mod tests {
             &connection,
             CreateKnowledgeEntryInput {
                 project_id: project_id.clone(),
-                type_id: BUILTIN_CHARACTER_ID.to_string(),
+                type_id: knowledge_type_service::require_type_id_by_name(&connection, &project_id, "Character").expect("character"),
                 name: "同名结果".to_string(),
                 summary: None,
                 content: None,
@@ -573,7 +573,7 @@ mod tests {
                 &connection,
                 CreateKnowledgeEntryInput {
                     project_id: project_id.clone(),
-                    type_id: BUILTIN_CHARACTER_ID.to_string(),
+                    type_id: knowledge_type_service::require_type_id_by_name(&connection, &project_id, "Character").expect("character"),
                     name: format!("批量命中条目 {index:03}"),
                     summary: None,
                     content: None,
@@ -624,7 +624,7 @@ mod tests {
             &connection,
             CreateKnowledgeEntryInput {
                 project_id: project_id.clone(),
-                type_id: BUILTIN_CHARACTER_ID.to_string(),
+                type_id: knowledge_type_service::require_type_id_by_name(&connection, &project_id, "Character").expect("character"),
                 name: "关键词名字".to_string(),
                 summary: Some("关键词摘要".to_string()),
                 content: Some("关键词正文".to_string()),
@@ -697,7 +697,7 @@ mod tests {
             &connection,
             CreateKnowledgeEntryInput {
                 project_id: project_a.clone(),
-                type_id: BUILTIN_CHARACTER_ID.to_string(),
+                type_id: knowledge_type_service::require_type_id_by_name(&connection, &project_a, "Character").expect("character"),
                 name: "共享检索词角色".to_string(),
                 summary: Some("共享检索词摘要".to_string()),
                 content: Some("共享检索词正文".to_string()),
@@ -728,7 +728,7 @@ mod tests {
             &connection,
             CreateKnowledgeEntryInput {
                 project_id: project_b.clone(),
-                type_id: BUILTIN_CHARACTER_ID.to_string(),
+                type_id: knowledge_type_service::require_type_id_by_name(&connection, &project_b, "Character").expect("character"),
                 name: "共享检索词角色".to_string(),
                 summary: Some("共享检索词摘要".to_string()),
                 content: Some("共享检索词正文".to_string()),
@@ -905,7 +905,7 @@ mod tests {
             2,
             "En",
             "MARK",
-            BUILTIN_CHARACTER_ID,
+            knowledge_type_service::require_type_id_by_name(&connection, &project_id, "Character").expect("character").as_str(),
         );
 
         for query in ["ZZ_NONE", "MARK"] {
@@ -929,7 +929,7 @@ mod tests {
             10,
             "En",
             "HITC",
-            BUILTIN_CHARACTER_ID,
+            knowledge_type_service::require_type_id_by_name(&connection, &project_id, "Character").expect("character").as_str(),
         );
 
         let actual = search_project(&connection, &project_id, "HITC", None, None).expect("actual");
@@ -953,7 +953,7 @@ mod tests {
             130,
             "En",
             "HITE",
-            BUILTIN_CHARACTER_ID,
+            knowledge_type_service::require_type_id_by_name(&connection, &project_id, "Character").expect("character").as_str(),
         );
 
         let actual = search_project(&connection, &project_id, "HITE", None, None).expect("actual");
@@ -979,7 +979,7 @@ mod tests {
             120,
             "En",
             "MIX",
-            BUILTIN_CHARACTER_ID,
+            knowledge_type_service::require_type_id_by_name(&connection, &project_id, "Character").expect("character").as_str(),
         );
 
         let actual = search_project(&connection, &project_id, "MIX", None, None).expect("actual");
@@ -1008,7 +1008,7 @@ mod tests {
             110,
             "En",
             "BOTH",
-            BUILTIN_CHARACTER_ID,
+            knowledge_type_service::require_type_id_by_name(&connection, &project_id, "Character").expect("character").as_str(),
         );
 
         let actual = search_project(&connection, &project_id, "BOTH", None, None).expect("actual");
@@ -1048,7 +1048,7 @@ mod tests {
                 &connection,
                 CreateKnowledgeEntryInput {
                     project_id: project_id.clone(),
-                    type_id: BUILTIN_CHARACTER_ID.to_string(),
+                    type_id: knowledge_type_service::require_type_id_by_name(&connection, &project_id, "Character").expect("character"),
                     name: "同名条目 TIE".to_string(),
                     summary: None,
                     content: None,
@@ -1097,7 +1097,7 @@ mod tests {
             40,
             "Char",
             "FILT",
-            BUILTIN_CHARACTER_ID,
+            knowledge_type_service::require_type_id_by_name(&connection, &project_id, "Character").expect("character").as_str(),
         );
         seed_n_entries(
             &connection,
@@ -1105,14 +1105,14 @@ mod tests {
             40,
             "Loc",
             "FILT",
-            BUILTIN_LOCATION_ID,
+            knowledge_type_service::require_type_id_by_name(&connection, &project_id, "Location").expect("location").as_str(),
         );
 
         // Attach tag to first 25 character entries (by listing then attaching).
         let characters = knowledge_entry_service::list_knowledge_entries(
             &connection,
             &project_id,
-            Some(BUILTIN_CHARACTER_ID),
+            Some(knowledge_type_service::require_type_id_by_name(&connection, &project_id, "Character").expect("character").as_str()),
             None,
         )
         .expect("list");
@@ -1121,9 +1121,9 @@ mod tests {
         }
 
         for (type_id, tag_id) in [
-            (Some(BUILTIN_CHARACTER_ID), None),
+            (Some(knowledge_type_service::require_type_id_by_name(&connection, &project_id, "Character").expect("character").as_str()), None),
             (None, Some(tag.id.as_str())),
-            (Some(BUILTIN_CHARACTER_ID), Some(tag.id.as_str())),
+            (Some(knowledge_type_service::require_type_id_by_name(&connection, &project_id, "Character").expect("character").as_str()), Some(tag.id.as_str())),
         ] {
             let actual =
                 search_project(&connection, &project_id, "FILT", type_id, tag_id).expect("actual");
@@ -1142,22 +1142,20 @@ mod tests {
         let volume_b = seed_volume(&connection, &project_b);
         seed_n_chapters(&connection, &project_a, &volume_a, 5, "A", "ISO");
         seed_n_chapters(&connection, &project_b, &volume_b, 5, "B", "ISO");
-        seed_n_entries(
+        let type_a = knowledge_type_service::require_type_id_by_name(
             &connection,
             &project_a,
-            5,
-            "Ae",
-            "ISO",
-            BUILTIN_CHARACTER_ID,
-        );
-        seed_n_entries(
+            "Character",
+        )
+        .expect("character a");
+        let type_b = knowledge_type_service::require_type_id_by_name(
             &connection,
             &project_b,
-            5,
-            "Be",
-            "ISO",
-            BUILTIN_CHARACTER_ID,
-        );
+            "Character",
+        )
+        .expect("character b");
+        seed_n_entries(&connection, &project_a, 5, "Ae", "ISO", &type_a);
+        seed_n_entries(&connection, &project_b, 5, "Be", "ISO", &type_b);
 
         let actual_a = search_project(&connection, &project_a, "ISO", None, None).expect("a");
         let oracle_a =

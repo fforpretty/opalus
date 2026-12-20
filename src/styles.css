@@ -2112,6 +2112,10 @@ body.is-resizing-sidebar {
   gap: var(--space-sm);
 }
 
+.knowledge-workspace__toolbar-end .focus-score-ring {
+  margin-inline-end: 0.25rem;
+}
+
 .knowledge-workspace__back {
   flex-shrink: 0;
 }

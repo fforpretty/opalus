@@ -118,34 +118,25 @@ Sessions that cross local midnight are stored as one row per local day. Crash wi
 
 Defines the types of knowledge entries.
 
-Built-in types (global, read-only):
+Default types (Character, Location, Event, Object, Organization, World Rule) are **seeded per project** on create (`default_knowledge_types`, migration `0017`). They are ordinary project-scoped rows: `is_builtin = false` and `project_id` required. Users may rename, edit `schema`, or delete them.
 
-- Character
-- Location
-- Event
-- Object
-- Organization
-- World Rule
-
-Built-in types are seeded by the application. They have `is_builtin = true` and `project_id` NULL. Users cannot update or delete them.
-
-Custom types belong to one project: `is_builtin = false` and `project_id` required.
+Legacy global builtins (`is_builtin = 1`, `project_id` NULL) are migrated once into each existing project by `0017` / Rust migrate; new installs should not retain global builtin rows.
 
 Fields:
 
 | Field | Type | Description |
 |---|---|---|
 | id | UUID | Primary identifier |
-| project_id | UUID | NULL for built-in types; required for custom types |
+| project_id | UUID | Required for all user-facing types (project-scoped) |
 | name | TEXT | Type name |
 | description | TEXT | Type description |
-| is_builtin | BOOLEAN | Built-in type flag |
+| is_builtin | BOOLEAN | Legacy flag; new project types are always `false` |
 | schema | TEXT | JSON custom field definitions (see below) |
 | created_at | DATETIME | Creation time |
 
 #### KnowledgeType.schema
 
-`schema` is a JSON object stored as TEXT. Only **custom** types may be given a non-empty field list by users. Built-in types remain read-only for configuration, but may ship with a **seeded** non-empty `schema` (migration `0013_builtin_knowledge_schemas`) so entries can store structured `custom_fields` values. Users still cannot edit built-in schemas.
+`schema` is a JSON object stored as TEXT. Any project knowledge type may define and edit a field list. Default types ship with a **seeded** non-empty `schema` (from the former `0013` builtin schemas, now copied into per-project seeds) so entries can store structured `custom_fields` values.
 
 Canonical empty schema: `{"fields": []}`. Legacy `{}` is treated as no custom fields (compatible with early seeds and creates).
 
@@ -193,7 +184,7 @@ Fields:
 | created_at | DATETIME | Creation time |
 | updated_at | DATETIME | Last modification time |
 
-`type_id` must reference a built-in type or a custom type whose `project_id` matches the entry’s `project_id`.
+`type_id` must reference a knowledge type whose `project_id` matches the entry’s `project_id`.
 
 #### KnowledgeEntry.custom_fields
 
@@ -361,15 +352,13 @@ IPC: `agent_list_sessions` / `agent_create_session` / `agent_delete_session` / `
 ```text
 AppSettings (application-scoped)
 
-Built-in KnowledgeType (global, read-only)
-
 Project
  ├── Volume
  │    └── Chapter
  │         └── Nested Chapter
  │
- ├── Custom KnowledgeType
- ├── KnowledgeEntry (always project-scoped; type is built-in or custom)
+ ├── KnowledgeType (project-scoped; defaults seeded on create)
+ ├── KnowledgeEntry (always project-scoped)
  ├── Tag
  ├── KnowledgeEntryTag (entry ↔ tag, same project)
  └── (no cross-project knowledge)
@@ -392,9 +381,8 @@ KnowledgeEntry
 - A chapter must belong to a valid project and volume.
 - Nested chapters must not form circular parent relationships.
 - Knowledge entries must have a project_id and a valid type_id.
-- Custom knowledge types must belong to a project; built-in types must not.
-- Built-in knowledge types cannot be created, updated, or deleted by users (including their `schema`).
-- Custom-type `schema` and entry `custom_fields` follow ADR-016 merge and orphan-retention rules; UI saves must not drop undisplayed keys.
+- Knowledge types must belong to a project (`project_id` required for user-facing types).
+- Type `schema` and entry `custom_fields` follow ADR-016 / ADR-035 merge and orphan-retention rules; UI saves must not drop undisplayed keys.
 - Relationships must reference existing entities in the same project; `project_id` on the row is redundant and must stay consistent.
 - Relationship rows are directed; self-links are forbidden; duplicates of the same endpoints and `relationship_type` are forbidden.
 - Knowledge entry tags must reference a tag and entry in the same project (composite FK).

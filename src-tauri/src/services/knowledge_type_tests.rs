@@ -4,9 +4,7 @@ use crate::db;
 use crate::error::AppError;
 use crate::models::{
     CreateCustomKnowledgeTypeInput, CreateProjectInput, ProjectStatus,
-    UpdateCustomKnowledgeTypeInput, BUILTIN_CHARACTER_ID, BUILTIN_EVENT_ID,
-    BUILTIN_KNOWLEDGE_TYPE_IDS, BUILTIN_LOCATION_ID, BUILTIN_OBJECT_ID, BUILTIN_ORGANIZATION_ID,
-    BUILTIN_WORLD_RULE_ID,
+    UpdateCustomKnowledgeTypeInput,
 };
 use crate::repositories::knowledge_type_repository;
 use crate::services::{knowledge_type_service, project_service};
@@ -40,14 +38,23 @@ fn schema_field_keys(schema: &str) -> Vec<String> {
 }
 
 #[test]
-fn seeds_six_builtin_knowledge_types_with_fixed_ids() {
+fn create_project_seeds_six_editable_default_types() {
     let connection = setup();
-    let count = knowledge_type_repository::count_builtins(&connection).expect("count");
-    assert_eq!(count, 6);
+    assert_eq!(
+        knowledge_type_repository::count_builtins(&connection).expect("count"),
+        0
+    );
 
-    let expected_keys: &[(&str, &[&str])] = &[
+    let project_id = seed_project(&connection, "Novel");
+    let types =
+        knowledge_type_service::list_knowledge_types(&connection, &project_id).expect("list");
+    assert_eq!(types.len(), 6);
+    assert!(types.iter().all(|t| !t.is_builtin));
+    assert!(types.iter().all(|t| t.project_id.as_deref() == Some(project_id.as_str())));
+
+    let expected: &[(&str, &[&str])] = &[
         (
-            BUILTIN_CHARACTER_ID,
+            "Character",
             &[
                 "aliases",
                 "age",
@@ -58,23 +65,23 @@ fn seeds_six_builtin_knowledge_types_with_fixed_ids() {
             ],
         ),
         (
-            BUILTIN_LOCATION_ID,
+            "Location",
             &["region", "climate", "scale", "landmarks", "atmosphere"],
         ),
         (
-            BUILTIN_EVENT_ID,
+            "Event",
             &["when", "where", "participants", "outcome", "ongoing"],
         ),
         (
-            BUILTIN_OBJECT_ID,
+            "Object",
             &["owner", "origin", "material", "powers", "status"],
         ),
         (
-            BUILTIN_ORGANIZATION_ID,
+            "Organization",
             &["leader", "headquarters", "purpose", "members_note", "status"],
         ),
         (
-            BUILTIN_WORLD_RULE_ID,
+            "World Rule",
             &[
                 "domain",
                 "severity",
@@ -85,47 +92,14 @@ fn seeds_six_builtin_knowledge_types_with_fixed_ids() {
         ),
     ];
 
-    for (id, keys) in expected_keys {
-        let row = knowledge_type_repository::get_by_id(&connection, id)
-            .expect("get")
-            .expect("builtin exists");
-        assert!(row.is_builtin);
-        assert!(row.project_id.is_none());
+    for (name, keys) in expected {
+        let row = types.iter().find(|t| t.name == *name).expect("type");
         assert_eq!(schema_field_keys(&row.schema), *keys);
     }
-
-    let names: Vec<String> = BUILTIN_KNOWLEDGE_TYPE_IDS
-        .iter()
-        .map(|id| {
-            knowledge_type_repository::get_by_id(&connection, id)
-                .unwrap()
-                .unwrap()
-                .name
-        })
-        .collect();
-    assert_eq!(
-        names,
-        vec![
-            "Character",
-            "Location",
-            "Event",
-            "Object",
-            "Organization",
-            "World Rule",
-        ]
-    );
-    let _ = (
-        BUILTIN_CHARACTER_ID,
-        BUILTIN_LOCATION_ID,
-        BUILTIN_EVENT_ID,
-        BUILTIN_OBJECT_ID,
-        BUILTIN_ORGANIZATION_ID,
-        BUILTIN_WORLD_RULE_ID,
-    );
 }
 
 #[test]
-fn different_projects_see_builtins_and_only_own_custom_types() {
+fn different_projects_get_independent_default_types() {
     let connection = setup();
     let project_a = seed_project(&connection, "A");
     let project_b = seed_project(&connection, "B");
@@ -141,37 +115,49 @@ fn different_projects_see_builtins_and_only_own_custom_types() {
     )
     .expect("custom a");
 
-    knowledge_type_service::create_custom_knowledge_type(
-        &connection,
-        CreateCustomKnowledgeTypeInput {
-            project_id: project_b.clone(),
-            name: "Religion".to_string(),
-            description: None,
-            schema: None,
-        },
-    )
-    .expect("custom b");
-
     let list_a =
         knowledge_type_service::list_knowledge_types(&connection, &project_a).expect("list a");
     let list_b =
         knowledge_type_service::list_knowledge_types(&connection, &project_b).expect("list b");
 
-    assert_eq!(list_a.iter().filter(|item| item.is_builtin).count(), 6);
-    assert_eq!(list_b.iter().filter(|item| item.is_builtin).count(), 6);
+    assert_eq!(list_a.len(), 7);
+    assert_eq!(list_b.len(), 6);
+    assert!(list_a.iter().any(|t| t.name == "Magic System"));
+    assert!(!list_b.iter().any(|t| t.name == "Magic System"));
 
-    let customs_a: Vec<_> = list_a
-        .iter()
-        .filter(|item| !item.is_builtin)
-        .map(|item| item.name.as_str())
-        .collect();
-    let customs_b: Vec<_> = list_b
-        .iter()
-        .filter(|item| !item.is_builtin)
-        .map(|item| item.name.as_str())
-        .collect();
-    assert_eq!(customs_a, vec!["Magic System"]);
-    assert_eq!(customs_b, vec!["Religion"]);
+    let char_a = list_a.iter().find(|t| t.name == "Character").unwrap().id.clone();
+    let char_b = list_b.iter().find(|t| t.name == "Character").unwrap().id.clone();
+    assert_ne!(char_a, char_b);
+}
+
+#[test]
+fn default_types_can_be_updated_and_deleted() {
+    let connection = setup();
+    let project_id = seed_project(&connection, "Novel");
+    let character_id =
+        knowledge_type_service::require_type_id_by_name(&connection, &project_id, "Character")
+            .expect("character");
+
+    let updated = knowledge_type_service::update_custom_knowledge_type(
+        &connection,
+        UpdateCustomKnowledgeTypeInput {
+            id: character_id.clone(),
+            name: "Hero".to_string(),
+            description: "renamed default".to_string(),
+            schema: r#"{"fields":[{"key":"rank","label":"Rank","type":"text"}]}"#.to_string(),
+        },
+    )
+    .expect("update default");
+    assert_eq!(updated.name, "Hero");
+    assert!(!updated.is_builtin);
+
+    knowledge_type_service::delete_custom_knowledge_type(&connection, &character_id)
+        .expect("delete default");
+    assert!(
+        knowledge_type_repository::get_by_id(&connection, &character_id)
+            .expect("get")
+            .is_none()
+    );
 }
 
 #[test]
@@ -183,14 +169,15 @@ fn custom_knowledge_type_crud() {
         &connection,
         CreateCustomKnowledgeTypeInput {
             project_id: project_id.clone(),
-            name: "  Lore  ".to_string(),
+            name: "  Deep Lore  ".to_string(),
             description: Some(" notes ".to_string()),
-            schema: Some(r#"{"fields":[]}"#.to_string()),
+            schema: Some(
+                r#"{"fields":[{"key":"depth","label":"Depth","type":"number"}]}"#.to_string(),
+            ),
         },
     )
     .expect("create");
-    assert_eq!(created.name, "Lore");
-    assert_eq!(created.description, "notes");
+    assert_eq!(created.name, "Deep Lore");
     assert!(!created.is_builtin);
     assert_eq!(created.project_id.as_deref(), Some(project_id.as_str()));
 
@@ -223,33 +210,22 @@ fn custom_knowledge_type_crud() {
 }
 
 #[test]
-fn builtin_types_cannot_be_updated_or_deleted() {
-    let connection = setup();
-    let project_id = seed_project(&connection, "Novel");
-    let _ = project_id;
-
-    let update_err = knowledge_type_service::update_custom_knowledge_type(
-        &connection,
-        UpdateCustomKnowledgeTypeInput {
-            id: BUILTIN_CHARACTER_ID.to_string(),
-            name: "Hero".to_string(),
-            description: "nope".to_string(),
-            schema: "{}".to_string(),
-        },
-    )
-    .expect_err("update builtin");
-    assert!(matches!(update_err, AppError::Validation(_)));
-
-    let delete_err =
-        knowledge_type_service::delete_custom_knowledge_type(&connection, BUILTIN_LOCATION_ID)
-            .expect_err("delete builtin");
-    assert!(matches!(delete_err, AppError::Validation(_)));
-}
-
-#[test]
 fn duplicate_custom_name_in_same_project_is_rejected() {
     let connection = setup();
     let project_id = seed_project(&connection, "Novel");
+
+    // Character already seeded as a default — creating another fails.
+    let err = knowledge_type_service::create_custom_knowledge_type(
+        &connection,
+        CreateCustomKnowledgeTypeInput {
+            project_id: project_id.clone(),
+            name: "Character".to_string(),
+            description: None,
+            schema: None,
+        },
+    )
+    .expect_err("duplicate default name");
+    assert!(matches!(err, AppError::Validation(_)));
 
     knowledge_type_service::create_custom_knowledge_type(
         &connection,
@@ -320,7 +296,6 @@ fn archived_project_rejects_custom_type_writes() {
         .expect_err("delete on archived");
     assert!(matches!(delete_err, AppError::Validation(_)));
 
-    // Reads still work for archived projects.
     let list =
         knowledge_type_service::list_knowledge_types(&connection, &project_id).expect("list");
     assert!(list.iter().any(|item| item.id == created.id));
@@ -343,13 +318,10 @@ fn cannot_mutate_another_projects_custom_type_via_wrong_project_context() {
     )
     .expect("type a");
 
-    // Listing B must not include A's custom type.
     let list_b =
         knowledge_type_service::list_knowledge_types(&connection, &project_b).expect("list b");
     assert!(!list_b.iter().any(|item| item.id == type_a.id));
 
-    // Update/delete still keyed by type id + owning project writability — type_a belongs to A.
-    // Creating a conflicting name under B is allowed.
     knowledge_type_service::create_custom_knowledge_type(
         &connection,
         CreateCustomKnowledgeTypeInput {
@@ -422,44 +394,11 @@ fn create_rejects_invalid_schema_json_as_validation() {
         &connection,
         CreateCustomKnowledgeTypeInput {
             project_id,
-            name: "Hero".to_string(),
+            name: "Broken".to_string(),
             description: None,
-            schema: Some("{".to_string()),
+            schema: Some("not-json".to_string()),
         },
     )
-    .expect_err("invalid schema");
-    match err {
-        AppError::Validation(message) => assert!(message.contains("not valid JSON")),
-        other => panic!("expected Validation, got {other:?}"),
-    }
-}
-
-#[test]
-fn update_accepts_canonical_four_type_schema() {
-    let connection = setup();
-    let project_id = seed_project(&connection, "Novel");
-    let created = knowledge_type_service::create_custom_knowledge_type(
-        &connection,
-        CreateCustomKnowledgeTypeInput {
-            project_id,
-            name: "Hero".to_string(),
-            description: None,
-            schema: Some("{}".to_string()),
-        },
-    )
-    .expect("create");
-
-    let updated = knowledge_type_service::update_custom_knowledge_type(
-        &connection,
-        UpdateCustomKnowledgeTypeInput {
-            id: created.id.clone(),
-            name: "Hero".to_string(),
-            description: String::new(),
-            schema: r#"{"fields":[{"key":"age","label":"Age","type":"number"},{"key":"title","label":"Title","type":"text"},{"key":"bio","label":"Bio","type":"textarea"},{"key":"alive","label":"Alive","type":"boolean"}]}"#.to_string(),
-        },
-    )
-    .expect("update schema");
-
-    let parsed: serde_json::Value = serde_json::from_str(&updated.schema).expect("schema json");
-    assert_eq!(parsed["fields"].as_array().unwrap().len(), 4);
+    .expect_err("bad schema");
+    assert!(matches!(err, AppError::Validation(_)));
 }

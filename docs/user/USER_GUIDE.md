@@ -126,9 +126,9 @@ Open **Statistics** in the sidebar for a local progress board: current stock tot
 
 ## 4. Knowledge
 
-### Built-in types
+### Default types
 
-Built-in types are global and read-only (you cannot rename them or change their field list). Names are localized in the UI (for example Character / 角色).
+New projects start with six **default types**. They belong to the project and are fully editable (rename, change field list, or delete). Names are localized in the UI when the English seed name is unchanged (for example Character / 角色).
 
 | Name | Role |
 |------|------|
@@ -139,12 +139,12 @@ Built-in types are global and read-only (you cannot rename them or change their 
 | **Organization** | Groups and factions |
 | **World Rule** | Rules of the fictional world |
 
-Each built-in type has seeded **entry fields** (aliases, occupation, landmarks, and so on) in addition to name and a long-form summary. You can fill those fields on entries.
+Each default type has seeded **entry fields** (aliases, occupation, landmarks, and so on) in addition to name and a long-form summary. You can fill those fields on entries and change the field list on the type itself.
 
-### Custom types, entries, tags, and relationships
+### Types, entries, tags, and relationships
 
-- **Custom knowledge types** are per project. You can define schema fields of type `text`, `textarea`, `number`, or `boolean`, then edit those values on entries of that type.
-- **Entries** belong to one project and one type (built-in or custom). Built-in entries expose seeded structured fields; custom entries use the fields you defined on that type. Draft edits support **undo / redo** in the Knowledge workspace when available.
+- **Knowledge types** are per project. You can define schema fields of type `text`, `textarea`, `number`, or `boolean`, then edit those values on entries of that type.
+- **Entries** belong to one project and one type. Draft edits support **undo / redo** in the Knowledge workspace when available.
 - **Tags** are per project and can be attached to knowledge entries.
 - **Relationships** can connect knowledge entries to each other and connect **chapters** with **knowledge entries**, within the same project.
 - **Destructive deletes** (types, tags, entries, relationships) open an **in-app confirmation** dialog; the delete runs only after you confirm.
@@ -153,9 +153,10 @@ Each built-in type has seeded **entry fields** (aliases, occupation, landmarks, 
 
 Knowledge workspaces can show a **relationship graph** column (project nodes and edges, optional suggested links).
 
-- Click a node to select it; empty canvas click clears the local selection.
+- Click a node to select it (and open a knowledge entry when offered); empty canvas click clears the local selection.
+- Drag a node to move it. Dragging alone does not pin it—the layout can still pull it afterward.
+- Double-click a node to pin its position; double-click again to unpin. Right-click also offers pin / unpin.
 - Hover or focus within the graph column to emphasize neighbors (dim other nodes). When the graph column is not active, nodes stay at full visibility.
-- Double-click or use available actions to unpin a pinned node; open knowledge entries from the graph when offered.
 
 ---
 

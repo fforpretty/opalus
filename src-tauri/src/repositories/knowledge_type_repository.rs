@@ -10,8 +10,8 @@ pub fn list_for_project(
     let mut statement = connection.prepare(
         "SELECT id, project_id, name, description, is_builtin, schema, created_at
          FROM knowledge_types
-         WHERE is_builtin = 1 OR project_id = ?1
-         ORDER BY is_builtin DESC, name ASC",
+         WHERE project_id = ?1
+         ORDER BY name ASC",
     )?;
     let rows = statement.query_map([project_id], map_knowledge_type)?;
     let mut types = Vec::new();
@@ -56,7 +56,7 @@ pub fn update(connection: &Connection, knowledge_type: &KnowledgeType) -> Result
     let changed = connection.execute(
         "UPDATE knowledge_types
          SET name = ?2, description = ?3, schema = ?4
-         WHERE id = ?1 AND is_builtin = 0",
+         WHERE id = ?1 AND project_id IS NOT NULL",
         params![
             knowledge_type.id,
             knowledge_type.name,
@@ -75,7 +75,7 @@ pub fn update(connection: &Connection, knowledge_type: &KnowledgeType) -> Result
 
 pub fn delete(connection: &Connection, id: &str) -> Result<(), AppError> {
     let changed = connection.execute(
-        "DELETE FROM knowledge_types WHERE id = ?1 AND is_builtin = 0",
+        "DELETE FROM knowledge_types WHERE id = ?1 AND project_id IS NOT NULL",
         [id],
     )?;
     if changed == 0 {

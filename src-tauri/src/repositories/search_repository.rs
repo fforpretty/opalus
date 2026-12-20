@@ -341,11 +341,11 @@ mod tests {
     use crate::db;
     use crate::models::{
         escape_like_pattern, CreateChapterInput, CreateKnowledgeEntryInput, CreateProjectInput,
-        CreateTagInput, CreateVolumeInput, ProjectStatus, BUILTIN_CHARACTER_ID,
-        BUILTIN_LOCATION_ID,
+        CreateTagInput, CreateVolumeInput, ProjectStatus,
     };
     use crate::services::{
-        chapter_service, knowledge_entry_service, project_service, tag_service, volume_service,
+        chapter_service, knowledge_entry_service, knowledge_type_service, project_service,
+        tag_service, volume_service,
     };
 
     fn setup() -> Connection {
@@ -450,7 +450,7 @@ mod tests {
             &connection,
             CreateKnowledgeEntryInput {
                 project_id: project_id.clone(),
-                type_id: BUILTIN_CHARACTER_ID.to_string(),
+                type_id: knowledge_type_service::require_type_id_by_name(&connection, &project_id, "Character").expect("character"),
                 name: "主角阿尔".to_string(),
                 summary: Some("简介".to_string()),
                 content: Some("正文".to_string()),
@@ -463,7 +463,7 @@ mod tests {
             &connection,
             CreateKnowledgeEntryInput {
                 project_id: project_id.clone(),
-                type_id: BUILTIN_CHARACTER_ID.to_string(),
+                type_id: knowledge_type_service::require_type_id_by_name(&connection, &project_id, "Character").expect("character"),
                 name: "配角".to_string(),
                 summary: Some("擅长火系法术".to_string()),
                 content: Some("正文".to_string()),
@@ -476,7 +476,7 @@ mod tests {
             &connection,
             CreateKnowledgeEntryInput {
                 project_id: project_id.clone(),
-                type_id: BUILTIN_CHARACTER_ID.to_string(),
+                type_id: knowledge_type_service::require_type_id_by_name(&connection, &project_id, "Character").expect("character"),
                 name: "路人".to_string(),
                 summary: Some("简介".to_string()),
                 content: Some("居住在北境要塞".to_string()),
@@ -534,7 +534,7 @@ mod tests {
             &connection,
             CreateKnowledgeEntryInput {
                 project_id: project_id.clone(),
-                type_id: BUILTIN_CHARACTER_ID.to_string(),
+                type_id: knowledge_type_service::require_type_id_by_name(&connection, &project_id, "Character").expect("character"),
                 name: r"token 100%_ok\done".to_string(),
                 summary: None,
                 content: None,
@@ -571,7 +571,7 @@ mod tests {
             &connection,
             CreateKnowledgeEntryInput {
                 project_id: project_id.clone(),
-                type_id: BUILTIN_CHARACTER_ID.to_string(),
+                type_id: knowledge_type_service::require_type_id_by_name(&connection, &project_id, "Character").expect("character"),
                 name: "共享关键词角色".to_string(),
                 summary: None,
                 content: None,
@@ -583,7 +583,7 @@ mod tests {
             &connection,
             CreateKnowledgeEntryInput {
                 project_id: project_id.clone(),
-                type_id: BUILTIN_LOCATION_ID.to_string(),
+                type_id: knowledge_type_service::require_type_id_by_name(&connection, &project_id, "Location").expect("location"),
                 name: "共享关键词地点".to_string(),
                 summary: None,
                 content: None,
@@ -596,13 +596,13 @@ mod tests {
             &connection,
             &project_id,
             &pattern("共享关键词"),
-            Some(BUILTIN_LOCATION_ID),
+            Some(knowledge_type_service::require_type_id_by_name(&connection, &project_id, "Location").expect("location").as_str()),
             None,
         )
         .expect("typed");
         assert_eq!(filtered.len(), 1);
         assert_eq!(filtered[0].id, location.id);
-        assert_eq!(filtered[0].type_id, BUILTIN_LOCATION_ID);
+        assert_eq!(filtered[0].type_id, knowledge_type_service::require_type_id_by_name(&connection, &project_id, "Location").expect("location").as_str());
     }
 
     #[test]
@@ -632,7 +632,7 @@ mod tests {
             &connection,
             CreateKnowledgeEntryInput {
                 project_id: project_a.clone(),
-                type_id: BUILTIN_CHARACTER_ID.to_string(),
+                type_id: knowledge_type_service::require_type_id_by_name(&connection, &project_a, "Character").expect("character"),
                 name: "可搜索条目".to_string(),
                 summary: None,
                 content: None,
@@ -646,7 +646,7 @@ mod tests {
             &connection,
             CreateKnowledgeEntryInput {
                 project_id: project_b.clone(),
-                type_id: BUILTIN_CHARACTER_ID.to_string(),
+                type_id: knowledge_type_service::require_type_id_by_name(&connection, &project_b, "Character").expect("character"),
                 name: "可搜索条目".to_string(),
                 summary: None,
                 content: None,
@@ -723,7 +723,7 @@ mod tests {
             &connection,
             CreateKnowledgeEntryInput {
                 project_id: project_a.clone(),
-                type_id: BUILTIN_CHARACTER_ID.to_string(),
+                type_id: knowledge_type_service::require_type_id_by_name(&connection, &project_a, "Character").expect("character"),
                 name: "独有条目词".to_string(),
                 summary: None,
                 content: None,
@@ -735,7 +735,7 @@ mod tests {
             &connection,
             CreateKnowledgeEntryInput {
                 project_id: project_b.clone(),
-                type_id: BUILTIN_CHARACTER_ID.to_string(),
+                type_id: knowledge_type_service::require_type_id_by_name(&connection, &project_b, "Character").expect("character"),
                 name: "独有条目词".to_string(),
                 summary: None,
                 content: None,

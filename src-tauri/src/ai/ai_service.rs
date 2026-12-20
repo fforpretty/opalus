@@ -556,15 +556,14 @@ mod tests {
     use crate::ai::openai_compatible::ChatCompletionResult;
     use crate::db::open_memory_migrated;
     use crate::error::CommandError;
-    use crate::models::BUILTIN_CHARACTER_ID;
-    use crate::models::{
+        use crate::models::{
         CreateAiProviderConfigInput, CreateChapterInput, CreateKnowledgeEntryInput,
         CreateProjectInput, CreateVolumeInput, ProjectStatus, SaveChapterContentInput,
     };
     use crate::services::credential_store::MemoryCredentialStore;
     use crate::services::{
-        ai_provider_config_service, chapter_service, knowledge_entry_service, project_service,
-        volume_service,
+        ai_provider_config_service, chapter_service, knowledge_entry_service, knowledge_type_service,
+        project_service, volume_service,
     };
 
     struct RecordingChat {
@@ -699,7 +698,7 @@ mod tests {
             connection,
             CreateKnowledgeEntryInput {
                 project_id: project_id.to_string(),
-                type_id: BUILTIN_CHARACTER_ID.to_string(),
+                type_id: knowledge_type_service::require_type_id_by_name(connection, project_id, "Character").expect("character"),
                 name: name.to_string(),
                 summary: summary.map(str::to_string),
                 content: content.map(str::to_string),

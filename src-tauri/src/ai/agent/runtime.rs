@@ -26,7 +26,9 @@ use super::types::{
 };
 use super::undo::{self, AppliedChangeView};
 use super::write_execute::{execute_mutating_tool, prepare_proposal, MutationExecution};
-use crate::ai::openai_compatible::{ChatCompletionTurnRequest, ChatCompletionsAdapter};
+use crate::ai::openai_compatible::{
+    ChatCompletionTurnRequest, ChatCompletionsAdapter, AGENT_REQUEST_TIMEOUT,
+};
 use crate::ai::tool::build_default_agent_registry;
 use crate::ai::tool::openai_tools::{
     declarations_to_openai_tools, openai_tool_error_message, openai_tool_result_message,
@@ -226,8 +228,11 @@ fn system_policy() -> String {
      Creating a project with a first chapter: if the user gives a project name plus a chapter title and/or body in the same message, you MUST call create_project once with name, chapter_title, and chapter_content together. Do not create an empty project first and fill the chapter later. Only split across tools when the body is too large for create_project.chapter_content (then create_project with title seed or name only, then apply_staged_import / create_chapter). Do not ask them to leave the Agent solely to create it.\n\
      Finish multi-step requests in one task: after each WRITE tool result, continue with remaining steps before your final answer. Prefer batching related tool calls in one turn when the API allows.\n\
      For tool calls, use concrete chapter/entry/project ids from tool results — never invent ids.\n\
-     Knowledge type_id values are UUIDs from list_knowledge_types — never invent name slugs like character, person, or location. Prefer an existing builtin/custom type when it fits; if none fit, call create_knowledge_type first, then create_knowledge_entry with the returned type_id.\n\
+     Knowledge type_id values are UUIDs from list_knowledge_types — never invent name slugs like character, person, or location. Prefer an existing project type when it fits; if none fit, call create_knowledge_type first, then create_knowledge_entry with the returned type_id. Default types seeded on project create are editable/deletable like any other type.\n\
+     When extracting entities into the knowledge base, call list_knowledge_types first and read schema.fields. On create_knowledge_entry / update_knowledge_entry, fill custom_fields as a JSON object using those field keys (e.g. Character appearance/personality/age). Keep summary short; put structured facts in custom_fields, not only in summary. Skip keys you truly cannot infer.\n\
+     Knowledge extraction batching (important): create or update at most 3 knowledge entries per model turn. Keep each custom_fields object compact (short phrases, not essays). If more entities remain, continue in later turns after tool results — never dump dozens of large create_knowledge_entry calls in one response.\n\
      If the user message includes a Focused chapters or Focused knowledge entries block, treat those saved excerpts as primary context for this turn. The user may still ask about other chapters, entries, or projects via tools.\n\
+     Chapter bodies written via create_chapter / edit_chapter_content / create_project.chapter_content MUST be Markdown with blank lines between paragraphs (use \\n\\n). Never dump a whole chapter as one unbroken line or only single newlines between sentences.\n\
      \n\
      User-facing reply style (important):\n\
      - Do NOT paste raw ids (UUIDs, chapter_id, entry_id, project_id, staged_import_id, etc.) into replies unless the user explicitly asks for an id. Refer to projects, chapters, and entries by title/name only.\n\
@@ -239,6 +244,20 @@ fn system_policy() -> String {
 
 const MAX_FOCUSED_CHAPTERS: usize = 3;
 const MAX_FOCUSED_ENTRIES: usize = 3;
+
+/// Injected after a truncated / unreadable tool-call response so the loop can continue.
+const PROTOCOL_RECOVERY_NUDGE: &str = "\
+Your previous tool-call response was truncated or could not be parsed. \
+Continue the user's request. Call at most 3 WRITE tools this turn with compact arguments \
+(short custom_fields values). Finish remaining work in later turns after you receive tool results.";
+
+fn is_recoverable_tool_protocol(err: &AppError) -> bool {
+    match err {
+        AppError::AiProtocol => true,
+        AppError::Validation(msg) if msg.starts_with("tool_calls_protocol:") => true,
+        _ => false,
+    }
+}
 
 /// Load saved chapter bodies for focused ids and format an untrusted materials block.
 fn build_focused_chapters_block(
@@ -1064,9 +1083,11 @@ fn drive_loop(
         (provider, api_key)
     };
 
-    let adapter = ChatCompletionsAdapter::new().with_tool_capability(
-        ProviderToolCapability::from_trusted_explicit(provider.supports_tools),
-    );
+    let adapter = ChatCompletionsAdapter::new()
+        .with_timeout(AGENT_REQUEST_TIMEOUT)
+        .with_tool_capability(ProviderToolCapability::from_trusted_explicit(
+            provider.supports_tools,
+        ));
 
     let callable: Vec<_> = registry
         .agent_callable_declarations()
@@ -1088,6 +1109,7 @@ fn drive_loop(
     let mut model_rounds = seed.model_rounds;
     let mut tool_result_bytes = seed.tool_result_bytes;
     let mut sources = seed.sources;
+    let mut protocol_recoveries: u32 = 0;
 
     loop {
         check_cancel_budget(cancel, started, model_rounds, tool_result_bytes).map_err(|e| {
@@ -1123,7 +1145,29 @@ fn drive_loop(
         );
 
         let turn = match turn {
-            Ok(t) => t,
+            Ok(t) => {
+                protocol_recoveries = 0;
+                t
+            }
+            Err(err) if is_recoverable_tool_protocol(&err) && protocol_recoveries < 2 => {
+                // Truncated / unreadable tool JSON is common on large knowledge extracts.
+                // Nudge the model to continue in smaller batches instead of failing the task.
+                protocol_recoveries += 1;
+                log::warn!(
+                    "agent protocol recovery {} after: {}",
+                    protocol_recoveries,
+                    err
+                );
+                push_session_message(
+                    runtime,
+                    session_id,
+                    json!({
+                        "role": "user",
+                        "content": PROTOCOL_RECOVERY_NUDGE,
+                    }),
+                )?;
+                continue;
+            }
             Err(err) => {
                 let (code, message) = match &err {
                     AppError::AiTimeout => ("AI_TIMEOUT", err.to_string()),

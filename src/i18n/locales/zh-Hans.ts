@@ -330,7 +330,7 @@ export const zhHans: Record<MessageKey, string> = {
     "输入邮箱后，我们将发送可在 OPALUS 内填写的验证码。",
   "settings.account.forgot.submit": "发送验证码",
   "settings.account.forgot.sent":
-    "若该邮箱可接收邮件，重置验证码已发送。请在下方输入。",
+    "若该邮箱可接收邮件，重置验证码已发送。请在验证码一栏填写。",
   "settings.account.forgot.otpHint":
     "请输入重置邮件中的数字验证码。",
   "settings.account.reset.title": "设置新密码",
@@ -388,7 +388,7 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.workspace.focusRing": "专注度圆环",
   "settings.workspace.focusIdle": "会话空闲时长",
   "settings.workspace.focusIdleHint":
-    "超过此时长没有编辑会结束当前会话并开始新会话。",
+    "超过此时长没有编辑会结束当前会话并开始新会话。在写作与知识库之间切换不会立刻清空专注环。",
   "settings.workspace.focusIdle.1m": "1 分钟",
   "settings.workspace.focusIdle.2m": "2 分钟",
   "settings.workspace.focusIdle.5m": "5 分钟",
@@ -716,7 +716,7 @@ export const zhHans: Record<MessageKey, string> = {
   "agent.transcript.budgetExceeded": "这次请求步骤过多，请缩短问题后再试。",
   "agent.transcript.toolsUnsupported": "当前 AI 提供商不支持 Agent 工具。",
   "agent.transcript.protocolToolCalls":
-    "模型在调用工具时返回了不完整或无法解析的内容（一次提取过多时常见）。请缩小范围后重试，例如先只提取人物。",
+    "模型在调用工具时返回了不完整或无法解析的内容（一次提取过多时常见）。已写入的内容仍保留；请缩小范围后重试，例如先只提取人物。",
   "agent.transcript.edit": "编辑并重发",
   "agent.transcript.editAria": "编辑这条消息",
   "agent.transcript.editCancel": "取消",
@@ -724,6 +724,14 @@ export const zhHans: Record<MessageKey, string> = {
   "agent.transcript.restore": "回到此处",
   "agent.transcript.restoreTitle":
     "将对话撤回到此消息，并同步撤回之后由 Agent 写入的内容变更",
+  "agent.transcript.rewindConfirmTitle": "撤回到此消息？",
+  "agent.transcript.rewindConfirmMessage":
+    "之后的对话会被移除，之后由 Agent 写入的内容变更也会一并撤回。确认后才会执行。",
+  "agent.transcript.rewindConfirm": "撤回",
+  "agent.transcript.rewindEditConfirmTitle": "编辑并重发？",
+  "agent.transcript.rewindEditConfirmMessage":
+    "将先撤回到此消息（移除之后的对话，并撤回之后的 Agent 内容变更），再用你编辑后的内容重新发送。",
+  "agent.transcript.rewindEditConfirm": "撤回并发送",
   "agent.transcript.rewindUndone": "已同步撤回 {count} 项内容变更。",
   "agent.transcript.rewindUndoneWithConflicts":
     "已撤回 {count} 项内容变更；另有 {conflicts} 项无法撤回（例如目标已被删除）。",
@@ -1023,7 +1031,6 @@ export const zhHans: Record<MessageKey, string> = {
   "knowledge.builtin.object": "物品",
   "knowledge.builtin.organization": "组织",
   "knowledge.builtin.worldRule": "世界规则",
-  "knowledge.builtin.suffix": "（内置）",
 
   "knowledge.builtinField.aliases": "别名",
   "knowledge.builtinField.age": "年龄",
@@ -1080,7 +1087,9 @@ export const zhHans: Record<MessageKey, string> = {
   "knowledge.graph.empty": "暂无关系可显示。",
   "knowledge.graph.includeSuggestions": "显示推荐",
   "knowledge.graph.relayout": "重新排布",
+  "knowledge.graph.pinHint": "双击固定位置",
   "knowledge.graph.pinnedHint": "已固定 — 双击取消",
+  "knowledge.graph.pin": "固定位置",
   "knowledge.graph.unpin": "取消固定",
   "knowledge.graph.kind.entry": "条目",
   "knowledge.graph.kind.chapter": "章节",
@@ -1098,12 +1107,11 @@ export const zhHans: Record<MessageKey, string> = {
   "knowledge.types.new": "新建类型",
   "knowledge.types.loading": "正在加载类型…",
   "knowledge.types.all": "全部类型",
-  "knowledge.types.builtin": "内置",
-  "knowledge.types.custom": "自定义",
-  "knowledge.types.emptyCustom": "暂无自定义类型。",
+  "knowledge.types.list": "类型",
+  "knowledge.types.empty": "还没有知识类型。创建项目时会带上默认类型，也可自行添加。",
   "knowledge.types.selected": "已选类型",
-  "knowledge.types.create": "创建自定义类型",
-  "knowledge.types.edit": "编辑自定义类型",
+  "knowledge.types.create": "创建类型",
+  "knowledge.types.edit": "编辑类型",
   "knowledge.types.nameRequired": "请填写类型名称。",
   "knowledge.types.schemaBlocked":
     "该类型的字段结构无法编辑，需先修复已存储的 JSON。已禁用保存，以免覆盖结构。",
@@ -1115,17 +1123,15 @@ export const zhHans: Record<MessageKey, string> = {
   "knowledge.types.deleteConfirmWithEntries":
     "删除类型「{name}」？它下有 {count} 个条目。使用该类型的条目也会被删除。",
 
-  "knowledge.fields.title": "自定义字段",
-  "knowledge.fields.entryFields": "条目字段",
-  "knowledge.fields.aria": "自定义字段",
-  "knowledge.fields.entryFieldsAria": "条目字段",
+  "knowledge.fields.title": "字段",
+  "knowledge.fields.aria": "字段",
   "knowledge.section.fieldCount": "{count} 项",
   "knowledge.section.tagCount": "{count}",
   "knowledge.section.relationshipCount": "{count}",
   "knowledge.fields.add": "添加字段",
   "knowledge.fields.note":
-    "仅此自定义类型的条目使用这些字段。在此删除字段不会清除条目中已有的值。",
-  "knowledge.fields.empty": "暂无自定义字段。",
+    "仅此类型的条目使用这些字段。在此删除字段不会清除条目中已有的值。",
+  "knowledge.fields.empty": "暂无字段。",
   "knowledge.fields.key": "键名",
   "knowledge.fields.label": "显示名",
   "knowledge.fields.type": "类型",

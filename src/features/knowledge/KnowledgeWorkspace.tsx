@@ -84,10 +84,8 @@ import {
   requestScopedLeave,
   subscribeEditorFrozen,
 } from "../writing/editorSession";
-import {
-  endSession as endWritingFocusSession,
-  noteActivity,
-} from "../writing/writingFocusTracker";
+import { FocusScoreRing } from "../writing/FocusScoreRing";
+import { noteActivity } from "../writing/writingFocusTracker";
 import {
   KnowledgeEntryDetail,
   type KnowledgeEntryDraft,
@@ -514,7 +512,8 @@ export function KnowledgeWorkspace({
   }, []);
 
   const clearSelection = useCallback(() => {
-    endWritingFocusSession("leave");
+    // Do not end focus — clearing selection / remounting Knowledge must not
+    // wipe the continuity pulse after switching from Writing.
     entryTokenRef.current += 1;
     entryTagsTokenRef.current += 1;
     entryRelsTokenRef.current += 1;
@@ -547,7 +546,7 @@ export function KnowledgeWorkspace({
   }, []);
 
   const applyLoadedEntry = useCallback((entry: KnowledgeEntry) => {
-    endWritingFocusSession("switch");
+    // Keep focus pulse across loads; next typed activity closes prior target.
     const customState = loadEntryCustomFieldsState(entry, typesRef.current);
     setLoadedEntry(entry);
     if (!customState.ok) {
@@ -1373,7 +1372,6 @@ export function KnowledgeWorkspace({
   async function handleDeleteType(type: KnowledgeType) {
     if (
       !projectWritable ||
-      type.is_builtin ||
       typeDeleteConfirm.kind === "open" ||
       typeDeleteBusy
     ) {
@@ -1953,8 +1951,6 @@ export function KnowledgeWorkspace({
     return types.find((item) => item.id === loadedEntry.type_id) ?? null;
   }, [loadedEntry, types]);
 
-  const entryTypeIsBuiltin = entryType?.is_builtin ?? false;
-
   const customFieldDefinitions = useMemo((): KnowledgeField[] => {
     if (!entryType || customFieldsBlockedReason) {
       return [];
@@ -1993,6 +1989,7 @@ export function KnowledgeWorkspace({
           ) : null}
         </div>
         <div className="knowledge-workspace__toolbar-end">
+          <FocusScoreRing />
           <button
             type="button"
             className={
@@ -2172,7 +2169,6 @@ export function KnowledgeWorkspace({
             error={formatEntryUiError(entryError, customFieldsBlockedReason)}
             customFieldsBlockedReason={customFieldsBlockedReason}
             customFieldDefinitions={customFieldDefinitions}
-            entryTypeIsBuiltin={entryTypeIsBuiltin}
             projectWritable={projectWritable}
             editorFrozen={editorFrozen}
             entryTags={entryTags}

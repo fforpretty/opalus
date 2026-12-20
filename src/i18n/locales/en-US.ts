@@ -371,7 +371,7 @@ export const enUS = {
     "Enter your email. We will send a verification code you can enter in OPALUS.",
   "settings.account.forgot.submit": "Send code",
   "settings.account.forgot.sent":
-    "If that address can receive mail, a reset code was sent. Enter it below.",
+    "If that address can receive mail, a reset code was sent. Enter it in the verification code field.",
   "settings.account.forgot.otpHint":
     "Enter the numeric code from the reset email.",
   "settings.account.reset.title": "Set a new password",
@@ -430,7 +430,7 @@ export const enUS = {
   "settings.workspace.focusRing": "Focus ring",
   "settings.workspace.focusIdle": "Focus session idle",
   "settings.workspace.focusIdleHint":
-    "A gap longer than this ends the current editing session and starts a new one.",
+    "A gap longer than this ends the current editing session and starts a new one. Switching between Writing and Knowledge does not clear the focus ring immediately.",
   "settings.workspace.focusIdle.1m": "1 minute",
   "settings.workspace.focusIdle.2m": "2 minutes",
   "settings.workspace.focusIdle.5m": "5 minutes",
@@ -773,7 +773,7 @@ export const enUS = {
   "agent.transcript.toolsUnsupported":
     "The active AI provider doesn’t support Agent tools.",
   "agent.transcript.protocolToolCalls":
-    "The model returned an incomplete or unreadable tool call (common when extracting too much at once). Try a smaller ask—e.g. characters only.",
+    "The model returned an incomplete or unreadable tool call (common when extracting too much at once). Earlier writes are kept; try a smaller ask—e.g. characters only.",
   "agent.transcript.edit": "Edit & resend",
   "agent.transcript.editAria": "Edit this message",
   "agent.transcript.editCancel": "Cancel",
@@ -781,6 +781,14 @@ export const enUS = {
   "agent.transcript.restore": "Restore to here",
   "agent.transcript.restoreTitle":
     "Restore chat to this message and undo later Agent content changes",
+  "agent.transcript.rewindConfirmTitle": "Restore to this message?",
+  "agent.transcript.rewindConfirmMessage":
+    "Later messages will be removed, and later Agent content changes will be undone. This only runs after you confirm.",
+  "agent.transcript.rewindConfirm": "Restore",
+  "agent.transcript.rewindEditConfirmTitle": "Edit and resend?",
+  "agent.transcript.rewindEditConfirmMessage":
+    "This restores the chat to this message (removing later messages and undoing later Agent content changes), then resends your edited text.",
+  "agent.transcript.rewindEditConfirm": "Restore and send",
   "agent.transcript.rewindUndone": "Undid {count} content change(s).",
   "agent.transcript.rewindUndoneWithConflicts":
     "Undid {count} content change(s); {conflicts} could not be undone (for example the target was deleted).",
@@ -1093,7 +1101,6 @@ export const enUS = {
   "knowledge.builtin.object": "Object",
   "knowledge.builtin.organization": "Organization",
   "knowledge.builtin.worldRule": "World Rule",
-  "knowledge.builtin.suffix": " (built-in)",
 
   "knowledge.builtinField.aliases": "Aliases",
   "knowledge.builtinField.age": "Age",
@@ -1152,7 +1159,9 @@ export const enUS = {
   "knowledge.graph.empty": "No relationships to show yet.",
   "knowledge.graph.includeSuggestions": "Show suggestions",
   "knowledge.graph.relayout": "Relayout",
+  "knowledge.graph.pinHint": "Double-click to pin",
   "knowledge.graph.pinnedHint": "Pinned — double-click to release",
+  "knowledge.graph.pin": "Pin position",
   "knowledge.graph.unpin": "Unpin",
   "knowledge.graph.kind.entry": "Entry",
   "knowledge.graph.kind.chapter": "Chapter",
@@ -1171,12 +1180,12 @@ export const enUS = {
   "knowledge.types.new": "New type",
   "knowledge.types.loading": "Loading types…",
   "knowledge.types.all": "All types",
-  "knowledge.types.builtin": "Built-in",
-  "knowledge.types.custom": "Custom",
-  "knowledge.types.emptyCustom": "No custom types yet.",
+  "knowledge.types.list": "Types",
+  "knowledge.types.empty":
+    "No knowledge types yet. New projects start with defaults, or add your own.",
   "knowledge.types.selected": "Selected type",
-  "knowledge.types.create": "Create custom type",
-  "knowledge.types.edit": "Edit custom type",
+  "knowledge.types.create": "Create type",
+  "knowledge.types.edit": "Edit type",
   "knowledge.types.nameRequired": "Type name is required.",
   "knowledge.types.schemaBlocked":
     "This type’s field schema cannot be edited until the stored JSON is fixed. Saving is disabled so the schema is not overwritten.",
@@ -1189,17 +1198,15 @@ export const enUS = {
   "knowledge.types.deleteConfirmWithEntries":
     "Delete type “{name}”? It has {count} entries. Entries using this type will also be deleted.",
 
-  "knowledge.fields.title": "Custom fields",
-  "knowledge.fields.entryFields": "Entry fields",
-  "knowledge.fields.aria": "Custom fields",
-  "knowledge.fields.entryFieldsAria": "Entry fields",
+  "knowledge.fields.title": "Fields",
+  "knowledge.fields.aria": "Fields",
   "knowledge.section.fieldCount": "{count} fields",
   "knowledge.section.tagCount": "{count}",
   "knowledge.section.relationshipCount": "{count}",
   "knowledge.fields.add": "Add field",
   "knowledge.fields.note":
-    "Only entries of this custom type use these fields. Deleting a field here does not erase existing entry values.",
-  "knowledge.fields.empty": "No custom fields yet.",
+    "Only entries of this type use these fields. Deleting a field here does not erase existing entry values.",
+  "knowledge.fields.empty": "No fields yet.",
   "knowledge.fields.key": "Key",
   "knowledge.fields.label": "Display name",
   "knowledge.fields.type": "Type",

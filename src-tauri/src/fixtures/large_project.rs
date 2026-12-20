@@ -8,14 +8,10 @@ use rusqlite::{params, Connection, Transaction};
 
 use crate::db::{self, open_and_migrate};
 use crate::error::AppError;
-use crate::models::{
-    BUILTIN_CHARACTER_ID, BUILTIN_EVENT_ID, BUILTIN_LOCATION_ID, BUILTIN_OBJECT_ID,
-    BUILTIN_ORGANIZATION_ID, BUILTIN_WORLD_RULE_ID,
-};
 use crate::repositories::{
     chapter_repository, knowledge_entry_repository, project_repository, volume_repository,
 };
-use crate::services::search_service;
+use crate::services::{default_knowledge_types, search_service};
 
 /// Fixed seed documented in reports; content algorithms are pure functions of
 /// `(seed, entity_index)` so repeats are bit-stable for the same profile.
@@ -210,12 +206,27 @@ fn populate_tx(tx: &Transaction<'_>, profile: FixtureProfile) -> Result<FixtureR
         ],
     )?;
 
+    default_knowledge_types::seed_default_types_for_project(&tx, &project_id)?;
     tx.execute(
         "INSERT INTO knowledge_types
          (id, project_id, name, description, is_builtin, schema, created_at)
          VALUES (?1, ?2, 'Fixture Custom Type', 'Custom type for capacity fixtures', 0, ?3, ?4)",
         params![custom_type_id, project_id, CUSTOM_TYPE_SCHEMA, TIMESTAMP],
     )?;
+
+    let default_type_ids: Vec<String> = {
+        let mut stmt = tx.prepare(
+            "SELECT id FROM knowledge_types
+             WHERE project_id = ?1 AND name != 'Fixture Custom Type'
+             ORDER BY name ASC",
+        )?;
+        let rows = stmt.query_map(params![project_id], |row| row.get(0))?;
+        let mut ids = Vec::new();
+        for row in rows {
+            ids.push(row?);
+        }
+        ids
+    };
 
     let mut volume_ids = Vec::with_capacity(spec.volumes as usize);
     for volume_index in 0..spec.volumes {
@@ -286,21 +297,14 @@ fn populate_tx(tx: &Transaction<'_>, profile: FixtureProfile) -> Result<FixtureR
         tag_ids.push(tag_id);
     }
 
-    let builtin_types = [
-        BUILTIN_CHARACTER_ID,
-        BUILTIN_LOCATION_ID,
-        BUILTIN_EVENT_ID,
-        BUILTIN_OBJECT_ID,
-        BUILTIN_ORGANIZATION_ID,
-        BUILTIN_WORLD_RULE_ID,
-        custom_type_id.as_str(),
-    ];
+    let mut type_pool: Vec<&str> = default_type_ids.iter().map(String::as_str).collect();
+    type_pool.push(custom_type_id.as_str());
 
     let mut entry_ids = Vec::with_capacity(spec.knowledge_entries as usize);
     let mut entry_tag_links = 0u32;
     for entry_index in 0..spec.knowledge_entries {
         let entry_id = id_for("kent", entry_index + 1);
-        let type_id = builtin_types[(entry_index as usize) % builtin_types.len()];
+        let type_id = type_pool[(entry_index as usize) % type_pool.len()];
         let custom_fields = if type_id == custom_type_id {
             format!(
                 r#"{{"codename":"CODE-{entry_index:04}","notes":"Fixture notes for entry {entry_index}","rank":{rank},"active":{active}}}"#,

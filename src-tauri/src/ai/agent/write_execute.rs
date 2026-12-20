@@ -17,7 +17,7 @@ use crate::models::{
     ENTITY_TYPE_CHAPTER, ENTITY_TYPE_KNOWLEDGE_ENTRY,
 };
 use crate::services::{
-    chapter_service, import_service, import_staging, knowledge_entry_service,
+    chapter_body_format, chapter_service, import_service, import_staging, knowledge_entry_service,
     knowledge_type_service, project_service, relationship_service, tag_service, volume_service,
 };
 use super::proposal::{args_hash, now_ms, sha256_hex, Preconditions, Proposal, ProposalStatus};
@@ -244,11 +244,21 @@ pub fn prepare_proposal(
         "create_knowledge_entry" => {
             let type_id = req_str_arg(call, "type_id")?;
             let name = req_str_arg(call, "name")?;
+            let summary = opt_str_arg(call, "summary").unwrap_or("");
+            let content = opt_str_arg(call, "content").unwrap_or("");
+            let custom_fields = opt_str_arg(call, "custom_fields").unwrap_or("");
             knowledge_entry_service::resolve_usable_type(connection, &project_id, type_id)
                 .map_err(|e| map_prepare_err(&call.call_id, e))?;
             (
                 format!("Create knowledge entry \"{name}\""),
-                Some(json!({ "action": "create_knowledge_entry", "type_id": type_id, "name": name })),
+                Some(json!({
+                    "action": "create_knowledge_entry",
+                    "type_id": type_id,
+                    "name": name,
+                    "summary_chars": summary.chars().count(),
+                    "content_chars": content.chars().count(),
+                    "custom_fields_chars": custom_fields.chars().count(),
+                })),
                 Preconditions {
                     entity_kind: Some("knowledge_entry".into()),
                     project_id: Some(project_id.clone()),
@@ -391,13 +401,14 @@ pub fn prepare_proposal(
         }
         "edit_chapter_content" => {
             let chapter_id = req_str_arg(call, "chapter_id")?;
-            let after = call
+            let after_raw = call
                 .arguments
                 .get("after")
                 .and_then(|v| v.as_str())
                 .ok_or_else(|| {
                     ToolError::new(&call.call_id, error_codes::INVALID_ARGUMENTS, "after is required")
                 })?;
+            let after = chapter_body_format::format_chapter_body_for_editor(after_raw);
             let chapter = chapter_service::get_chapter(connection, chapter_id)
                 .map_err(|e| map_prepare_err(&call.call_id, e))?;
             if chapter.project_id != project_id {
@@ -405,7 +416,7 @@ pub fn prepare_proposal(
             }
             let before = chapter.content.clone();
             let content_hash = sha256_hex(&before);
-            let diff = diff_content(&before, after);
+            let diff = diff_content(&before, &after);
             (
                 format!(
                     "Edit chapter \"{}\" body ({} → {} chars)",
@@ -916,6 +927,7 @@ pub fn execute_mutating_tool(connection: &Connection, proposal: &Proposal) -> Mu
             let name = str_arg(&proposal.arguments, "name");
             let summary = opt_str(&proposal.arguments, "summary");
             let content = opt_str(&proposal.arguments, "content");
+            let custom_fields = opt_str(&proposal.arguments, "custom_fields");
             match knowledge_entry_service::create_knowledge_entry(
                 connection,
                 CreateKnowledgeEntryInput {
@@ -924,7 +936,7 @@ pub fn execute_mutating_tool(connection: &Connection, proposal: &Proposal) -> Mu
                     name,
                     summary,
                     content,
-                    custom_fields: None,
+                    custom_fields,
                 },
             ) {
                 Ok(entry) => MutationExecution::executed(
@@ -999,12 +1011,13 @@ pub fn execute_mutating_tool(connection: &Connection, proposal: &Proposal) -> Mu
         }
         "edit_chapter_content" => {
             let chapter_id = str_arg(&proposal.arguments, "chapter_id");
-            let after = proposal
-                .arguments
-                .get("after")
-                .and_then(|v| v.as_str())
-                .unwrap_or("")
-                .to_string();
+            let after = chapter_body_format::format_chapter_body_for_editor(
+                proposal
+                    .arguments
+                    .get("after")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or(""),
+            );
             let current = match chapter_service::get_chapter(connection, &chapter_id) {
                 Ok(chapter) => chapter,
                 Err(err) => return failed_from(err),
@@ -1160,12 +1173,13 @@ fn execute_create_chapter(connection: &Connection, proposal: &Proposal) -> Mutat
     let project_id = str_arg(&proposal.arguments, "project_id");
     let volume_id = str_arg(&proposal.arguments, "volume_id");
     let title = str_arg(&proposal.arguments, "title");
-    let content = proposal
-        .arguments
-        .get("content")
-        .and_then(|v| v.as_str())
-        .unwrap_or("")
-        .to_string();
+    let content = chapter_body_format::format_chapter_body_for_editor(
+        proposal
+            .arguments
+            .get("content")
+            .and_then(|v| v.as_str())
+            .unwrap_or(""),
+    );
     let parent_id = proposal
         .arguments
         .get("parent_id")
@@ -1518,7 +1532,8 @@ fn execute_create_project(connection: &Connection, proposal: &Proposal) -> Mutat
     }
 
     let chapter_title = chapter_title.unwrap_or_else(|| "Chapter 1".to_string());
-    let chapter_content = chapter_content.unwrap_or_default();
+    let chapter_content =
+        chapter_body_format::format_chapter_body_for_editor(&chapter_content.unwrap_or_default());
 
     let chapter = match chapter_service::create_chapter(
         connection,
@@ -1709,6 +1724,7 @@ pub fn maybe_complete_create_project_from_user_message(
         Ok(chapter) => chapter,
         Err(_) => return None,
     };
+    let content = chapter_body_format::format_chapter_body_for_editor(&content);
     let content_chars = if content.is_empty() {
         0usize
     } else {
@@ -2009,6 +2025,40 @@ mod tests {
         assert_eq!(exec.status, ProposalStatus::Executed);
         let tags = tag_service::list_tags(&conn, &project_id).unwrap();
         assert!(tags.iter().any(|t| t.name == "fantasy"));
+    }
+
+    #[test]
+    fn create_knowledge_entry_persists_custom_fields() {
+        let (conn, project_id, _, _) = setup();
+        let type_id = knowledge_type_service::list_knowledge_types(&conn, &project_id).unwrap()[0]
+            .id
+            .clone();
+        let fields = r#"{"age":"17","personality":"冷静","appearance":"黑发"}"#;
+        let proposal = prepare_proposal(
+            &conn,
+            &decl("create_knowledge_entry"),
+            &call(
+                "create_knowledge_entry",
+                json!({
+                    "project_id": project_id,
+                    "type_id": type_id,
+                    "name": "林澄",
+                    "summary": "主角",
+                    "custom_fields": fields,
+                }),
+            ),
+            "t1",
+        )
+        .unwrap();
+        let mut accepted = proposal;
+        accepted.accept(false);
+        let exec = execute_mutating_tool(&conn, &accepted);
+        assert_eq!(exec.status, ProposalStatus::Executed);
+        let entry_id = exec.payload["entry_id"].as_str().unwrap();
+        let entry = knowledge_entry_service::get_knowledge_entry(&conn, entry_id).unwrap();
+        assert_eq!(entry.summary, "主角");
+        assert!(entry.custom_fields.contains("personality"));
+        assert!(entry.custom_fields.contains("冷静"));
     }
 
     #[test]

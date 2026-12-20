@@ -43,14 +43,9 @@ export function classifyAgentTaskFailure(
   if (code === "VALIDATION" && message.includes("provider")) {
     return { kind: "key", key: "errors.askAi.validation.noProvider" };
   }
-  if (
-    code === "AI_PROTOCOL" &&
-    /tool_call|arguments|truncated|JSON/i.test(message)
-  ) {
-    return { kind: "protocolToolCalls" };
-  }
+  // Agent turns almost always hit AI_PROTOCOL from truncated / unreadable tool JSON.
   if (code === "AI_PROTOCOL") {
-    return { kind: "key", key: "errors.askAi.protocol" };
+    return { kind: "protocolToolCalls" };
   }
   return { kind: "key", key: "agent.transcript.failed" };
 }

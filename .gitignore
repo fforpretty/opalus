@@ -28,6 +28,7 @@ experiments/
 # Dependencies and build
 node_modules/
 dist/
+dist-release/
 dist-ssr/
 build/
 out/

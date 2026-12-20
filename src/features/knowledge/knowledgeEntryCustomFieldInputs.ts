@@ -64,8 +64,6 @@ export function shouldShowCustomFieldsPanel(
   fields: readonly KnowledgeField[],
   options: {
     customFieldsBlocked: boolean;
-    /** Kept for call-site compatibility; builtins may show seeded schema fields. */
-    typeIsBuiltin?: boolean;
   },
 ): boolean {
   if (options.customFieldsBlocked) {

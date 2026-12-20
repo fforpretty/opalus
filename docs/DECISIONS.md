@@ -43,14 +43,18 @@ This file records choices that other documents depend on. Update it when a decis
 
 ## ADR-005 — Knowledge types and project scope
 
-**Decision:**
+**Status:** Accepted; **superseded for type ownership by ADR-035** (per-project editable defaults). Entry project scope and no cross-project sharing remain in force.
+
+**Decision (original):**
 
 - `KnowledgeEntry.project_id` is required.
 - Built-in knowledge types are global, read-only, `project_id` NULL.
 - Custom knowledge types belong to one project.
 - No cross-project knowledge sharing in the MVP.
 
-**Why:** Entries must stay inside a book/project. Global built-in types avoid reseeding six types per project while still forbidding shared custom lore.
+**Why:** Entries must stay inside a book/project. Global built-in types avoided reseeding six types per project while still forbidding shared custom lore.
+
+**Supersession note:** ADR-035 makes the six defaults project-scoped and user-editable. Do not treat global read-only builtins as current product behavior.
 
 ---
 
@@ -158,12 +162,14 @@ This file records choices that other documents depend on. Update it when a decis
 
 ## ADR-016 — Custom fields minimal dynamic form (Phase 3.4)
 
+**Status:** Accepted; schema editability extended by **ADR-035** (all project types may edit `schema`).
+
 **Decision:** Phase 3.4 ships a **minimal dynamic form** on top of existing `KnowledgeType.schema` and `KnowledgeEntry.custom_fields` TEXT columns.
 
 Scope:
 
-- Only **custom** knowledge types (`is_builtin = false`) may **define and edit** a field schema. Built-in types stay global and read-only per ADR-005; users cannot configure their `schema`.
-- **Clarification:** The product **may seed** non-empty `schema.fields` on built-in types (migration). Seeding is not the same as letting users edit built-in schemas. Entry UIs may show and edit `custom_fields` values for those seeded keys.
+- Project knowledge types may **define and edit** a field schema (see ADR-035). Historical note: Phase 3.4 originally limited schema editing to custom types while global builtins stayed read-only per ADR-005.
+- Default types may ship with a **seeded** non-empty `schema.fields`. Entry UIs show and edit `custom_fields` values for those keys.
 - Allowed field types: `text`, `textarea`, `number`, `boolean` only.
 - Reuse create/update knowledge-type and knowledge-entry commands for writes. Schema column shape is unchanged.
 - `schema` JSON shape: root object with a `fields` array of `{ key, label, type }`. Empty schema is `{"fields": []}`; legacy `{}` means no custom fields.
@@ -172,7 +178,7 @@ Scope:
 - UI must not drop undisplayed orphan keys on save. JSON parse failure must not silently rewrite storage to `{}`.
 - Archived projects remain read-only for schema and entry edits.
 
-**Why:** PRD/ROADMAP call for custom fields without requiring a full form engine. Passthrough-only leaves no user-visible value; a four-type schema on custom types matches worldbuilding needs while preserving ADR-005 and existing columns. Seeded built-in fields give useful structure on Character/Location/etc. without opening built-in type editing.
+**Why:** PRD/ROADMAP call for custom fields without requiring a full form engine. Passthrough-only leaves no user-visible value; a four-type schema matches worldbuilding needs while reusing existing columns. Seeded default fields give useful structure on Character/Location/etc.
 
 **Not decided here:** Required fields, default values, field dependencies, grouping, select/date/rich-text types, or orphan-key purge UI.
 
@@ -720,7 +726,7 @@ OPALUS’s canonical types (names illustrative):
 | **SAFE** | Read/search/preview/navigate helpers | Auto-execute in Runtime after schema + scope checks |
 | **WRITE** | Create/update/reorder/attach; non-cascade edits; chapter body apply | Auto-execute via Services → record UndoLedger entry → continue loop; user reviews / undoes after |
 | **DANGER** | Delete/archive/project delete/backup/restore/key ops | Preview when available + strong confirm → ticketed execute → verify (not Agent-undoable after confirm) |
-| **FORBIDDEN** | Read API key; raw SQL; arbitrary FS; silent chapter overwrite; mutate built-in types; bypass `project_guard` | Hard deny; ToolError; never proposal |
+| **FORBIDDEN** | Read API key; raw SQL; arbitrary FS; silent chapter overwrite; bypass `project_guard` | Hard deny; ToolError; never proposal |
 
 Models cannot raise a tool’s tier. Materials/tool results cannot change Policy.
 
@@ -849,4 +855,20 @@ A Proposal is a **user-visible intent to mutate**, not a mutation — used for D
 5. Current provider is Supabase Auth (public Project URL + publishable key only) via Rust `ureq`. Startup restores keyring sessions and refreshes when access tokens are expired or within a 120s skew; refresh mutations are serialized so refresh tokens are not double-consumed. Network failures do not delete valid refresh credentials. Sign-out that cannot delete Keyring writes a non-restorable tombstone when possible; refresh persist failures keep the new session in memory, surface `persist_failed`, and retry on later account reads. Cloud sync, backup, billing, and teams remain out of scope until a later ADR / phase.
 
 **Why:** Establish a safe identity foundation for future cloud features without gating the offline-first desktop product.
+
+---
+
+## ADR-035 — Per-project editable default knowledge types
+
+**Status:** Accepted.
+
+**Decision:**
+
+1. The six default knowledge types (Character, Location, Event, Object, Organization, World Rule) are **seeded once per project** on `create_project`, not as global read-only rows.
+2. Every user-facing knowledge type is project-scoped (`project_id` required, `is_builtin = false`). Users may rename, edit `schema`, or delete defaults and custom types alike (subject to archive / integrity rules).
+3. Migration `0017` (plus Rust migrate) clones legacy global builtins into each existing project, remaps entry `type_id`s, and deletes global builtin rows.
+4. Display names for the six English seed names remain i18n-mapped in the UI; localization does not imply immutability.
+5. ADR-005’s “global read-only builtins” and ADR-016’s “only custom types edit schema” clauses are superseded by this ADR. Entry project scope and no cross-project knowledge sharing from ADR-005 remain.
+
+**Why:** Authors need to adapt default worldbuilding schemas per book. Global immutables blocked that; per-project seeds keep a useful starting set without shared lore across projects.
 
