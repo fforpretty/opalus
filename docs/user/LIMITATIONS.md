@@ -2,7 +2,7 @@
 
 **Audience:** Early Access users and contributors.
 
-OPALUS **v0.5.6 Early Access** is a **desktop writing and project knowledge application** for Windows. A Windows x64 installer (`OPALUS_0.5.6_x64-setup.exe`) is intended for distribution via this repository’s **GitHub Releases** once that Release is published. This is **not** a finished commercial product: there is **no code signing**, **no automatic updater**, and **no promise of production-grade support**. Optional Google Drive backup uploads encrypted `.opbackup` packages only—it is **not** full bidirectional cloud sync.
+OPALUS **v0.5.6 Early Access** is a **desktop writing and project knowledge application** for Windows. A Windows x64 installer (`OPALUS_0.5.6_x64-setup.exe`) is distributed from **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)**. This is **not** a finished commercial product: there is **no code signing**, **no automatic updater**, and **no promise of production-grade support**. Optional Google Drive backup uploads encrypted `.opbackup` packages only—it is **not** full bidirectional cloud sync.
 
 This document lists capabilities that are **out of scope or unfinished today**. Do not treat roadmap ideas elsewhere in the repository as shipped features.
 

@@ -199,6 +199,7 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.data.cloud.notConfigured": "当前版本未启用 Google Drive 云备份。",
   "settings.data.cloud.notConnected": "尚未连接。",
   "settings.data.cloud.connected": "已连接（{email}）。",
+  "settings.data.cloud.connectedChip": "已连接",
   "settings.data.cloud.connect": "连接",
   "settings.data.cloud.connecting": "等待 Google 授权…",
   "settings.data.cloud.cancel": "取消",
@@ -209,6 +210,8 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.data.cloud.disconnectSuccess": "已断开 Google Drive。",
   "settings.data.cloud.create": "创建云备份",
   "settings.data.cloud.createSuccess": "云备份已上传（{sizeMb} MB）。",
+  "settings.data.cloud.backupsLabel": "云端备份",
+  "settings.data.cloud.backupMeta": "{sizeMb} MB · 加密备份包",
   "settings.data.cloud.emptyList": "还没有云备份。",
   "settings.data.cloud.restore": "恢复",
   "settings.data.cloud.restoreConfirm":

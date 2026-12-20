@@ -1,6 +1,6 @@
 # OPALUS —User Guide
 
-**Audience:** Early Access users installing from GitHub Releases, and developers who build from source.
+**Audience:** Early Access users installing from [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases), and developers who build from source.
 
 OPALUS is a **desktop writing and project knowledge application**. You organize novels (or other long-form work) with volumes and chapters, keep worldbuilding in a project knowledge base, and optionally use the docked **Agent** rail with materials grounded in **saved** project content.
 
@@ -28,15 +28,15 @@ Release notes: [`RELEASE_NOTES.md`](./RELEASE_NOTES.md).
 
 ## 2. Getting Started
 
-### Install from GitHub Releases (recommended for most users)
+### Install from OPALUS-Releases (recommended for most users)
 
-When a **v0.5.6** GitHub Release is published for this repository:
+When a **v0.5.6** Release is published on [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases):
 
-1. Open the repository’s **Releases** page on GitHub.
+1. Open the **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)** page.
 2. Download **`OPALUS_0.5.6_x64-setup.exe`** (Windows x64).
 3. Run the installer.
 
-**SmartScreen (unsigned installer):** OPALUS Early Access builds are **not code-signed**. Windows may show **“Windows protected your PC—*. If you downloaded the file from this project’s official GitHub Release, you can choose **More info** →**Run anyway**. Do not run installers from unknown mirrors.
+**SmartScreen (unsigned installer):** OPALUS Early Access builds are **not code-signed**. Windows may show **“Windows protected your PC—*. If you downloaded the file from the official [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases) page, you can choose **More info** →**Run anyway**. Do not run installers from unknown mirrors.
 
 **WebView2:** The desktop UI needs the **WebView2** runtime. The NSIS installer uses Tauri’s **download bootstrapper**. If WebView2 is missing, the first install may need **network access** to download it. Offline machines without WebView2 already installed may fail until WebView2 is installed manually.
 

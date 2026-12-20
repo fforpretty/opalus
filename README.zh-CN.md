@@ -13,7 +13,7 @@ OPALUS 帮你在同一处管理项目、章节与世界观设定。需要时，�
 ## 状态（Early Access）
 
 - **OPALUS v0.5.6 Early Access**，面向 **Windows x64**
-- Windows 安装包：`OPALUS_0.5.6_x64-setup.exe`（在本仓库发布 **v0.5.6** GitHub Release 后可从 Releases 下载）
+- Windows 安装包：`OPALUS_0.5.6_x64-setup.exe`（请从 **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)** 下载）
 - **尚无代码签名** — 首次运行可能触发 Windows SmartScreen 警告
 - **暂无**完整云同步与自动更新；可选将加密备份上传到你自己的 Google Drive
 - 设置中提供**可选**账号身份（本地写作不强制登录）
@@ -61,7 +61,7 @@ OPALUS 帮你在同一处管理项目、章节与世界观设定。需要时，�
 
 ## 安装（Windows x64）
 
-1. 打开本仓库的 **GitHub Releases**，选择已发布的 **v0.5.6** Release。
+1. 打开 **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)**，选择 **v0.5.6** Release。
 2. 下载 **`OPALUS_0.5.6_x64-setup.exe`**。
 3. 运行安装程序。若出现 **SmartScreen**（“Windows 已保护你的电脑”），仅在确认来自本仓库官方 Release 时，选择 **更多信息** → **仍要运行**。
 4. 首次启动会在 `%APPDATA%\com.opalus.app\` 下创建本地数据库。

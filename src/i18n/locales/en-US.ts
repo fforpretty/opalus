@@ -234,6 +234,7 @@ export const enUS = {
     "Google Drive cloud backup is not available in this build.",
   "settings.data.cloud.notConnected": "Not connected.",
   "settings.data.cloud.connected": "Connected as {email}.",
+  "settings.data.cloud.connectedChip": "Connected",
   "settings.data.cloud.connect": "Connect",
   "settings.data.cloud.connecting": "Waiting for Google…",
   "settings.data.cloud.cancel": "Cancel",
@@ -245,6 +246,8 @@ export const enUS = {
   "settings.data.cloud.create": "Create cloud backup",
   "settings.data.cloud.createSuccess":
     "Cloud backup uploaded ({sizeMb} MB).",
+  "settings.data.cloud.backupsLabel": "Cloud backups",
+  "settings.data.cloud.backupMeta": "{sizeMb} MB · Encrypted package",
   "settings.data.cloud.emptyList": "No cloud backups yet.",
   "settings.data.cloud.restore": "Restore",
   "settings.data.cloud.restoreConfirm":

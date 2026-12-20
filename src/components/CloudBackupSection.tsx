@@ -43,6 +43,21 @@ const CLOUD_ERROR_KEYS: Record<string, MessageKey> = {
   BACKUP_PACKAGE_INVALID: "errors.encryptedBackup.packageInvalid",
 };
 
+function formatCloudBackupWhen(iso: string, locale: string): string {
+  const ms = Date.parse(iso);
+  if (Number.isNaN(ms)) {
+    return iso;
+  }
+  return new Intl.DateTimeFormat(locale === "zh-Hans" ? "zh-CN" : "en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(ms);
+}
+
+function formatSizeMb(bytes: number): string {
+  return (bytes / (1024 * 1024)).toFixed(2);
+}
+
 export function CloudBackupSection({
   busy,
   onBusyChange,
@@ -77,7 +92,6 @@ export function CloudBackupSection({
         if (key) {
           return t(key);
         }
-        // Backend Validation / Io messages are already user-safe and actionable.
         if (
           (err.code === "VALIDATION" || err.code === "IO") &&
           err.message.trim().length > 0
@@ -150,13 +164,11 @@ export function CloudBackupSection({
     try {
       const next = await cloudBackupConnectGoogle();
       setStatus(next);
-      setMessage(t("settings.data.cloud.connectSuccess"));
       if (next.google_connected) {
         setItems(await cloudBackupList());
       }
     } catch (err) {
       setError(formatCloudError(err));
-      // Token save may have succeeded even when a later step failed — resync UI.
       try {
         const next = await cloudBackupStatus();
         setStatus(next);
@@ -181,12 +193,12 @@ export function CloudBackupSection({
     }
     onBusyChange(true);
     setError(null);
+    setMessage(null);
     try {
       const next = await cloudBackupDisconnectGoogle();
       setStatus(next);
       setItems([]);
       setDisconnectConfirm(false);
-      setMessage(t("settings.data.cloud.disconnectSuccess"));
     } catch (err) {
       setError(formatCloudError(err));
     } finally {
@@ -206,7 +218,7 @@ export function CloudBackupSection({
       setCreatePasswordOpen(false);
       setMessage(
         t("settings.data.cloud.createSuccess", {
-          sizeMb: (report.size_bytes / (1024 * 1024)).toFixed(2),
+          sizeMb: formatSizeMb(report.size_bytes),
         }),
       );
       setItems(await cloudBackupList());
@@ -273,20 +285,30 @@ export function CloudBackupSection({
         <h3 className="settings-subsection__title">
           {t("settings.data.cloud.sectionTitle")}
         </h3>
-        <p className="status">{t("settings.data.cloud.loading")}</p>
+        <div className="settings-stack">
+          <div className="settings-row">
+            <div className="settings-row__copy">
+              <p className="status">{t("settings.data.cloud.loading")}</p>
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
 
-  const cloudHint = !status.account_signed_in
+  const gateHint = !status.account_signed_in
     ? t("settings.data.cloud.signInRequired")
     : !status.google_configured
       ? t("settings.data.cloud.notConfigured")
-      : status.google_connected
-        ? t("settings.data.cloud.connected", {
-            email: status.google_account_email ?? "Google Drive",
-          })
-        : t("settings.data.cloud.notConnected");
+      : null;
+
+  const showList =
+    status.account_signed_in &&
+    status.google_configured &&
+    status.google_connected;
+
+  const showFeedback =
+    progressLabel != null || message != null || error != null;
 
   return (
     <div className="settings-subsection cloud-backup">
@@ -302,7 +324,9 @@ export function CloudBackupSection({
             <p className="settings-row__hint">
               {t("settings.data.cloud.sectionNote")}
             </p>
-            <p className="settings-row__hint">{cloudHint}</p>
+            {gateHint ? (
+              <p className="settings-row__hint">{gateHint}</p>
+            ) : null}
           </div>
           <div className="settings-row__control settings-row__control--actions">
             {status.account_signed_in && status.google_configured ? (
@@ -330,6 +354,11 @@ export function CloudBackupSection({
                 </>
               ) : (
                 <>
+                  <span className="status-chip" data-status="enabled">
+                    {status.google_account_email?.trim()
+                      ? status.google_account_email
+                      : t("settings.data.cloud.connectedChip")}
+                  </span>
                   <button
                     type="button"
                     className="button--secondary button--sm"
@@ -363,59 +392,73 @@ export function CloudBackupSection({
             ) : null}
           </div>
         </div>
+
+        {showList && items.length === 0 ? (
+          <div className="settings-row">
+            <div className="settings-row__copy">
+              <p className="settings-row__label">
+                {t("settings.data.cloud.backupsLabel")}
+              </p>
+              <p className="settings-row__hint">
+                {t("settings.data.cloud.emptyList")}
+              </p>
+            </div>
+          </div>
+        ) : null}
+
+        {showList
+          ? items.map((item) => (
+              <div key={item.id} className="settings-row">
+                <div className="settings-row__copy">
+                  <p className="settings-row__label">
+                    {formatCloudBackupWhen(item.created_at_utc, locale)}
+                  </p>
+                  <p className="settings-row__hint">
+                    {t("settings.data.cloud.backupMeta", {
+                      sizeMb: formatSizeMb(item.size_bytes),
+                    })}
+                  </p>
+                </div>
+                <div className="settings-row__control settings-row__control--actions">
+                  <button
+                    type="button"
+                    className="button--secondary button--sm"
+                    disabled={busy}
+                    onClick={() => {
+                      setRestoreTarget(item);
+                      setPasswordError(null);
+                      setRestorePasswordOpen(true);
+                    }}
+                  >
+                    {t("settings.data.cloud.restore")}
+                  </button>
+                  <button
+                    type="button"
+                    className="button--danger button--sm"
+                    disabled={busy}
+                    onClick={() => setDeleteTarget(item)}
+                  >
+                    {t("settings.data.cloud.delete")}
+                  </button>
+                </div>
+              </div>
+            ))
+          : null}
+
+        {showFeedback ? (
+          <div className="settings-row">
+            <div className="settings-row__copy">
+              {progressLabel ? <p className="status">{progressLabel}</p> : null}
+              {message ? (
+                <p className="status status--ok">{message}</p>
+              ) : null}
+              {error ? (
+                <p className="status status--error">{error}</p>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
       </div>
-
-      {status.account_signed_in &&
-      status.google_configured &&
-      status.google_connected ? (
-        <div className="cloud-backup__list">
-          {items.length === 0 ? (
-            <p className="settings-row__hint">
-              {t("settings.data.cloud.emptyList")}
-            </p>
-          ) : (
-            <ul className="cloud-backup__items">
-              {items.map((item) => (
-                <li key={item.id} className="cloud-backup__item">
-                  <div className="cloud-backup__item-main">
-                    <span className="cloud-backup__item-name">{item.name}</span>
-                    <span className="cloud-backup__item-meta">
-                      {(item.size_bytes / (1024 * 1024)).toFixed(2)} MB ·{" "}
-                      {item.created_at_utc}
-                    </span>
-                  </div>
-                  <div className="settings-row__control settings-row__control--actions">
-                    <button
-                      type="button"
-                      className="button--secondary button--sm"
-                      disabled={busy}
-                      onClick={() => {
-                        setRestoreTarget(item);
-                        setPasswordError(null);
-                        setRestorePasswordOpen(true);
-                      }}
-                    >
-                      {t("settings.data.cloud.restore")}
-                    </button>
-                    <button
-                      type="button"
-                      className="button--danger button--sm"
-                      disabled={busy}
-                      onClick={() => setDeleteTarget(item)}
-                    >
-                      {t("settings.data.cloud.delete")}
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      ) : null}
-
-      {progressLabel ? <p className="status">{progressLabel}</p> : null}
-      {message ? <p className="status status--ok">{message}</p> : null}
-      {error ? <p className="status status--error">{error}</p> : null}
 
       {createPasswordOpen ? (
         <BackupPasswordDialog

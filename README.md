@@ -13,7 +13,7 @@ OPALUS helps you manage projects, chapters, and worldbuilding in one place. When
 ## Status (Early Access)
 
 - **OPALUS v0.5.6 Early Access** for **Windows x64**
-- Windows installer: **`OPALUS_0.5.6_x64-setup.exe`** (distributed from this repository’s **GitHub Releases** when the v0.5.6 Release is published)
+- Windows installer: **`OPALUS_0.5.6_x64-setup.exe`** (distributed from **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)**)
 - **No code signing** yet — Windows SmartScreen may warn on first run
 - **No** full cloud sync or automatic updater; optional encrypted backups to your own Google Drive
 - **Optional** account identity in Settings (not required for local writing)
@@ -61,7 +61,7 @@ Known gaps: [`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md).
 
 ## Install (Windows x64)
 
-1. Open this repository’s **GitHub Releases** page and select the **v0.5.6** Release (once published).
+1. Open **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)** and select the **v0.5.6** Release.
 2. Download **`OPALUS_0.5.6_x64-setup.exe`**.
 3. Run the installer. If **SmartScreen** appears (“Windows protected your PC”), choose **More info** → **Run anyway** only if you trust this Release from the official repository.
 4. First launch creates the local database under `%APPDATA%\com.opalus.app\`.
