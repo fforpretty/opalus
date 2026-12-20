@@ -3,9 +3,10 @@
 use tauri::State;
 
 use crate::account::{
-    AccountAuthService, AccountView, PasswordResetRequestResult, ResendVerificationResult,
-    SignOutResult, SignUpResult,
+    AccountAuthService, AccountView, DeleteAccountResult, PasswordResetRequestResult,
+    ResendVerificationResult, SignOutResult, SignUpResult,
 };
+use crate::cloud_backup::CloudBackupService;
 use crate::error::CommandError;
 
 /// Return the desensitized account snapshot (always ok; never blocks startup).
@@ -48,6 +49,18 @@ pub fn auth_sign_out(
     auth: State<'_, AccountAuthService>,
 ) -> Result<SignOutResult, CommandError> {
     auth.sign_out().map_err(CommandError::from)
+}
+
+#[tauri::command]
+pub fn auth_delete_account(
+    auth: State<'_, AccountAuthService>,
+    cloud: State<'_, CloudBackupService>,
+) -> Result<DeleteAccountResult, CommandError> {
+    let result = auth.delete_account().map_err(CommandError::from)?;
+    if let Some(user_id) = result.deleted_user_id.as_deref() {
+        cloud.forget_google_for_user(user_id);
+    }
+    Ok(result)
 }
 
 #[tauri::command]

@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import { useT } from "../i18n";
 import {
   changePassword,
+  deleteAccount,
   getAccount,
   requestPasswordReset,
   resendVerification,
@@ -229,6 +231,32 @@ export function AccountSettingsSection() {
               kind: "ok",
               text: t("settings.account.signOut.success"),
             });
+          })
+        }
+        onDeleteAccount={() =>
+          void runExclusive(async () => {
+            try {
+              const result = await deleteAccount();
+              setLoad({ kind: "ready", account: result.account });
+              setMode("home");
+              setPendingEmail(null);
+              if (!result.local_cleared) {
+                setFeedback({
+                  kind: "warn",
+                  text: t("settings.account.delete.localClearFailed"),
+                });
+                return;
+              }
+              setFeedback({
+                kind: "ok",
+                text: t("settings.account.delete.success"),
+              });
+            } catch (error) {
+              setFeedback({
+                kind: "error",
+                text: formatAuthError(error),
+              });
+            }
           })
         }
       />
@@ -520,6 +548,7 @@ function SignedInView({
   onChangePassword,
   onRetryPersist,
   onSignOut,
+  onDeleteAccount,
 }: {
   account: AccountView;
   feedback: Feedback;
@@ -527,8 +556,10 @@ function SignedInView({
   onChangePassword: () => void;
   onRetryPersist: () => void;
   onSignOut: () => void;
+  onDeleteAccount: () => void;
 }) {
   const t = useT();
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const sessionCaution = shouldShowSessionCaution(account);
   return (
     <div className="settings-account">
@@ -599,10 +630,36 @@ function SignedInView({
             >
               {t("settings.account.signOut.action")}
             </button>
+            <button
+              type="button"
+              className="button--danger button--sm"
+              disabled={busy}
+              onClick={() => setConfirmDelete(true)}
+            >
+              {t("settings.account.delete.action")}
+            </button>
           </div>
         </div>
       </div>
       <FeedbackView feedback={feedback} />
+      {confirmDelete ? (
+        <ConfirmDialog
+          title={t("settings.account.delete.title")}
+          message={t("settings.account.delete.message")}
+          confirmLabel={t("settings.account.delete.confirm")}
+          busy={busy}
+          danger
+          onCancel={() => {
+            if (!busy) {
+              setConfirmDelete(false);
+            }
+          }}
+          onConfirm={() => {
+            setConfirmDelete(false);
+            onDeleteAccount();
+          }}
+        />
+      ) : null}
     </div>
   );
 }

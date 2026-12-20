@@ -345,6 +345,14 @@ export const zhHans: Record<MessageKey, string> = {
     "已在本机退出登录。远程退出请求未完成。",
   "settings.account.signOut.localClearFailed":
     "未能完全清除本机保存的会话。界面已显示为未登录，但凭据可能仍残留。",
+  "settings.account.delete.action": "注销账号",
+  "settings.account.delete.title": "确认注销账号？",
+  "settings.account.delete.message":
+    "将永久删除服务器上的 OPALUS 账号，之后可用同一邮箱重新注册。本机写作数据不会删除。该账号关联的 Google Drive 云备份授权会被清除。",
+  "settings.account.delete.confirm": "确认注销",
+  "settings.account.delete.success": "账号已注销。你可以用同一邮箱重新创建账号。",
+  "settings.account.delete.localClearFailed":
+    "服务器上的账号已删除，但本机可能仍残留已保存的会话凭据。",
   "settings.account.validation.emailInvalid": "请输入有效的邮箱地址。",
   "settings.account.validation.passwordRequired": "请输入密码。",
   "settings.account.validation.passwordTooShort": "密码至少需要 8 个字符。",

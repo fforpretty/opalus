@@ -64,6 +64,7 @@ pub fn run() {
             commands::auth::auth_sign_in,
             commands::auth::auth_resend_verification,
             commands::auth::auth_sign_out,
+            commands::auth::auth_delete_account,
             commands::auth::auth_request_password_reset,
             commands::auth::auth_reset_password_with_otp,
             commands::auth::auth_change_password,

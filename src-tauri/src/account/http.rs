@@ -35,6 +35,14 @@ pub trait AuthHttpPort: Send + Sync {
         bearer: Option<&str>,
         body: &Value,
     ) -> Result<RawAuthResponse, AuthError>;
+
+    fn delete_json(
+        &self,
+        url: &str,
+        apikey: &str,
+        bearer: Option<&str>,
+        body: &Value,
+    ) -> Result<RawAuthResponse, AuthError>;
 }
 
 #[derive(Debug, Default)]
@@ -67,6 +75,7 @@ impl UreqAuthClient {
 
         let mut request = match method {
             "PUT" => agent.put(url),
+            "DELETE" => agent.request("DELETE", url),
             _ => agent.post(url),
         };
         request = request
@@ -118,6 +127,16 @@ impl AuthHttpPort for UreqAuthClient {
         body: &Value,
     ) -> Result<RawAuthResponse, AuthError> {
         self.send_json("PUT", url, apikey, bearer, body)
+    }
+
+    fn delete_json(
+        &self,
+        url: &str,
+        apikey: &str,
+        bearer: Option<&str>,
+        body: &Value,
+    ) -> Result<RawAuthResponse, AuthError> {
+        self.send_json("DELETE", url, apikey, bearer, body)
     }
 }
 
@@ -318,6 +337,32 @@ pub fn logout(
     }
 }
 
+/// DELETE /auth/v1/user — permanently delete the authenticated user.
+/// Requires Supabase Auth setting “Allow users to delete their accounts”.
+pub fn delete_user(
+    http: &impl AuthHttpPort,
+    config: &SupabaseConfig,
+    access_token: &str,
+) -> Result<(), AuthError> {
+    require_configured(config)?;
+    if access_token.trim().is_empty() {
+        return Err(AuthError::SessionInvalid);
+    }
+    let url = auth_url(config, "/user")?;
+    let body = json!({});
+    let raw = http.delete_json(
+        &url,
+        config.publishable_key(),
+        Some(access_token),
+        &body,
+    )?;
+    if (200..300).contains(&raw.status) {
+        Ok(())
+    } else {
+        Err(map_auth_error_payload(raw.status, &raw.body))
+    }
+}
+
 #[cfg(test)]
 pub mod mock {
     use super::*;
@@ -401,6 +446,16 @@ pub mod mock {
             body: &Value,
         ) -> Result<RawAuthResponse, AuthError> {
             self.next("PUT", url, body)
+        }
+
+        fn delete_json(
+            &self,
+            url: &str,
+            _apikey: &str,
+            _bearer: Option<&str>,
+            body: &Value,
+        ) -> Result<RawAuthResponse, AuthError> {
+            self.next("DELETE", url, body)
         }
     }
 }

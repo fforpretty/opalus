@@ -386,6 +386,14 @@ export const enUS = {
     "Signed out on this device. The remote sign-out request did not complete.",
   "settings.account.signOut.localClearFailed":
     "Could not fully clear the saved session on this device. You appear signed out here, but a saved credential may remain.",
+  "settings.account.delete.action": "Delete account",
+  "settings.account.delete.title": "Delete account?",
+  "settings.account.delete.message":
+    "This permanently deletes your OPALUS account on the server so you can register again with the same email. Local writing data on this computer is not deleted. Google Drive cloud-backup authorization for this account will be cleared.",
+  "settings.account.delete.confirm": "Delete account",
+  "settings.account.delete.success": "Account deleted. You can create a new account with the same email.",
+  "settings.account.delete.localClearFailed":
+    "The account was deleted on the server, but a saved session credential may remain on this device.",
   "settings.account.validation.emailInvalid": "Enter a valid email address.",
   "settings.account.validation.passwordRequired": "Enter a password.",
   "settings.account.validation.passwordTooShort":

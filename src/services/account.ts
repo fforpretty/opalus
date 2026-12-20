@@ -38,6 +38,13 @@ export type SignOutResult = {
   account: AccountView;
 };
 
+export type DeleteAccountResult = {
+  local_cleared: boolean;
+  remote_deleted: boolean;
+  deleted_user_id: string | null;
+  account: AccountView;
+};
+
 export type PasswordResetRequestResult = {
   sent: boolean;
 };
@@ -64,6 +71,10 @@ export function resendVerification(
 
 export function signOut(): Promise<SignOutResult> {
   return invokeCommand<SignOutResult>("auth_sign_out");
+}
+
+export function deleteAccount(): Promise<DeleteAccountResult> {
+  return invokeCommand<DeleteAccountResult>("auth_delete_account");
 }
 
 export function requestPasswordReset(

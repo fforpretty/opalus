@@ -16,7 +16,8 @@ use super::lifecycle::{
     AccessFreshness, SessionStatus, REFRESH_SKEW_SECS,
 };
 use super::results::{
-    PasswordResetRequestResult, ResendVerificationResult, SignOutResult, SignUpResult,
+    DeleteAccountResult, PasswordResetRequestResult, ResendVerificationResult, SignOutResult,
+    SignUpResult,
 };
 use super::session::{OwnedSession, SignupParse};
 use super::view::AccountView;
@@ -197,6 +198,44 @@ impl AccountAuthService {
         Ok(SignOutResult {
             local_cleared: keyring_cleared,
             remote_ok,
+            account: self.account_view_unlocked(),
+        })
+    }
+
+    /// Permanently delete the remote account, then clear the local session.
+    /// Fails closed if remote deletion fails so the email can still be reused only after success.
+    pub fn delete_account(&self) -> Result<DeleteAccountResult, AuthError> {
+        let _gate = self.mutation_gate.lock().unwrap_or_else(|e| e.into_inner());
+        ensure_configured(&self.config)?;
+        self.ensure_fresh_locked()?;
+
+        let (access_token, deleted_user_id) = {
+            let state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+            if !state.snapshot.signed_in {
+                return Err(AuthError::SessionInvalid);
+            }
+            let token = state
+                .session
+                .as_ref()
+                .map(|s| s.access_token.clone())
+                .ok_or(AuthError::SessionInvalid)?;
+            (token, state.snapshot.user_id.clone())
+        };
+
+        http::delete_user(&self.http, &self.config, &access_token)?;
+
+        self.clear_memory_locked(SessionStatus::SignedOut);
+        let keyring_cleared = self.clear_keyring_session_locked();
+        if !keyring_cleared {
+            let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+            state.snapshot.session_status = SessionStatus::PersistFailed;
+            state.snapshot.signed_in = false;
+        }
+
+        Ok(DeleteAccountResult {
+            local_cleared: keyring_cleared,
+            remote_deleted: true,
+            deleted_user_id,
             account: self.account_view_unlocked(),
         })
     }
@@ -697,6 +736,38 @@ impl<C: CredentialPort, H: AuthHttpPort> AuthTestEngine<C, H> {
         Ok(SignOutResult {
             local_cleared: keyring_cleared,
             remote_ok,
+            account: self.account_view_unlocked(),
+        })
+    }
+
+    pub fn delete_account(&self) -> Result<DeleteAccountResult, AuthError> {
+        let _gate = self.mutation_gate.lock().unwrap();
+        ensure_configured(&self.config)?;
+        self.ensure_fresh_locked()?;
+        let (access_token, deleted_user_id) = {
+            let state = self.state.lock().unwrap();
+            if !state.snapshot.signed_in {
+                return Err(AuthError::SessionInvalid);
+            }
+            let token = state
+                .session
+                .as_ref()
+                .map(|s| s.access_token.clone())
+                .ok_or(AuthError::SessionInvalid)?;
+            (token, state.snapshot.user_id.clone())
+        };
+        http::delete_user(&self.http, &self.config, &access_token)?;
+        self.clear_memory_locked(SessionStatus::SignedOut);
+        let keyring_cleared = self.clear_keyring_session_locked();
+        if !keyring_cleared {
+            let mut state = self.state.lock().unwrap();
+            state.snapshot.session_status = SessionStatus::PersistFailed;
+            state.snapshot.signed_in = false;
+        }
+        Ok(DeleteAccountResult {
+            local_cleared: keyring_cleared,
+            remote_deleted: true,
+            deleted_user_id,
             account: self.account_view_unlocked(),
         })
     }
@@ -1451,6 +1522,44 @@ mod tests {
         assert!(result.local_cleared);
         assert!(!result.account.signed_in);
         assert!(!engine.credentials.contains(ACCOUNT_SESSION_CREDENTIAL_ID));
+    }
+
+    #[test]
+    fn delete_account_requires_remote_success_before_local_clear() {
+        let store = MemoryAccountCredentialStore::new();
+        let login_body = refresh_body("at-secret", "rt-secret", now() + 3600);
+        let http = ScriptedAuthHttp::new(vec![
+            ("/token?grant_type=password", 200, login_body),
+            ("/user", 500, br#"{"msg":"denied"}"#.to_vec()),
+        ]);
+        let engine = AuthTestEngine::new(cfg(), store, http, true);
+        engine
+            .sign_in("a@example.com".into(), "good-pass1".into())
+            .unwrap();
+        let err = engine.delete_account().unwrap_err();
+        assert_eq!(err, AuthError::ServerError);
+        assert!(engine.account_view().signed_in);
+        assert!(engine.credentials.contains(ACCOUNT_SESSION_CREDENTIAL_ID));
+    }
+
+    #[test]
+    fn delete_account_clears_local_after_remote_delete() {
+        let store = MemoryAccountCredentialStore::new();
+        let login_body = refresh_body("at-secret", "rt-secret", now() + 3600);
+        let http = ScriptedAuthHttp::new(vec![
+            ("/token?grant_type=password", 200, login_body),
+            ("/user", 200, br#"{}"#.to_vec()),
+        ]);
+        let engine = AuthTestEngine::new(cfg(), store, http, true);
+        engine
+            .sign_in("a@example.com".into(), "good-pass1".into())
+            .unwrap();
+        let result = engine.delete_account().unwrap();
+        assert!(result.remote_deleted);
+        assert!(result.local_cleared);
+        assert!(!result.account.signed_in);
+        assert!(!engine.credentials.contains(ACCOUNT_SESSION_CREDENTIAL_ID));
+        assert_eq!(engine.http.last_methods.lock().unwrap()[1], "DELETE");
     }
 
     #[test]

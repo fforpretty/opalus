@@ -171,6 +171,14 @@ impl CloudBackupService {
         Ok(self.status(auth))
     }
 
+    /// Best-effort cleanup after OPALUS account deletion (no signed-in session required).
+    pub fn forget_google_for_user(&self, user_id: &str) {
+        let Ok(_guard) = self.op_lock.lock() else {
+            return;
+        };
+        let _ = self.credentials.delete(user_id);
+    }
+
     pub fn list_backups(
         &self,
         auth: &AccountAuthService,

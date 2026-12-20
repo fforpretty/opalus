@@ -27,6 +27,17 @@ pub struct SignOutResult {
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct DeleteAccountResult {
+    /// Memory cleared and keyring session deleted (or already absent).
+    pub local_cleared: bool,
+    /// Remote user deletion succeeded (required before local clear).
+    pub remote_deleted: bool,
+    /// Former user id for best-effort cleanup of Drive credentials.
+    pub deleted_user_id: Option<String>,
+    pub account: AccountView,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct PasswordResetRequestResult {
     /// True when the Auth API accepted the recover request (does not confirm mailbox delivery).
     pub sent: bool,
