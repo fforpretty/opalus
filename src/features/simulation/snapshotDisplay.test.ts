@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { SimulationParticipant } from "../../types/simulation";
 import {
   parseParticipantSnapshot,
+  participantSourceProject,
   participantSummaryLine,
 } from "./snapshotDisplay";
 
@@ -41,5 +42,36 @@ describe("snapshotDisplay", () => {
     const row = participant("{not-json");
     expect(parseParticipantSnapshot(row)).toBeNull();
     expect(participantSummaryLine(row)).toBe("");
+  });
+
+  it("reads source project from snapshot when present", () => {
+    const withProject = participant(
+      JSON.stringify({
+        knowledge_entry_id: "e1",
+        name: "Ava",
+        summary: "Quiet",
+        content: "full",
+        custom_fields: "{}",
+        type_id: "t1",
+        type_name: "Character",
+        project_id: "p-other",
+        project_name: "Book B",
+        updated_at: "2026-01-01T00:00:00Z",
+      }),
+    );
+    expect(participantSourceProject(withProject)).toBe("Book B");
+    const legacy = participant(
+      JSON.stringify({
+        knowledge_entry_id: "e1",
+        name: "Ava",
+        summary: "Quiet",
+        content: "full",
+        custom_fields: "{}",
+        type_id: "t1",
+        type_name: "Character",
+        updated_at: "2026-01-01T00:00:00Z",
+      }),
+    );
+    expect(participantSourceProject(legacy)).toBe("");
   });
 });

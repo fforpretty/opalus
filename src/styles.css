@@ -6468,6 +6468,13 @@ button.agent-chapter-attach__chip-title:focus-visible {
   background: var(--color-surface);
 }
 
+.simulation-cast-card__source {
+  margin: 0.15rem 0 0;
+  color: var(--color-ink-muted);
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
 .simulation-cast-card__summary {
   margin: 0.25rem 0 0;
   color: var(--color-ink-muted);

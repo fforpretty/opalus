@@ -25,11 +25,12 @@ export function simulationErrorMessageKey(error: unknown): MessageKey {
       if (message.includes("no AI provider") || message.includes("API key")) {
         return "simulation.error.provider";
       }
-      if (message.includes("exactly one participant")) {
-        return "simulation.cast.needOne";
-      }
-      if (message.includes("at least two participants")) {
-        return "simulation.cast.needTwo";
+      if (
+        message.includes("at least one participant") ||
+        message.includes("exactly one participant") ||
+        message.includes("at least two participants")
+      ) {
+        return "simulation.cast.needAtLeastOne";
       }
       return "simulation.error.send";
     }

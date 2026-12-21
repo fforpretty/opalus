@@ -48,17 +48,74 @@ export function assistantVersionGroup(
 }
 
 /**
- * Timeline rows: one visible user/director/assistant per response group
- * (active complete, else pending). Inactive complete siblings are omitted.
+ * User / director rows that belong to the currently selected assistant timeline
+ * (assistant.parent → user → director).
+ */
+export function linkedInputIdsForActiveAssistants(messages: SimulationMessage[]): {
+  userIds: Set<string>;
+  directorIds: Set<string>;
+  /** Director groups that should be hidden (linked user has no director). */
+  suppressedDirectorGroups: Set<string>;
+} {
+  const userIds = new Set<string>();
+  const directorIds = new Set<string>();
+  const suppressedDirectorGroups = new Set<string>();
+  const seenAssistantGroups = new Set<string>();
+
+  for (const message of messages) {
+    if (message.speaker !== "assistant") {
+      continue;
+    }
+    if (seenAssistantGroups.has(message.response_group_id)) {
+      continue;
+    }
+    seenAssistantGroups.add(message.response_group_id);
+    const group = assistantVersionGroup(messages, message.response_group_id);
+    const assistant = group.active ?? group.pending;
+    if (!assistant?.parent_message_id) {
+      continue;
+    }
+    const user = messages.find((m) => m.id === assistant.parent_message_id);
+    if (!user || user.speaker !== "user") {
+      continue;
+    }
+    userIds.add(user.id);
+    if (user.parent_message_id) {
+      directorIds.add(user.parent_message_id);
+      continue;
+    }
+    const siblingWithDirector = messages.find(
+      (m) =>
+        m.speaker === "user" &&
+        m.response_group_id === user.response_group_id &&
+        m.parent_message_id != null,
+    );
+    if (siblingWithDirector?.parent_message_id) {
+      const director = messages.find(
+        (m) => m.id === siblingWithDirector.parent_message_id,
+      );
+      if (director?.speaker === "director") {
+        suppressedDirectorGroups.add(director.response_group_id);
+      }
+    }
+  }
+
+  return { userIds, directorIds, suppressedDirectorGroups };
+}
+
+/**
+ * Timeline rows: one visible user/director/assistant per response group.
+ * User/director follow the active assistant's parent chain (Phase 1.7).
  */
 export function collapseMessagesForTimeline(
   messages: SimulationMessage[],
 ): SimulationMessage[] {
+  const linked = linkedInputIdsForActiveAssistants(messages);
   const seenGroups = new Set<string>();
   const out: SimulationMessage[] = [];
   for (const message of messages) {
-    if (message.speaker === "user" || message.speaker === "director") {
-      const key = `${message.speaker}:${message.response_group_id}`;
+    if (message.speaker === "user") {
+      const key = `user:${message.response_group_id}`;
       if (seenGroups.has(key)) {
         continue;
       }
@@ -66,12 +123,42 @@ export function collapseMessagesForTimeline(
       const group = messages
         .filter(
           (m) =>
-            m.speaker === message.speaker &&
+            m.speaker === "user" &&
             m.response_group_id === message.response_group_id &&
             m.status === "complete",
         )
         .sort((a, b) => a.version_index - b.version_index);
+      const linkedUser = group.find((m) => linked.userIds.has(m.id));
       const active =
+        linkedUser ??
+        group.find((m) => m.is_active_version) ??
+        group[group.length - 1] ??
+        null;
+      if (active) {
+        out.push(active);
+      }
+      continue;
+    }
+    if (message.speaker === "director") {
+      const key = `director:${message.response_group_id}`;
+      if (seenGroups.has(key)) {
+        continue;
+      }
+      seenGroups.add(key);
+      if (linked.suppressedDirectorGroups.has(message.response_group_id)) {
+        continue;
+      }
+      const group = messages
+        .filter(
+          (m) =>
+            m.speaker === "director" &&
+            m.response_group_id === message.response_group_id &&
+            m.status === "complete",
+        )
+        .sort((a, b) => a.version_index - b.version_index);
+      const linkedDirector = group.find((m) => linked.directorIds.has(m.id));
+      const active =
+        linkedDirector ??
         group.find((m) => m.is_active_version) ??
         group[group.length - 1] ??
         null;
@@ -155,7 +242,7 @@ export function canRegenerateLatestAssistant(
   return group.active;
 }
 
-/** Active user text + turn instructions for the latest assistant turn. */
+/** User text + turn instructions linked to this assistant version (parent chain). */
 export function latestTurnEditDraft(
   messages: SimulationMessage[],
   assistant: SimulationMessage,
@@ -168,23 +255,77 @@ export function latestTurnEditDraft(
   if (!parent || parent.speaker !== "user") {
     return null;
   }
-  const activeUser =
-    messages.find(
-      (m) =>
-        m.speaker === "user" &&
-        m.response_group_id === parent.response_group_id &&
-        m.is_active_version &&
-        m.status === "complete",
-    ) ?? parent;
   let turnInstructions = "";
-  if (activeUser.parent_message_id) {
-    const director = messages.find((m) => m.id === activeUser.parent_message_id);
+  if (parent.parent_message_id) {
+    const director = messages.find((m) => m.id === parent.parent_message_id);
     if (director && director.speaker === "director") {
       turnInstructions = director.content;
     }
   }
   return {
-    userText: activeUser.content,
+    userText: parent.content,
     turnInstructions,
   };
+}
+
+/** Apply assistant timeline activation flags returned by the backend. */
+export function applyAssistantTimelineActivation(
+  messages: SimulationMessage[],
+  activatedAssistant: SimulationMessage,
+): SimulationMessage[] {
+  const parentUser = activatedAssistant.parent_message_id
+    ? messages.find((m) => m.id === activatedAssistant.parent_message_id)
+    : null;
+  const parentDirector =
+    parentUser?.parent_message_id != null
+      ? messages.find((m) => m.id === parentUser.parent_message_id)
+      : null;
+
+  let directorGroupId = parentDirector?.response_group_id ?? null;
+  if (!directorGroupId && parentUser) {
+    const sibling = messages.find(
+      (m) =>
+        m.speaker === "user" &&
+        m.response_group_id === parentUser.response_group_id &&
+        m.parent_message_id != null,
+    );
+    if (sibling?.parent_message_id) {
+      const linked = messages.find((m) => m.id === sibling.parent_message_id);
+      if (linked?.speaker === "director") {
+        directorGroupId = linked.response_group_id;
+      }
+    }
+  }
+
+  return messages.map((item) => {
+    if (
+      item.speaker === "assistant" &&
+      item.response_group_id === activatedAssistant.response_group_id
+    ) {
+      return {
+        ...item,
+        is_active_version: item.id === activatedAssistant.id,
+      };
+    }
+    if (
+      parentUser &&
+      item.speaker === "user" &&
+      item.response_group_id === parentUser.response_group_id
+    ) {
+      return {
+        ...item,
+        is_active_version: item.id === parentUser.id,
+      };
+    }
+    if (directorGroupId && item.speaker === "director" && item.response_group_id === directorGroupId) {
+      if (parentDirector) {
+        return {
+          ...item,
+          is_active_version: item.id === parentDirector.id,
+        };
+      }
+      return { ...item, is_active_version: false };
+    }
+    return item;
+  });
 }

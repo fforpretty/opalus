@@ -25,3 +25,12 @@ export function participantSummaryLine(participant: SimulationParticipant): stri
   }
   return "";
 }
+
+/** Source project label for cast cards (empty when missing on older snapshots). */
+export function participantSourceProject(
+  participant: SimulationParticipant,
+): string {
+  const snapshot = parseParticipantSnapshot(participant);
+  const name = snapshot?.project_name?.trim();
+  return name || "";
+}

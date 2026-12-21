@@ -34,12 +34,14 @@ import type {
 import {
   canAddSimulationParticipant,
   canSendSimulationTurn,
+  simulationModeLabelKey,
 } from "./castConstraints";
 import { CharacterPickerDialog } from "./CharacterPickerDialog";
 import { ContextUsagePanel } from "./ContextUsagePanel";
 import { CreateSessionDialog } from "./CreateSessionDialog";
 import { simulationErrorMessageKey } from "./mapSimulationError";
 import {
+  applyAssistantTimelineActivation,
   assistantVersionGroup,
   canRegenerateLatestAssistant,
   collapseMessagesForTimeline,
@@ -47,7 +49,10 @@ import {
   latestAssistantResponseGroupId,
   latestTurnEditDraft,
 } from "./responseVersions";
-import { participantSummaryLine } from "./snapshotDisplay";
+import {
+  participantSourceProject,
+  participantSummaryLine,
+} from "./snapshotDisplay";
 
 type SimulationWorkspaceProps = {
   project: Project;
@@ -157,8 +162,12 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
     sending || regenerating || continuing || editResending || hasPending;
   const regenerateTarget = useMemo(
     () =>
-      canRegenerateLatestAssistant(messages, sessionArchived, turnBusy),
-    [messages, sessionArchived, turnBusy],
+      canRegenerateLatestAssistant(
+        messages,
+        sessionArchived,
+        turnBusy || editResendOpen,
+      ),
+    [messages, sessionArchived, turnBusy, editResendOpen],
   );
   const editTarget = useMemo(() => {
     if (!editResendOpen || !editTargetId) {
@@ -596,13 +605,7 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
       return;
     }
     if (!canSendSimulationTurn(activeSession.mode, participants.length)) {
-      setWorkspaceError(
-        t(
-          activeSession.mode === "multi_rp"
-            ? "simulation.cast.needTwo"
-            : "simulation.cast.needOne",
-        ),
-      );
+      setWorkspaceError(t("simulation.cast.needAtLeastOne"));
       return;
     }
 
@@ -872,18 +875,7 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
         return;
       }
       setMessages((prev) =>
-        prev.map((item) => {
-          if (item.response_group_id !== activated.response_group_id) {
-            return item;
-          }
-          if (item.speaker !== "assistant") {
-            return item;
-          }
-          return {
-            ...item,
-            is_active_version: item.id === activated.id,
-          };
-        }),
+        applyAssistantTimelineActivation(prev, activated),
       );
     } catch (error) {
       setWorkspaceError(t(simulationErrorMessageKey(error)));
@@ -891,11 +883,10 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
   }
 
   const castHint =
-    activeSession?.mode === "character_rp"
-      ? t("simulation.cast.needOne")
-      : activeSession?.mode === "multi_rp"
-        ? t("simulation.cast.needTwo")
-        : null;
+    activeSession &&
+    !canSendSimulationTurn(activeSession.mode, participants.length)
+      ? t("simulation.cast.needAtLeastOne")
+      : null;
 
   return (
     <div className="simulation-workspace">
@@ -974,7 +965,7 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
                           t("simulation.sessions.untitled")}
                       </span>
                       <span className="simulation-session__meta">
-                        {t(`simulation.mode.${session.mode}`)}
+                        {t(simulationModeLabelKey(session.mode))}
                         {archived
                           ? ` · ${t("simulation.sessions.archived")}`
                           : ""}
@@ -1043,7 +1034,7 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
                     t("simulation.sessions.untitled")}
                 </h2>
                 <p>
-                  {t(`simulation.mode.${activeSession.mode}`)}
+                  {t(simulationModeLabelKey(activeSession.mode))}
                   {sessionArchived
                     ? ` · ${t("simulation.sessions.archived")}`
                     : ""}
@@ -1426,10 +1417,19 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
             <ul className="simulation-cast-list">
               {participants.map((participant) => {
                 const summary = participantSummaryLine(participant);
+                const sourceProject = participantSourceProject(participant);
                 return (
                   <li key={participant.id} className="simulation-cast-card">
                     <div>
                       <strong>{participant.display_name}</strong>
+                      {sourceProject ? (
+                        <p className="simulation-cast-card__source">
+                          {t("simulation.cast.fromProject").replace(
+                            "{project}",
+                            sourceProject,
+                          )}
+                        </p>
+                      ) : null}
                       {summary ? (
                         <p className="simulation-cast-card__summary">{summary}</p>
                       ) : null}

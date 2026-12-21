@@ -1,8 +1,6 @@
 import { useId, useState } from "react";
 import { DialogBackdrop } from "../../components/DialogBackdrop";
 import { useT } from "../../i18n";
-import type { SimulationMode } from "../../types/simulation";
-import { SUPPORTED_SIMULATION_MODES } from "./castConstraints";
 
 type CreateSessionDialogProps = {
   busy: boolean;
@@ -10,7 +8,7 @@ type CreateSessionDialogProps = {
   onCancel: () => void;
   onSubmit: (input: {
     title: string;
-    mode: SimulationMode;
+    mode: "roleplay";
     sceneBrief: string;
     sessionInstructions: string;
   }) => void;
@@ -25,7 +23,6 @@ export function CreateSessionDialog({
   const t = useT();
   const titleId = useId();
   const [title, setTitle] = useState("");
-  const [mode, setMode] = useState<SimulationMode>("character_rp");
   const [sceneBrief, setSceneBrief] = useState("");
   const [sessionInstructions, setSessionInstructions] = useState("");
 
@@ -53,7 +50,7 @@ export function CreateSessionDialog({
             }
             onSubmit({
               title: title.trim(),
-              mode,
+              mode: "roleplay",
               sceneBrief: sceneBrief.trim(),
               sessionInstructions: sessionInstructions.trim(),
             });
@@ -68,30 +65,18 @@ export function CreateSessionDialog({
               onChange={(event) => setTitle(event.target.value)}
             />
           </label>
-          <label className="field">
+          <div className="field">
             <span>{t("simulation.create.mode")}</span>
-            <select
-              value={mode}
-              disabled={busy}
-              onChange={(event) =>
-                setMode(event.target.value as SimulationMode)
-              }
-            >
-              {SUPPORTED_SIMULATION_MODES.map((value) => (
-                <option key={value} value={value}>
-                  {t(`simulation.mode.${value}`)}
-                </option>
-              ))}
-            </select>
+            <p className="settings-note" style={{ margin: 0 }}>
+              {t("simulation.mode.roleplay")}
+            </p>
             <span className="settings-note">
-              {mode === "character_rp"
-                ? t("simulation.mode.hint.character_rp")
-                : t("simulation.mode.hint.multi_rp")}
+              {t("simulation.mode.hint.roleplay")}
             </span>
             <span className="settings-note">
               {t("simulation.create.modesComingSoon")}
             </span>
-          </label>
+          </div>
           <label className="field">
             <span>{t("simulation.create.sceneBrief")}</span>
             <textarea

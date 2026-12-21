@@ -163,7 +163,7 @@ pub fn require_active_session(session: &SimulationSession) -> Result<(), AppErro
     Ok(())
 }
 
-/// Switch the active assistant version within a response group.
+/// Switch the active assistant version and its linked User / Director input revision.
 pub fn set_active_message_version(
     connection: &Connection,
     message_id: &str,
@@ -186,7 +186,15 @@ pub fn set_active_message_version(
         ));
     }
     if target.is_active_version {
-        return Ok(target);
+        // Still sync linked inputs in case flags drifted (pre-1.7 data).
+        let now = utc_now_iso();
+        let tx = connection.unchecked_transaction()?;
+        repository::activate_assistant_timeline(&tx, &target.session_id, &target, &now)?;
+        repository::touch_session_updated_at(&tx, &target.session_id, &now)?;
+        tx.commit()?;
+        return repository::get_message_by_id(connection, message_id)?.ok_or_else(|| {
+            AppError::NotFound(format!("simulation message not found: {message_id}"))
+        });
     }
 
     let now = utc_now_iso();
@@ -204,13 +212,7 @@ pub fn set_active_message_version(
             "only complete assistant versions can be activated".to_string(),
         ));
     }
-    repository::set_active_assistant_version(
-        &tx,
-        &still.session_id,
-        &still.response_group_id,
-        &still.id,
-        &now,
-    )?;
+    repository::activate_assistant_timeline(&tx, &still.session_id, &still, &now)?;
     repository::touch_session_updated_at(&tx, &still.session_id, &now)?;
     tx.commit()?;
 
@@ -703,10 +705,19 @@ fn build_participant_snapshot(
         &entry.project_id,
         &entry.type_id,
     )?;
-    Ok(snapshot_from_entry(&entry, &knowledge_type.name))
+    let project = crate::services::project_service::get_project(connection, &entry.project_id)?;
+    Ok(snapshot_from_entry(
+        &entry,
+        &knowledge_type.name,
+        &project.name,
+    ))
 }
 
-fn snapshot_from_entry(entry: &KnowledgeEntry, type_name: &str) -> ParticipantSnapshot {
+fn snapshot_from_entry(
+    entry: &KnowledgeEntry,
+    type_name: &str,
+    project_name: &str,
+) -> ParticipantSnapshot {
     ParticipantSnapshot {
         knowledge_entry_id: entry.id.clone(),
         name: entry.name.clone(),
@@ -715,6 +726,8 @@ fn snapshot_from_entry(entry: &KnowledgeEntry, type_name: &str) -> ParticipantSn
         custom_fields: entry.custom_fields.clone(),
         type_id: entry.type_id.clone(),
         type_name: type_name.to_string(),
+        project_id: entry.project_id.clone(),
+        project_name: project_name.to_string(),
         updated_at: entry.updated_at.clone(),
     }
 }
@@ -1089,6 +1102,8 @@ mod tests {
         assert_eq!(snapshot.custom_fields, r#"{"age":"17"}"#);
         assert_eq!(snapshot.type_id, entry.type_id);
         assert_eq!(snapshot.type_name, "Character");
+        assert_eq!(snapshot.project_id, project_a);
+        assert_eq!(snapshot.project_name, "A");
         assert_eq!(participant.display_name, "Ada");
 
         let missing = create_participant(
@@ -1115,10 +1130,10 @@ mod tests {
         )
         .expect("cross-project cast");
         assert_eq!(cross.display_name, "Eve");
-        assert_eq!(
-            parse_snapshot(&cross.snapshot_json).knowledge_entry_id,
-            foreign.id
-        );
+        let cross_snap = parse_snapshot(&cross.snapshot_json);
+        assert_eq!(cross_snap.knowledge_entry_id, foreign.id);
+        assert_eq!(cross_snap.project_id, project_b);
+        assert_eq!(cross_snap.project_name, "B");
 
         let dup = create_participant(
             &connection,

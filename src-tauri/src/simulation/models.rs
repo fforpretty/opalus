@@ -1,9 +1,11 @@
 use serde::{Deserialize, Serialize};
 
-/// Story Simulation mode. Phase 1 uses `character_rp` / `multi_rp`; others are reserved.
+/// Story Simulation mode. New sessions use `roleplay`; legacy `character_rp` /
+/// `multi_rp` remain readable. `scene` / `interactive` are schema-reserved.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SimulationMode {
+    Roleplay,
     CharacterRp,
     MultiRp,
     Scene,
@@ -13,6 +15,7 @@ pub enum SimulationMode {
 impl SimulationMode {
     pub fn as_str(self) -> &'static str {
         match self {
+            Self::Roleplay => "roleplay",
             Self::CharacterRp => "character_rp",
             Self::MultiRp => "multi_rp",
             Self::Scene => "scene",
@@ -22,12 +25,18 @@ impl SimulationMode {
 
     pub fn parse(raw: &str) -> Option<Self> {
         match raw {
+            "roleplay" => Some(Self::Roleplay),
             "character_rp" => Some(Self::CharacterRp),
             "multi_rp" => Some(Self::MultiRp),
             "scene" => Some(Self::Scene),
             "interactive" => Some(Self::Interactive),
             _ => None,
         }
+    }
+
+    /// Unified Roleplay family (new + legacy cast modes).
+    pub fn is_roleplay_family(self) -> bool {
+        matches!(self, Self::Roleplay | Self::CharacterRp | Self::MultiRp)
     }
 }
 
@@ -168,6 +177,12 @@ pub struct ParticipantSnapshot {
     pub custom_fields: String,
     pub type_id: String,
     pub type_name: String,
+    /// Source project id at snapshot time (empty on pre-1.6 snapshots).
+    #[serde(default)]
+    pub project_id: String,
+    /// Source project display name at snapshot time (empty on pre-1.6 snapshots).
+    #[serde(default)]
+    pub project_name: String,
     pub updated_at: String,
 }
 

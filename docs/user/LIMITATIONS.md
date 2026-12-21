@@ -37,7 +37,7 @@ This document lists capabilities that are **out of scope or unfinished today**. 
 
 ## Story Simulation
 
-- Playable modes today: **Character RP** and **Multi RP** only. Scene / Interactive modes are reserved in schema, not productized.
+- Playable mode today: **Roleplay** (one or more cast members). Legacy Character RP / Multi RP sessions remain usable and display as Roleplay. Scene / Interactive modes are reserved in schema, not productized.
 - Simulation is **independent of Agent**; it does not write chapter bodies or share Agent sessions.
 - **Regenerate / Continue / Edit & Resend** apply only to the **latest** complete assistant turn on an **active** (non-archived) session. Older turns are not editable; there is no multi-branch timeline UI.
 - Edit & Resend versions author input and turn director notes; it does **not** edit Scene Brief or Session Instructions from that control.

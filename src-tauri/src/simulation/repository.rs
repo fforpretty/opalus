@@ -398,6 +398,115 @@ pub fn set_active_assistant_version(
     )
 }
 
+/// Director response_group shared by any user revision in `user_response_group_id`.
+pub fn director_group_for_user_group(
+    connection: &Connection,
+    session_id: &str,
+    user_response_group_id: &str,
+) -> Result<Option<String>, AppError> {
+    let users = list_messages_by_response_group(connection, session_id, user_response_group_id)?;
+    for user in users
+        .iter()
+        .filter(|m| m.speaker == SimulationSpeaker::User)
+    {
+        if let Some(director_id) = user.parent_message_id.as_deref() {
+            if let Some(director) = get_message_by_id(connection, director_id)? {
+                if director.session_id == session_id
+                    && director.speaker == SimulationSpeaker::Director
+                {
+                    return Ok(Some(director.response_group_id));
+                }
+            }
+        }
+    }
+    Ok(None)
+}
+
+/// Activate an assistant version and the User / Director revision it was generated from.
+/// Association is `assistant.parent → user` and `user.parent → director` (optional).
+pub fn activate_assistant_timeline(
+    connection: &Connection,
+    session_id: &str,
+    assistant: &SimulationMessage,
+    updated_at: &str,
+) -> Result<(), AppError> {
+    if assistant.session_id != session_id {
+        return Err(AppError::Validation(
+            "assistant message does not belong to this simulation session".to_string(),
+        ));
+    }
+    if assistant.speaker != SimulationSpeaker::Assistant {
+        return Err(AppError::Validation(
+            "only assistant message versions can be activated".to_string(),
+        ));
+    }
+    set_active_assistant_version(
+        connection,
+        session_id,
+        &assistant.response_group_id,
+        &assistant.id,
+        updated_at,
+    )?;
+
+    let user_id = assistant.parent_message_id.as_deref().ok_or_else(|| {
+        AppError::Validation(
+            "assistant version is missing parent user message".to_string(),
+        )
+    })?;
+    let user = get_message_by_id(connection, user_id)?.ok_or_else(|| {
+        AppError::NotFound(format!("simulation message not found: {user_id}"))
+    })?;
+    if user.session_id != session_id
+        || user.speaker != SimulationSpeaker::User
+        || user.status != SimulationMessageStatus::Complete
+    {
+        return Err(AppError::Validation(
+            "assistant version parent user message is invalid".to_string(),
+        ));
+    }
+    set_active_speaker_version(
+        connection,
+        session_id,
+        &user.response_group_id,
+        &user.id,
+        SimulationSpeaker::User,
+        updated_at,
+    )?;
+
+    let director_group =
+        director_group_for_user_group(connection, session_id, &user.response_group_id)?;
+    if let Some(director_id) = user.parent_message_id.as_deref() {
+        let director = get_message_by_id(connection, director_id)?.ok_or_else(|| {
+            AppError::NotFound(format!("simulation message not found: {director_id}"))
+        })?;
+        if director.session_id != session_id
+            || director.speaker != SimulationSpeaker::Director
+            || director.status != SimulationMessageStatus::Complete
+        {
+            return Err(AppError::Validation(
+                "user revision parent director message is invalid".to_string(),
+            ));
+        }
+        set_active_speaker_version(
+            connection,
+            session_id,
+            &director.response_group_id,
+            &director.id,
+            SimulationSpeaker::Director,
+            updated_at,
+        )?;
+    } else if let Some(group) = director_group.as_deref() {
+        deactivate_speaker_versions(
+            connection,
+            session_id,
+            group,
+            SimulationSpeaker::Director,
+            updated_at,
+        )?;
+    }
+    Ok(())
+}
+
 pub fn next_message_seq(connection: &Connection, session_id: &str) -> Result<i64, AppError> {
     let next: i64 = connection.query_row(
         "SELECT COALESCE(MAX(seq), -1) + 1 FROM simulation_messages WHERE session_id = ?1",

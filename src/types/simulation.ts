@@ -1,4 +1,5 @@
 export type SimulationMode =
+  | "roleplay"
   | "character_rp"
   | "multi_rp"
   | "scene"
@@ -37,6 +38,10 @@ export type ParticipantSnapshot = {
   custom_fields: string;
   type_id: string;
   type_name: string;
+  /** Source project id at snapshot time; may be missing on older snapshots. */
+  project_id?: string;
+  /** Source project name at snapshot time; may be missing on older snapshots. */
+  project_name?: string;
   updated_at: string;
 };
 

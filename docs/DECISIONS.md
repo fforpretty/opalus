@@ -893,15 +893,33 @@ A Proposal is a **user-visible intent to mutate**, not a mutation — used for D
 
 ## ADR-037 — Story Simulation response and input versions
 
-**Status:** Accepted.
+**Status:** Accepted; amended by Phase 1.7 timeline linking.
 
 **Decision:**
 
 1. Story Simulation assistant replies that share one author turn are versioned with `response_group_id`, `version_index`, and `is_active_version`. At most one **active** complete assistant row exists per group.
-2. **Regenerate** creates a new assistant version for the same user turn. **Continue** creates a new assistant version whose stored content is a **full readable** reply (prior active text + continuation), not an isolated fragment.
-3. **Edit & Resend** must not mutate completed original user/director rows. Edited author text and turn instructions are stored as new **inactive** revisions in the same input groups; they activate **only** after the new assistant version completes successfully. Failure/cancel leaves prior active input + reply unchanged.
-4. Provider history and subsequent turns use **only** the currently active user/assistant combination. Inactive revisions never enter the prompt.
-5. Continue / Regenerate / Edit & Resend are limited to the **latest** turn on an **active** session, reuse TurnGuard, and must not hold the SQLite lock during provider HTTP.
+2. **Association** between an assistant version and its generating input is explicit: `assistant.parent_message_id → user`, optional `user.parent_message_id → director`. Do not infer the full timeline from independent `is_active_version` flags alone.
+3. **Switching** an assistant version atomically activates that assistant and its linked user (± director) in one transaction. Cleared turn instructions (user with no director parent) deactivate the turn’s director group.
+4. **Regenerate** / **Continue** use the **selected** assistant’s linked input revision (its parent), not whichever user row happens to be marked active in the group.
+5. **Edit & Resend** must not mutate completed original user/director rows. Edited author text and turn instructions are stored as new inactive revisions; they activate with the new assistant only after successful completion.
+6. Provider history uses only the active timeline combination. Inactive revisions never enter the prompt.
+7. Continue / Regenerate / Edit & Resend are limited to the **latest** turn on an **active** session, reuse TurnGuard, and must not hold the SQLite lock during provider HTTP.
+8. Migration `0022` re-syncs `is_active_version` for existing DBs from parent links; it does not invent missing `parent_message_id` associations.
 
-**Why:** Writers need recoverable alternate takes and input edits without rewriting history or polluting later context with discarded branches.
+**Why:** Writers need recoverable alternate takes without mismatched “old reply + new input” timelines or polluting later context with discarded branches.
+
+---
+
+## ADR-038 — Unified Roleplay mode
+
+**Status:** Accepted (Phase 1.8).
+
+**Decision:**
+
+1. New Story Simulation sessions use mode `roleplay`. UI exposes a single 「角色演绎」 / Roleplay entry.
+2. Cast rule: **at least one** participant. Prompt and `assistant_participant_id` branch by cast size (one → single-character portrayal; two+ → multi-cast portrayal), not by separate mode enums.
+3. Legacy `character_rp` and `multi_rp` rows remain playable without rewriting stored `mode`. Product labels map them to Roleplay. Migration `0023` only extends the SQLite CHECK to allow `roleplay`.
+4. `scene` and `interactive` stay `UNSUPPORTED_MODE` until a later phase.
+
+**Why:** Writers should not pick different product modes solely because cast size differs; one Roleplay path covers both.
 

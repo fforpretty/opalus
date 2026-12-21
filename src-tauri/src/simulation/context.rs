@@ -705,6 +705,8 @@ mod tests {
             custom_fields: "{}".to_string(),
             type_id: "t1".to_string(),
             type_name: "Character".to_string(),
+            project_id: "proj".to_string(),
+            project_name: "Novel".to_string(),
             updated_at: "t".to_string(),
         };
         SimulationParticipant {
@@ -734,6 +736,8 @@ mod tests {
             custom_fields: "{}".to_string(),
             type_id: "t1".to_string(),
             type_name: "Character".to_string(),
+            project_id: "proj".to_string(),
+            project_name: "Novel".to_string(),
             updated_at: "t".to_string(),
         };
         SimulationParticipant {
@@ -878,6 +882,37 @@ mod tests {
         assert!(joined.contains("active-version-text"));
         assert!(!joined.contains("old-version-text"));
         assert_eq!(built.usage.history.candidate_count, 2);
+    }
+
+    #[test]
+    fn inactive_user_revisions_excluded_from_history() {
+        let cast = vec![participant("1", "Ada", "bio")];
+        let mut inactive_user = msg(0, SimulationSpeaker::User, "original-line");
+        inactive_user.is_active_version = false;
+        let history = vec![
+            inactive_user,
+            msg(1, SimulationSpeaker::User, "edited-line"),
+            msg(2, SimulationSpeaker::Assistant, "reply"),
+        ];
+        let built = build_chat_messages(
+            SimulationMode::CharacterRp,
+            "",
+            "",
+            None,
+            &cast,
+            &history,
+            "next",
+            &SimulationContextLimits::default(),
+        )
+        .expect("built");
+        let joined = built
+            .messages
+            .iter()
+            .map(|m| m.content.as_str())
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(joined.contains("edited-line"));
+        assert!(!joined.contains("original-line"));
     }
 
     #[test]

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SimulationMessage } from "../../types/simulation";
 import {
+  applyAssistantTimelineActivation,
   canRegenerateLatestAssistant,
   collapseMessagesForTimeline,
   completeAssistantVersions,
@@ -119,6 +120,88 @@ describe("responseVersions", () => {
     expect(latestTurnEditDraft(messages, assistant)).toEqual({
       userText: "original",
       turnInstructions: "",
+    });
+  });
+
+  it("version switch restores linked user and director on the timeline", () => {
+    const messages = [
+      msg({
+        id: "d1",
+        seq: 0,
+        speaker: "director",
+        content: "soft",
+        response_group_id: "dg",
+        version_index: 1,
+        is_active_version: false,
+      }),
+      msg({
+        id: "u1",
+        seq: 1,
+        speaker: "user",
+        content: "original",
+        response_group_id: "ug",
+        parent_message_id: "d1",
+        version_index: 1,
+        is_active_version: false,
+      }),
+      msg({
+        id: "a1",
+        seq: 2,
+        speaker: "assistant",
+        content: "old-reply",
+        response_group_id: "ag",
+        parent_message_id: "u1",
+        version_index: 1,
+        is_active_version: false,
+      }),
+      msg({
+        id: "d2",
+        seq: 3,
+        speaker: "director",
+        content: "sharp",
+        response_group_id: "dg",
+        version_index: 2,
+        is_active_version: true,
+      }),
+      msg({
+        id: "u2",
+        seq: 4,
+        speaker: "user",
+        content: "edited",
+        response_group_id: "ug",
+        parent_message_id: "d2",
+        version_index: 2,
+        is_active_version: true,
+      }),
+      msg({
+        id: "a2",
+        seq: 5,
+        speaker: "assistant",
+        content: "new-reply",
+        response_group_id: "ag",
+        parent_message_id: "u2",
+        version_index: 2,
+        is_active_version: true,
+      }),
+    ];
+    expect(collapseMessagesForTimeline(messages).map((m) => m.id)).toEqual([
+      "d2",
+      "u2",
+      "a2",
+    ]);
+
+    const switched = applyAssistantTimelineActivation(
+      messages,
+      messages.find((m) => m.id === "a1")!,
+    );
+    expect(collapseMessagesForTimeline(switched).map((m) => m.id)).toEqual([
+      "d1",
+      "u1",
+      "a1",
+    ]);
+    expect(latestTurnEditDraft(switched, switched.find((m) => m.id === "a1")!)).toEqual({
+      userText: "original",
+      turnInstructions: "soft",
     });
   });
 });

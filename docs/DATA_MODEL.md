@@ -349,11 +349,11 @@ IPC: `agent_list_sessions` / `agent_create_session` / `agent_delete_session` / `
 
 ### 3.6 Story Simulation (`simulation_*`)
 
-**Status:** Migrations `0018`–`0021` (Story Simulation through Phase 1.5.5). Independent of `agent_chat_sessions`.
+**Status:** Migrations `0018`–`0023` (Story Simulation through Phase 1.8). Independent of `agent_chat_sessions`.
 
 #### `simulation_sessions`
 
-Project-scoped RP session. Modes: `character_rp` | `multi_rp` | `scene` | `interactive` (only Character/Multi are playable). Status: `active` | `archived`. Fields include `scene_brief`, `session_instructions` (session-level director notes; migration `0019`), optional `provider_model`.
+Project-scoped RP session. Modes: `roleplay` | `character_rp` | `multi_rp` | `scene` | `interactive`. New sessions use `roleplay` (≥1 participant; prompt branches by cast size). Legacy `character_rp` / `multi_rp` rows stay readable without forced rewrite (migration `0023` extends CHECK only). `scene` / `interactive` remain schema-reserved. Status: `active` | `archived`. Fields include `scene_brief`, `session_instructions` (session-level director notes; migration `0019`), optional `provider_model`.
 
 #### `simulation_participants`
 
@@ -371,9 +371,11 @@ Versioning (migrations `0020`–`0021`):
 | `version_index` | 1-based index within the group |
 | `is_active_version` | Exactly one active complete row per speaker×group (unique indexes for assistant / user / director) |
 
-- **Regenerate / Continue:** new inactive-then-activated assistant siblings; Continue stores a full readable reply (prior + continuation).
+- **Association:** `assistant.parent_message_id` → generating user revision; optional `user.parent_message_id` → director notes. Switching an active assistant (Phase 1.7) atomically activates that parent chain.
+- **Regenerate / Continue:** new inactive-then-activated assistant siblings; Continue stores a full readable reply (prior + continuation). Prompt uses the selected assistant’s linked input.
 - **Edit & Resend:** new inactive user (± director) revisions linked to a new assistant version; originals stay complete and inactive; activation of edited inputs happens only on successful assistant completion.
 - Provider history injects **active** user/assistant rows only (inactive revisions never enter the prompt).
+- Migration `0022` re-syncs active flags from parent links for existing DBs; it does not invent missing parents.
 
 ## 4. Entity Relationships
 

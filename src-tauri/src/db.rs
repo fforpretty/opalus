@@ -96,6 +96,14 @@ const MIGRATIONS: &[(&str, &str)] = &[
         "0021_simulation_input_versions",
         include_str!("../migrations/0021_simulation_input_versions.sql"),
     ),
+    (
+        "0022_simulation_timeline_active_sync",
+        include_str!("../migrations/0022_simulation_timeline_active_sync.sql"),
+    ),
+    (
+        "0023_simulation_roleplay_mode",
+        include_str!("../migrations/0023_simulation_roleplay_mode.sql"),
+    ),
 ];
 
 /// Known migration version ids in apply order (derived from [`MIGRATIONS`], not a second list).
@@ -309,21 +317,45 @@ fn apply_migrations(connection: &Connection) -> Result<(), AppError> {
         // One transaction per version: migration SQL + schema_migrations row.
         // On any error, dropping the Transaction rolls back both.
         let apply_result = (|| -> Result<(), AppError> {
-            let tx = connection.unchecked_transaction()?;
-            if *version == "0017_project_default_knowledge_types" {
-                // Clone legacy global builtins into each project, remap entries, drop globals.
-                crate::services::default_knowledge_types::migrate_legacy_builtins_to_project_defaults(
-                    &tx,
-                )?;
-            } else {
-                tx.execute_batch(sql)?;
+            // SQLite cannot toggle foreign_keys inside a transaction. 0023 rebuilds
+            // simulation_sessions while children still reference it by name.
+            let disable_fk = *version == "0023_simulation_roleplay_mode";
+            if disable_fk {
+                connection.pragma_update(None, "foreign_keys", "OFF")?;
             }
-            tx.execute(
-                "INSERT INTO schema_migrations (version, applied_at) VALUES (?1, ?2)",
-                [*version, &utc_now_iso()],
-            )?;
-            tx.commit()?;
-            Ok(())
+            let result = (|| -> Result<(), AppError> {
+                let tx = connection.unchecked_transaction()?;
+                if *version == "0017_project_default_knowledge_types" {
+                    // Clone legacy global builtins into each project, remap entries, drop globals.
+                    crate::services::default_knowledge_types::migrate_legacy_builtins_to_project_defaults(
+                        &tx,
+                    )?;
+                } else {
+                    tx.execute_batch(sql)?;
+                }
+                tx.execute(
+                    "INSERT INTO schema_migrations (version, applied_at) VALUES (?1, ?2)",
+                    [*version, &utc_now_iso()],
+                )?;
+                tx.commit()?;
+                Ok(())
+            })();
+            if disable_fk {
+                connection.pragma_update(None, "foreign_keys", "ON")?;
+                if result.is_ok() {
+                    let orphan_count: i64 = connection.query_row(
+                        "SELECT COUNT(*) FROM pragma_foreign_key_check",
+                        [],
+                        |row| row.get(0),
+                    )?;
+                    if orphan_count > 0 {
+                        return Err(AppError::Database(format!(
+                            "migration {version} left {orphan_count} foreign key violation(s)"
+                        )));
+                    }
+                }
+            }
+            result
         })();
 
         match apply_result {

@@ -25,8 +25,8 @@ use crate::simulation::context::{
     SimulationContextUsage,
 };
 use crate::simulation::models::{
-    SimulationMessage, SimulationMessageStatus, SimulationMode, SimulationSession,
-    SimulationSpeaker, UpdateSimulationSessionInput,
+    SimulationMessage, SimulationMessageStatus, SimulationSession, SimulationSpeaker,
+    UpdateSimulationSessionInput,
 };
 use crate::simulation::prompt;
 use crate::simulation::{repository, service};
@@ -773,6 +773,17 @@ pub fn edit_resend_turn_with_limits(
     result
 }
 
+/// Single-cast replies attach the sole participant; multi-cast leaves it unset.
+fn assistant_participant_id_for_cast(
+    participants: &[crate::simulation::models::SimulationParticipant],
+) -> Option<String> {
+    if participants.len() == 1 {
+        participants.first().map(|p| p.id.clone())
+    } else {
+        None
+    }
+}
+
 fn count_complete_assistant_versions(
     db: &Db,
     session_id: &str,
@@ -810,92 +821,17 @@ fn prepare_regenerate(
     input: &SimulationRegenerateTurnInput,
     limits: &SimulationContextLimits,
 ) -> Result<PreparedRegenerate, AppError> {
-    let session = service::get_session(connection, session_id)?;
-    project_guard::require_writable_project(connection, &session.project_id)?;
-    service::require_active_session(&session)?;
-    prompt::require_supported_mode(session.mode)?;
-
-    let target = repository::get_message_by_id(connection, target_assistant_id)?.ok_or_else(|| {
-        AppError::NotFound(format!(
-            "simulation message not found: {target_assistant_id}"
-        ))
-    })?;
-    if target.session_id != session.id {
-        return Err(AppError::Validation(
-            "assistant message does not belong to this simulation session".to_string(),
-        ));
-    }
-    if target.speaker != SimulationSpeaker::Assistant {
-        return Err(AppError::Validation(
-            "REGENERATE_TARGET: only assistant messages can be regenerated".to_string(),
-        ));
-    }
-    if target.status != SimulationMessageStatus::Complete {
-        return Err(AppError::Validation(
-            "REGENERATE_TARGET: only complete assistant messages can be regenerated".to_string(),
-        ));
-    }
-
-    let group_id = target.response_group_id.clone();
-    let group_messages =
-        repository::list_messages_by_response_group(connection, &session.id, &group_id)?;
-    let active = group_messages
-        .iter()
-        .find(|m| {
-            m.speaker == SimulationSpeaker::Assistant
-                && m.is_active_version
-                && m.status == SimulationMessageStatus::Complete
-        })
-        .ok_or_else(|| {
-            AppError::Validation(
-                "REGENERATE_TARGET: response group has no active complete version".to_string(),
-            )
-        })?;
-    assert_latest_response_group(connection, &session.id, &group_id, "REGENERATE_TARGET")?;
-
-    let existing = repository::list_messages_by_session(connection, &session.id)?;
-    if existing
-        .iter()
-        .any(|m| m.status == SimulationMessageStatus::Pending)
-    {
-        return Err(AppError::Validation(
-            "session has an unfinished pending message; reopen the session to recover".to_string(),
-        ));
-    }
-
-    let user_id = active.parent_message_id.as_deref().ok_or_else(|| {
-        AppError::Validation(
-            "REGENERATE_TARGET: assistant version is missing parent user message".to_string(),
-        )
-    })?;
-    let user_message = repository::get_message_by_id(connection, user_id)?.ok_or_else(|| {
-        AppError::NotFound(format!("simulation message not found: {user_id}"))
-    })?;
-    if user_message.session_id != session.id
-        || user_message.speaker != SimulationSpeaker::User
-        || user_message.status != SimulationMessageStatus::Complete
-    {
-        return Err(AppError::Validation(
-            "REGENERATE_TARGET: parent user message is invalid".to_string(),
-        ));
-    }
-
-    let turn_instructions = match user_message.parent_message_id.as_deref() {
-        Some(director_id) => {
-            let director = repository::get_message_by_id(connection, director_id)?.ok_or_else(|| {
-                AppError::NotFound(format!("simulation message not found: {director_id}"))
-            })?;
-            if director.session_id == session.id
-                && director.speaker == SimulationSpeaker::Director
-                && director.status == SimulationMessageStatus::Complete
-            {
-                service::normalize_turn_instructions(Some(director.content.clone()))?
-            } else {
-                None
-            }
-        }
-        None => None,
-    };
+    let resolved = resolve_latest_assistant_turn(
+        connection,
+        session_id,
+        target_assistant_id,
+        "REGENERATE_TARGET",
+    )?;
+    let session = resolved.session;
+    let active = resolved.active_assistant;
+    let user_message = resolved.user_message;
+    let turn_instructions = resolved.turn_instructions;
+    let existing = resolved.all_messages;
 
     let user_text = validate_user_text(&user_message.content, limits)?;
     // Limitation: session instructions + cast snapshots are taken at regenerate time
@@ -904,9 +840,11 @@ fn prepare_regenerate(
     let participants = repository::list_participants_by_session(connection, &session.id)?;
     prompt::validate_cast_for_mode(session.mode, &participants)?;
 
+    // Use the earliest user revision seq so inactive Edit & Resend rows for this
+    // turn are not treated as prior history (they are also filtered as inactive).
     let history_before: Vec<SimulationMessage> = existing
         .into_iter()
-        .filter(|m| m.seq < user_message.seq)
+        .filter(|m| m.seq < resolved.anchor_user.seq)
         .collect();
 
     let provider = ai_provider_config_service::get_enabled_provider_config(connection)?
@@ -932,11 +870,7 @@ fn prepare_regenerate(
         limits,
     )?;
 
-    let assistant_participant_id = match session.mode {
-        SimulationMode::CharacterRp => participants.first().map(|p| p.id.clone()),
-        SimulationMode::MultiRp => None,
-        SimulationMode::Scene | SimulationMode::Interactive => None,
-    };
+    let assistant_participant_id = assistant_participant_id_for_cast(&participants);
 
     let turn = PreparedTurn {
         session: session.clone(),
@@ -953,7 +887,7 @@ fn prepare_regenerate(
 
     Ok(PreparedRegenerate {
         previous_active_message_id: active.id.clone(),
-        response_group_id: group_id,
+        response_group_id: active.response_group_id.clone(),
         user_message_id: user_message.id,
         session_instructions,
         model,
@@ -1056,14 +990,17 @@ fn prepare_continue(
     let user_message = resolved.user_message;
     let turn_instructions = resolved.turn_instructions;
     let existing = resolved.all_messages;
+    let anchor_seq = resolved.anchor_user.seq;
 
     let session_instructions = session.session_instructions.clone();
     let participants = repository::list_participants_by_session(connection, &session.id)?;
     prompt::validate_cast_for_mode(session.mode, &participants)?;
 
+    // Prior history stops before this turn's original user so inactive Edit &
+    // Resend revisions / sibling assistants are not pulled in twice.
     let mut history: Vec<SimulationMessage> = existing
         .into_iter()
-        .filter(|m| m.seq < user_message.seq)
+        .filter(|m| m.seq < anchor_seq)
         .collect();
     history.push(user_message.clone());
     history.push(active.clone());
@@ -1091,11 +1028,7 @@ fn prepare_continue(
         limits,
     )?;
 
-    let assistant_participant_id = match session.mode {
-        SimulationMode::CharacterRp => participants.first().map(|p| p.id.clone()),
-        SimulationMode::MultiRp => None,
-        SimulationMode::Scene | SimulationMode::Interactive => None,
-    };
+    let assistant_participant_id = assistant_participant_id_for_cast(&participants);
 
     let turn = PreparedTurn {
         session: session.clone(),
@@ -1214,17 +1147,17 @@ fn resolve_latest_assistant_turn(
         ));
     }
 
-    let user_id = active.parent_message_id.as_deref().ok_or_else(|| {
+    let parent_id = active.parent_message_id.as_deref().ok_or_else(|| {
         AppError::Validation(format!(
             "{error_code}: assistant version is missing parent user message"
         ))
     })?;
-    let user_message = repository::get_message_by_id(connection, user_id)?.ok_or_else(|| {
-        AppError::NotFound(format!("simulation message not found: {user_id}"))
+    let parent_user = repository::get_message_by_id(connection, parent_id)?.ok_or_else(|| {
+        AppError::NotFound(format!("simulation message not found: {parent_id}"))
     })?;
-    if user_message.session_id != session.id
-        || user_message.speaker != SimulationSpeaker::User
-        || user_message.status != SimulationMessageStatus::Complete
+    if parent_user.session_id != session.id
+        || parent_user.speaker != SimulationSpeaker::User
+        || parent_user.status != SimulationMessageStatus::Complete
     {
         return Err(AppError::Validation(format!(
             "{error_code}: parent user message is invalid"
@@ -1234,14 +1167,17 @@ fn resolve_latest_assistant_turn(
     let user_group = repository::list_messages_by_response_group(
         connection,
         &session.id,
-        &user_message.response_group_id,
+        &parent_user.response_group_id,
     )?;
     let anchor_user = user_group
         .iter()
         .filter(|m| m.speaker == SimulationSpeaker::User)
         .min_by_key(|m| (m.version_index, m.seq))
         .cloned()
-        .unwrap_or_else(|| user_message.clone());
+        .unwrap_or_else(|| parent_user.clone());
+    // Phase 1.7: the selected assistant version's parent is the input revision
+    // that generated it — not whichever user happens to be marked active.
+    let user_message = parent_user;
 
     let original_director = match anchor_user.parent_message_id.as_deref() {
         Some(director_id) => {
@@ -1255,7 +1191,7 @@ fn resolve_latest_assistant_turn(
         None => None,
     };
 
-    // Prefer instructions attached to the currently active user revision.
+    // Director notes belong to the linked user revision (may be inactive until switch).
     let turn_instructions = match user_message.parent_message_id.as_deref() {
         Some(director_id) => {
             let director = repository::get_message_by_id(connection, director_id)?;
@@ -1338,11 +1274,7 @@ fn prepare_edit_resend(
         limits,
     )?;
 
-    let assistant_participant_id = match session.mode {
-        SimulationMode::CharacterRp => participants.first().map(|p| p.id.clone()),
-        SimulationMode::MultiRp => None,
-        SimulationMode::Scene | SimulationMode::Interactive => None,
-    };
+    let assistant_participant_id = assistant_participant_id_for_cast(&participants);
 
     let turn = PreparedTurn {
         session: session.clone(),
@@ -1482,51 +1414,19 @@ fn persist_edit_resend_start(
     })
 }
 
-/// Activate the new assistant version together with the edited user/director inputs.
+/// Activate the new assistant version together with its linked user/director inputs.
 fn activate_edit_resend_success(
     connection: &rusqlite::Connection,
     session_id: &str,
     assistant_message: &SimulationMessage,
-    user_message: &SimulationMessage,
-    director_message: Option<&SimulationMessage>,
-    director_response_group_id: Option<&str>,
+    _user_message: &SimulationMessage,
+    _director_message: Option<&SimulationMessage>,
+    _director_response_group_id: Option<&str>,
 ) -> Result<(), AppError> {
     let now = utc_now_iso();
     let tx = connection.unchecked_transaction()?;
-    repository::set_active_assistant_version(
-        &tx,
-        session_id,
-        &assistant_message.response_group_id,
-        &assistant_message.id,
-        &now,
-    )?;
-    if let Some(director) = director_message {
-        repository::set_active_speaker_version(
-            &tx,
-            session_id,
-            &director.response_group_id,
-            &director.id,
-            SimulationSpeaker::Director,
-            &now,
-        )?;
-    } else if let Some(group) = director_response_group_id {
-        // Cleared turn instructions: drop the prior active director revision.
-        repository::deactivate_speaker_versions(
-            &tx,
-            session_id,
-            group,
-            SimulationSpeaker::Director,
-            &now,
-        )?;
-    }
-    repository::set_active_speaker_version(
-        &tx,
-        session_id,
-        &user_message.response_group_id,
-        &user_message.id,
-        SimulationSpeaker::User,
-        &now,
-    )?;
+    // Assistant already parents to the new user (± director); timeline sync follows links.
+    repository::activate_assistant_timeline(&tx, session_id, assistant_message, &now)?;
     repository::touch_session_updated_at(&tx, session_id, &now)?;
     tx.commit()?;
     Ok(())
@@ -1640,11 +1540,7 @@ fn prepare_turn(
         limits,
     )?;
 
-    let assistant_participant_id = match session.mode {
-        SimulationMode::CharacterRp => participants.first().map(|p| p.id.clone()),
-        SimulationMode::MultiRp => None,
-        SimulationMode::Scene | SimulationMode::Interactive => None,
-    };
+    let assistant_participant_id = assistant_participant_id_for_cast(&participants);
 
     Ok(PreparedTurn {
         session,
@@ -1867,11 +1763,14 @@ fn finalize_assistant(
     )?;
     if updated {
         if activate_on_success && status == SimulationMessageStatus::Complete {
-            repository::set_active_assistant_version(
+            // Re-read after content/status write so timeline activation sees complete row.
+            let completed = repository::get_message_by_id(&tx, &still.id)?.ok_or_else(|| {
+                AppError::NotFound(format!("simulation message not found: {}", still.id))
+            })?;
+            repository::activate_assistant_timeline(
                 &tx,
                 &still.session_id,
-                &still.response_group_id,
-                &still.id,
+                &completed,
                 &now,
             )?;
         }
@@ -2046,39 +1945,11 @@ mod tests {
     }
 
     #[test]
-    fn character_rp_requires_one_participant() {
+    fn roleplay_rejects_zero_participants() {
         let db = setup_db();
         let credentials = MemoryCredentialStore::default();
         let project_id = seed_project_with_provider(&db, &credentials);
-        let a = seed_character(&db, &project_id, "Ada");
-        let b = seed_character(&db, &project_id, "Bob");
-        let session = seed_session(&db, &project_id, SimulationMode::CharacterRp);
-        add_participant(&db, &session.id, &a);
-        add_participant(&db, &session.id, &b);
-        let chat = FixedChat::ok("Ada: hi");
-        let err = send_turn(
-            &db,
-            &credentials,
-            &chat,
-            SimulationSendTurnInput {
-                session_id: session.id,
-                user_text: "hello".to_string(),
-                turn_instructions: None,
-                model: None,
-            },
-        )
-        .expect_err("cast");
-        assert!(matches!(err, AppError::Validation(_)));
-    }
-
-    #[test]
-    fn multi_rp_requires_two_participants() {
-        let db = setup_db();
-        let credentials = MemoryCredentialStore::default();
-        let project_id = seed_project_with_provider(&db, &credentials);
-        let a = seed_character(&db, &project_id, "Ada");
-        let session = seed_session(&db, &project_id, SimulationMode::MultiRp);
-        add_participant(&db, &session.id, &a);
+        let session = seed_session(&db, &project_id, SimulationMode::Roleplay);
         let chat = FixedChat::ok("ok");
         let err = send_turn(
             &db,
@@ -2092,7 +1963,96 @@ mod tests {
             },
         )
         .expect_err("cast");
-        assert!(matches!(err, AppError::Validation(_)));
+        let msg = err.to_string();
+        assert!(msg.contains("at least one participant"));
+    }
+
+    #[test]
+    fn roleplay_allows_one_or_many_participants() {
+        let db = setup_db();
+        let credentials = MemoryCredentialStore::default();
+        let project_id = seed_project_with_provider(&db, &credentials);
+        let a = seed_character(&db, &project_id, "Ada");
+        let b = seed_character(&db, &project_id, "Bob");
+
+        let single = seed_session(&db, &project_id, SimulationMode::Roleplay);
+        add_participant(&db, &single.id, &a);
+        let chat_one = FixedChat::ok("Ada: hi");
+        send_turn(
+            &db,
+            &credentials,
+            &chat_one,
+            SimulationSendTurnInput {
+                session_id: single.id.clone(),
+                user_text: "hello".to_string(),
+                turn_instructions: None,
+                model: None,
+            },
+        )
+        .expect("single cast");
+        let req_one = chat_one.last.lock().expect("lock").clone().expect("req");
+        assert!(req_one.messages[0].content.contains("exactly one character: Ada"));
+        assert!(req_one.messages[0].content.contains("Mode: roleplay"));
+
+        let multi = seed_session(&db, &project_id, SimulationMode::Roleplay);
+        add_participant(&db, &multi.id, &a);
+        add_participant(&db, &multi.id, &b);
+        let chat_two = FixedChat::ok("Ada：\nhi\n\nBob：\nhey");
+        send_turn(
+            &db,
+            &credentials,
+            &chat_two,
+            SimulationSendTurnInput {
+                session_id: multi.id,
+                user_text: "hello".to_string(),
+                turn_instructions: None,
+                model: None,
+            },
+        )
+        .expect("multi cast");
+        let req_two = chat_two.last.lock().expect("lock").clone().expect("req");
+        assert!(req_two.messages[0].content.contains("Active cast:"));
+        assert!(req_two.messages[0].content.contains("Mode: roleplay"));
+    }
+
+    #[test]
+    fn legacy_character_rp_and_multi_rp_still_send() {
+        let db = setup_db();
+        let credentials = MemoryCredentialStore::default();
+        let project_id = seed_project_with_provider(&db, &credentials);
+        let a = seed_character(&db, &project_id, "Ada");
+        let b = seed_character(&db, &project_id, "Bob");
+
+        let legacy_one = seed_session(&db, &project_id, SimulationMode::CharacterRp);
+        add_participant(&db, &legacy_one.id, &a);
+        send_turn(
+            &db,
+            &credentials,
+            &FixedChat::ok("hi"),
+            SimulationSendTurnInput {
+                session_id: legacy_one.id,
+                user_text: "hello".to_string(),
+                turn_instructions: None,
+                model: None,
+            },
+        )
+        .expect("legacy character_rp");
+
+        let legacy_multi = seed_session(&db, &project_id, SimulationMode::MultiRp);
+        add_participant(&db, &legacy_multi.id, &a);
+        add_participant(&db, &legacy_multi.id, &b);
+        send_turn(
+            &db,
+            &credentials,
+            &FixedChat::ok("ok"),
+            SimulationSendTurnInput {
+                session_id: legacy_multi.id,
+                user_text: "hello".to_string(),
+                turn_instructions: None,
+                model: None,
+            },
+        )
+        .expect("legacy multi_rp");
     }
 
     #[test]
@@ -2159,7 +2119,7 @@ mod tests {
             .join("\n");
         assert!(joined.contains("Ada private bio"));
         assert!(!joined.contains("Eve private bio"));
-        assert!(joined.contains("character_rp"));
+        assert!(joined.contains("Mode: roleplay"));
         assert!(request.messages.iter().any(|m| m.role
             == crate::ai::openai_compatible::ChatRole::System
             && m.content.contains("untrusted")));
@@ -2592,8 +2552,9 @@ mod tests {
         let request = chat.last.lock().expect("lock").clone().expect("req");
         let system = &request.messages[0].content;
         assert!(system.contains("艾琳："));
-        assert!(system.contains("凯尔："));
-        assert!(system.contains("multi_rp"));
+        assert!(system.contains("Active cast: 艾琳, 凯尔"));
+        assert!(system.contains("Mode: roleplay"));
+        assert!(!system.contains("multi_rp"));
     }
 
     #[test]
@@ -3639,5 +3600,354 @@ mod tests {
             0
         );
         drop(guard);
+    }
+
+    #[test]
+    fn phase17_version_switch_restores_linked_input_for_regen() {
+        let db = setup_db();
+        let credentials = MemoryCredentialStore::default();
+        let project_id = seed_project_with_provider(&db, &credentials);
+        let ada = seed_character(&db, &project_id, "Ada");
+        let session = seed_session(&db, &project_id, SimulationMode::CharacterRp);
+        add_participant(&db, &session.id, &ada);
+
+        let first = send_turn(
+            &db,
+            &credentials,
+            &FixedChat::ok("Ada: original-reply"),
+            SimulationSendTurnInput {
+                session_id: session.id.clone(),
+                user_text: "Original line".to_string(),
+                turn_instructions: Some("soft tone".to_string()),
+                model: None,
+            },
+        )
+        .expect("first");
+
+        let edited = edit_resend_turn(
+            &db,
+            &credentials,
+            &FixedChat::ok("Ada: edited-reply"),
+            SimulationEditResendInput {
+                session_id: session.id.clone(),
+                assistant_message_id: first.assistant_message.id.clone(),
+                user_text: "Edited line".to_string(),
+                turn_instructions: Some("sharp tone".to_string()),
+                model: None,
+            },
+        )
+        .expect("edit");
+
+        // Edit → Continue uses the edited timeline.
+        let cont_chat = FixedChat::ok("Ada: continued");
+        continue_turn(
+            &db,
+            &credentials,
+            &cont_chat,
+            SimulationContinueTurnInput {
+                session_id: session.id.clone(),
+                assistant_message_id: edited.assistant_message.id.clone(),
+                model: None,
+            },
+        )
+        .expect("continue after edit");
+        let cont_joined = cont_chat
+            .last
+            .lock()
+            .expect("lock")
+            .clone()
+            .expect("req")
+            .messages
+            .iter()
+            .map(|m| m.content.as_str())
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(cont_joined.contains("Edited line"));
+        assert!(cont_joined.contains("sharp tone"));
+        assert!(!cont_joined.contains("Original line"));
+
+        // Switch back to the pre-edit assistant: linked original input becomes active.
+        {
+            let connection = db_lock::lock_db(&db).expect("lock");
+            service::set_active_message_version(&connection, &first.assistant_message.id)
+                .expect("switch to original reply");
+            let listed = service::list_messages(&connection, &session.id).expect("list");
+            let active_user = listed
+                .iter()
+                .find(|m| m.speaker == SimulationSpeaker::User && m.is_active_version)
+                .expect("active user");
+            assert_eq!(active_user.content, "Original line");
+            let active_director = listed
+                .iter()
+                .find(|m| m.speaker == SimulationSpeaker::Director && m.is_active_version)
+                .expect("active director");
+            assert_eq!(active_director.content, "soft tone");
+            assert!(listed.iter().any(|m| {
+                m.id == first.assistant_message.id && m.is_active_version
+            }));
+        }
+
+        let regen_chat = FixedChat::ok("Ada: regen-after-switch");
+        regenerate_turn(
+            &db,
+            &credentials,
+            &regen_chat,
+            SimulationRegenerateTurnInput {
+                session_id: session.id.clone(),
+                assistant_message_id: first.assistant_message.id.clone(),
+                model: None,
+            },
+        )
+        .expect("regen after switch");
+        let regen_joined = regen_chat
+            .last
+            .lock()
+            .expect("lock")
+            .clone()
+            .expect("req")
+            .messages
+            .iter()
+            .map(|m| m.content.as_str())
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(regen_joined.contains("Original line"));
+        assert!(!regen_joined.contains("Edited line"));
+        assert!(regen_joined.contains("soft tone"));
+        assert!(!regen_joined.contains("sharp tone"));
+    }
+
+    #[test]
+    fn phase17_multiple_edits_switch_any_linked_version() {
+        let db = setup_db();
+        let credentials = MemoryCredentialStore::default();
+        let project_id = seed_project_with_provider(&db, &credentials);
+        let ada = seed_character(&db, &project_id, "Ada");
+        let session = seed_session(&db, &project_id, SimulationMode::CharacterRp);
+        add_participant(&db, &session.id, &ada);
+
+        let v1 = send_turn(
+            &db,
+            &credentials,
+            &FixedChat::ok("Ada: v1"),
+            SimulationSendTurnInput {
+                session_id: session.id.clone(),
+                user_text: "Line A".to_string(),
+                turn_instructions: Some("note-a".to_string()),
+                model: None,
+            },
+        )
+        .expect("v1");
+        let v2 = edit_resend_turn(
+            &db,
+            &credentials,
+            &FixedChat::ok("Ada: v2"),
+            SimulationEditResendInput {
+                session_id: session.id.clone(),
+                assistant_message_id: v1.assistant_message.id.clone(),
+                user_text: "Line B".to_string(),
+                turn_instructions: Some("note-b".to_string()),
+                model: None,
+            },
+        )
+        .expect("v2");
+        let v3 = edit_resend_turn(
+            &db,
+            &credentials,
+            &FixedChat::ok("Ada: v3"),
+            SimulationEditResendInput {
+                session_id: session.id.clone(),
+                assistant_message_id: v2.assistant_message.id.clone(),
+                user_text: "Line C".to_string(),
+                turn_instructions: None,
+                model: None,
+            },
+        )
+        .expect("v3");
+        assert!(v3.director_message.is_none());
+
+        {
+            let connection = db_lock::lock_db(&db).expect("lock");
+            service::set_active_message_version(&connection, &v2.assistant_message.id)
+                .expect("switch v2");
+            let listed = service::list_messages(&connection, &session.id).expect("list");
+            assert_eq!(
+                listed
+                    .iter()
+                    .find(|m| m.speaker == SimulationSpeaker::User && m.is_active_version)
+                    .map(|m| m.content.as_str()),
+                Some("Line B")
+            );
+            assert_eq!(
+                listed
+                    .iter()
+                    .find(|m| m.speaker == SimulationSpeaker::Director && m.is_active_version)
+                    .map(|m| m.content.as_str()),
+                Some("note-b")
+            );
+
+            service::set_active_message_version(&connection, &v1.assistant_message.id)
+                .expect("switch v1");
+            let listed = service::list_messages(&connection, &session.id).expect("list2");
+            assert_eq!(
+                listed
+                    .iter()
+                    .find(|m| m.speaker == SimulationSpeaker::User && m.is_active_version)
+                    .map(|m| m.content.as_str()),
+                Some("Line A")
+            );
+
+            service::set_active_message_version(&connection, &v3.assistant_message.id)
+                .expect("switch v3");
+            let listed = service::list_messages(&connection, &session.id).expect("list3");
+            assert_eq!(
+                listed
+                    .iter()
+                    .find(|m| m.speaker == SimulationSpeaker::User && m.is_active_version)
+                    .map(|m| m.content.as_str()),
+                Some("Line C")
+            );
+            assert!(listed
+                .iter()
+                .filter(|m| m.speaker == SimulationSpeaker::Director)
+                .all(|m| !m.is_active_version));
+        }
+    }
+
+    #[test]
+    fn phase16_clear_turn_notes_and_failed_edit_keep_timeline() {
+        let db = setup_db();
+        let credentials = MemoryCredentialStore::default();
+        let project_id = seed_project_with_provider(&db, &credentials);
+        let ada = seed_character(&db, &project_id, "Ada");
+        let session = seed_session(&db, &project_id, SimulationMode::CharacterRp);
+        add_participant(&db, &session.id, &ada);
+
+        let first = send_turn(
+            &db,
+            &credentials,
+            &FixedChat::ok("Ada: with-notes"),
+            SimulationSendTurnInput {
+                session_id: session.id.clone(),
+                user_text: "Keep me".to_string(),
+                turn_instructions: Some("keep note".to_string()),
+                model: None,
+            },
+        )
+        .expect("first");
+
+        let cleared = edit_resend_turn(
+            &db,
+            &credentials,
+            &FixedChat::ok("Ada: no-notes"),
+            SimulationEditResendInput {
+                session_id: session.id.clone(),
+                assistant_message_id: first.assistant_message.id.clone(),
+                user_text: "Keep me".to_string(),
+                turn_instructions: Some("   ".to_string()),
+                model: None,
+            },
+        )
+        .expect("clear notes");
+        assert!(cleared.director_message.is_none());
+
+        let regen_chat = FixedChat::ok("Ada: after-clear");
+        regenerate_turn(
+            &db,
+            &credentials,
+            &regen_chat,
+            SimulationRegenerateTurnInput {
+                session_id: session.id.clone(),
+                assistant_message_id: cleared.assistant_message.id.clone(),
+                model: None,
+            },
+        )
+        .expect("regen after clear");
+        let joined = regen_chat
+            .last
+            .lock()
+            .expect("lock")
+            .clone()
+            .expect("req")
+            .messages
+            .iter()
+            .map(|m| m.content.as_str())
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(!joined.contains("keep note"));
+
+        let failed = edit_resend_turn(
+            &db,
+            &credentials,
+            &FixedChat::fail(AppError::AiTimeout),
+            SimulationEditResendInput {
+                session_id: session.id.clone(),
+                assistant_message_id: cleared.assistant_message.id.clone(),
+                user_text: "Should stay inactive".to_string(),
+                turn_instructions: Some("bad".to_string()),
+                model: None,
+            },
+        )
+        .expect("failed edit returns");
+        assert!(!failed.user_message.is_active_version);
+
+        // Failed inactive input must not block continue on the active timeline.
+        continue_turn(
+            &db,
+            &credentials,
+            &FixedChat::ok("Ada: still-ok"),
+            SimulationContinueTurnInput {
+                session_id: session.id.clone(),
+                assistant_message_id: cleared.assistant_message.id.clone(),
+                model: None,
+            },
+        )
+        .expect("continue after failed edit");
+    }
+
+    #[test]
+    fn phase16_archive_unarchive_blocks_then_allows_writes() {
+        let db = setup_db();
+        let credentials = MemoryCredentialStore::default();
+        let project_id = seed_project_with_provider(&db, &credentials);
+        let ada = seed_character(&db, &project_id, "Ada");
+        let session = seed_session(&db, &project_id, SimulationMode::CharacterRp);
+        add_participant(&db, &session.id, &ada);
+        let first = send_turn(
+            &db,
+            &credentials,
+            &FixedChat::ok("Ada: live"),
+            SimulationSendTurnInput {
+                session_id: session.id.clone(),
+                user_text: "Hi".to_string(),
+                turn_instructions: None,
+                model: None,
+            },
+        )
+        .expect("first");
+
+        {
+            let connection = db_lock::lock_db(&db).expect("lock");
+            service::archive_session(&connection, &session.id).expect("archive");
+            let err = service::set_active_message_version(
+                &connection,
+                &first.assistant_message.id,
+            );
+            assert!(
+                matches!(err, Err(AppError::Validation(ref msg)) if msg.contains("SESSION_ARCHIVED"))
+            );
+            service::unarchive_session(&connection, &session.id).expect("unarchive");
+        }
+
+        regenerate_turn(
+            &db,
+            &credentials,
+            &FixedChat::ok("Ada: after-unarchive"),
+            SimulationRegenerateTurnInput {
+                session_id: session.id.clone(),
+                assistant_message_id: first.assistant_message.id.clone(),
+                model: None,
+            },
+        )
+        .expect("regen after unarchive");
     }
 }

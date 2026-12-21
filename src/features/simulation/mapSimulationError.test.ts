@@ -20,14 +20,14 @@ describe("simulationErrorMessageKey", () => {
   it("maps cast validation and busy/session-gone cases", () => {
     expect(
       simulationErrorMessageKey(
-        err("VALIDATION", "exactly one participant required"),
+        err("VALIDATION", "roleplay requires at least one participant"),
       ),
-    ).toBe("simulation.cast.needOne");
+    ).toBe("simulation.cast.needAtLeastOne");
     expect(
       simulationErrorMessageKey(
-        err("VALIDATION", "at least two participants required"),
+        err("VALIDATION", "exactly one participant required"),
       ),
-    ).toBe("simulation.cast.needTwo");
+    ).toBe("simulation.cast.needAtLeastOne");
     expect(
       simulationErrorMessageKey(err("VALIDATION", "turn already in progress")),
     ).toBe("simulation.error.busy");
@@ -51,5 +51,18 @@ describe("simulationErrorMessageKey", () => {
     expect(simulationErrorMessageKey(err("AI_TIMEOUT"))).toBe(
       "simulation.error.send",
     );
+  });
+
+  it("maps continue and edit-resend target failures", () => {
+    expect(
+      simulationErrorMessageKey(
+        err("VALIDATION", "CONTINUE_TARGET: only the latest assistant reply"),
+      ),
+    ).toBe("simulation.error.continue");
+    expect(
+      simulationErrorMessageKey(
+        err("VALIDATION", "EDIT_RESEND_TARGET: only the latest assistant reply"),
+      ),
+    ).toBe("simulation.error.editResend");
   });
 });

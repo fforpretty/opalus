@@ -434,7 +434,7 @@ OPALUS 1.0 — A usable open-source novel writing and knowledge workspace.
 
 ## Story Simulation (Phase 1.x)
 
-**Status:** Delivered through **1.5.5** (Character RP / Multi RP playable path). Independent of Agent Runtime; uses Ask-style `complete()` only. Scene / Interactive modes remain schema-reserved, not playable.
+**Status:** Delivered through **1.8** (unified Roleplay). Independent of Agent Runtime; uses Ask-style `complete()` only. Scene / Interactive modes remain schema-reserved, not playable.
 
 | Slice | Status | Notes |
 |---|---|---|
@@ -444,10 +444,13 @@ OPALUS 1.0 — A usable open-source novel writing and knowledge workspace.
 | 1.5.3 Archive UX | Done | Soft archive / unarchive; archived sessions read-only |
 | 1.5.4 Regenerate & response versions | Done | Migration `0020` `response_group_id` / `version_index` / `is_active_version` |
 | 1.5.5 Continue & Edit/Resend | Done | Migration `0021` active user/director uniqueness; Continue merges full readable versions; Edit & Resend versions inputs without mutating originals |
+| 1.6 Stability & experience integration | Done | Combo path fixes (active input after version switch); cast source project on snapshot; archive/unarchive + version combo tests |
+| 1.7 Active timeline consistency | Done | Switching assistant versions atomically restores linked User/Director via `parent_message_id`; migration `0022` syncs active flags |
+| 1.8 Unify Character RP + Multi RP | Done | Mode `roleplay`; migration `0023` CHECK; legacy modes compatible; one create entry |
 
 **Not in this track (deferred):** history-turn edit; multi-branch timelines; chapter body write-back; Agent↔Simulation bridge; Scene/Interactive play; auto-summarize; persisted context snapshots for regenerate.
 
-Deliverable: writers can run Character/Multi RP sessions from Knowledge cast (including cross-project snapshot picks per ADR-036), regenerate/continue/edit the latest turn with recoverable versions, and archive sessions.
+Deliverable: writers can run unified Roleplay sessions from Knowledge cast (including cross-project snapshot picks per ADR-036), regenerate/continue/edit the latest turn with recoverable versions, and archive sessions.
 
 ---
 
