@@ -182,6 +182,321 @@ impl SimulationMessageStatus {
     }
 }
 
+/// Expected Scene story scale / future memory-strategy tier (Scene only; Roleplay ignores).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SimulationStoryLength {
+    Short,
+    Medium,
+    Long,
+}
+
+impl SimulationStoryLength {
+    pub const DEFAULT: Self = Self::Medium;
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Short => "short",
+            Self::Medium => "medium",
+            Self::Long => "long",
+        }
+    }
+
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw {
+            "short" => Some(Self::Short),
+            "medium" => Some(Self::Medium),
+            "long" => Some(Self::Long),
+            _ => None,
+        }
+    }
+}
+
+/// Session-level Scene Memory mode override (Scene only; Roleplay ignores).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SimulationMemoryMode {
+    Inherit,
+    Auto,
+    Hybrid,
+    Off,
+}
+
+impl SimulationMemoryMode {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Inherit => "inherit",
+            Self::Auto => "auto",
+            Self::Hybrid => "hybrid",
+            Self::Off => "off",
+        }
+    }
+
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw {
+            "inherit" => Some(Self::Inherit),
+            "auto" => Some(Self::Auto),
+            "hybrid" => Some(Self::Hybrid),
+            "off" => Some(Self::Off),
+            _ => None,
+        }
+    }
+}
+
+/// Global Scene Memory default (localStorage). Never `inherit` or `off`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SimulationGlobalMemoryMode {
+    Auto,
+    Hybrid,
+}
+
+impl SimulationGlobalMemoryMode {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Auto => "auto",
+            Self::Hybrid => "hybrid",
+        }
+    }
+
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw {
+            "auto" => Some(Self::Auto),
+            "hybrid" => Some(Self::Hybrid),
+            _ => None,
+        }
+    }
+
+    pub const DEFAULT: Self = Self::Hybrid;
+}
+
+/// Resolved mode used for injection (and future extract gating).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SimulationEffectiveMemoryMode {
+    Auto,
+    Hybrid,
+    Off,
+}
+
+impl SimulationEffectiveMemoryMode {
+    pub fn allows_injection(self) -> bool {
+        !matches!(self, Self::Off)
+    }
+
+    pub fn allows_extraction(self) -> bool {
+        matches!(self, Self::Auto | Self::Hybrid)
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Auto => "auto",
+            Self::Hybrid => "hybrid",
+            Self::Off => "off",
+        }
+    }
+
+    /// Parse modes persisted on extraction runs (`auto` | `hybrid` only).
+    pub fn parse_extract_mode(raw: &str) -> Option<Self> {
+        match raw {
+            "auto" => Some(Self::Auto),
+            "hybrid" => Some(Self::Hybrid),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SceneMemoryKind {
+    Event,
+    Fact,
+    Object,
+    Decision,
+}
+
+impl SceneMemoryKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Event => "event",
+            Self::Fact => "fact",
+            Self::Object => "object",
+            Self::Decision => "decision",
+        }
+    }
+
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw {
+            "event" => Some(Self::Event),
+            "fact" => Some(Self::Fact),
+            "object" => Some(Self::Object),
+            "decision" => Some(Self::Decision),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SceneMemoryOrigin {
+    UserCreated,
+    UserEdited,
+    /// Auto mode: AI extracted and saved without review.
+    AiAuto,
+    /// Hybrid: user confirmed candidate without editing content.
+    AiConfirmed,
+    /// Hybrid: user edited candidate then confirmed.
+    UserConfirmed,
+}
+
+impl SceneMemoryOrigin {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::UserCreated => "user_created",
+            Self::UserEdited => "user_edited",
+            Self::AiAuto => "ai_auto",
+            Self::AiConfirmed => "ai_confirmed",
+            Self::UserConfirmed => "user_confirmed",
+        }
+    }
+
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw {
+            "user_created" => Some(Self::UserCreated),
+            "user_edited" => Some(Self::UserEdited),
+            "ai_auto" => Some(Self::AiAuto),
+            "ai_confirmed" => Some(Self::AiConfirmed),
+            "user_confirmed" => Some(Self::UserConfirmed),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SceneMemoryExtractionStatus {
+    Pending,
+    Running,
+    Completed,
+    Failed,
+}
+
+impl SceneMemoryExtractionStatus {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Pending => "pending",
+            Self::Running => "running",
+            Self::Completed => "completed",
+            Self::Failed => "failed",
+        }
+    }
+
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw {
+            "pending" => Some(Self::Pending),
+            "running" => Some(Self::Running),
+            "completed" => Some(Self::Completed),
+            "failed" => Some(Self::Failed),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SceneMemoryCandidateStatus {
+    Pending,
+    Confirmed,
+    Dismissed,
+}
+
+impl SceneMemoryCandidateStatus {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Pending => "pending",
+            Self::Confirmed => "confirmed",
+            Self::Dismissed => "dismissed",
+        }
+    }
+
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw {
+            "pending" => Some(Self::Pending),
+            "confirmed" => Some(Self::Confirmed),
+            "dismissed" => Some(Self::Dismissed),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct SceneMemoryExtraction {
+    pub id: String,
+    pub session_id: String,
+    pub source_assistant_message_id: String,
+    pub source_response_group_id: String,
+    pub status: SceneMemoryExtractionStatus,
+    pub effective_mode: SimulationEffectiveMemoryMode,
+    pub error_code: Option<String>,
+    pub created_count: i64,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct SceneMemoryCandidate {
+    pub id: String,
+    pub session_id: String,
+    pub extraction_id: Option<String>,
+    pub kind: SceneMemoryKind,
+    pub draft_content: String,
+    pub subject: Option<String>,
+    pub source_assistant_message_id: String,
+    pub source_response_group_id: String,
+    pub source_user_message_id: Option<String>,
+    pub status: SceneMemoryCandidateStatus,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct SceneMemoryCandidateView {
+    #[serde(flatten)]
+    pub candidate: SceneMemoryCandidate,
+    pub on_active_timeline: bool,
+    pub source_version_index: Option<i64>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListSceneMemoryCandidatesInput {
+    pub session_id: String,
+    #[serde(default)]
+    pub include_inactive_timeline: bool,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConfirmSceneMemoryCandidateInput {
+    pub id: String,
+    /// When set, confirms with edited content/kind/subject.
+    #[serde(default)]
+    pub kind: Option<SceneMemoryKind>,
+    #[serde(default)]
+    pub content: Option<String>,
+    #[serde(default)]
+    pub subject: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RetrySceneMemoryExtractionInput {
+    pub session_id: String,
+    pub source_assistant_message_id: String,
+    #[serde(default)]
+    pub global_memory_mode: Option<SimulationGlobalMemoryMode>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct SimulationSession {
     pub id: String,
@@ -194,9 +509,40 @@ pub struct SimulationSession {
     pub session_instructions: String,
     /// Scene Simulation settings. Empty for Roleplay / legacy sessions.
     pub scene_config: SceneConfig,
+    /// Scene Memory mode override. Roleplay ignores this field.
+    pub memory_mode: SimulationMemoryMode,
+    /// Expected story scale. Roleplay stores default and ignores at runtime.
+    pub story_length: SimulationStoryLength,
     pub provider_model: Option<String>,
     pub created_at: String,
     pub updated_at: String,
+}
+
+/// Confirmed Scene Memory row (soft-deleted rows keep tombstones).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct SceneMemory {
+    pub id: String,
+    pub session_id: String,
+    pub kind: SceneMemoryKind,
+    pub content: String,
+    pub subject: Option<String>,
+    pub source_assistant_message_id: String,
+    pub source_response_group_id: String,
+    pub source_user_message_id: Option<String>,
+    pub origin: SceneMemoryOrigin,
+    pub user_deleted: bool,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+/// List view with dynamically computed timeline flag (not persisted).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct SceneMemoryView {
+    #[serde(flatten)]
+    pub memory: SceneMemory,
+    /// True when the source assistant message is complete + active on the timeline.
+    pub on_active_timeline: bool,
+    pub source_version_index: Option<i64>,
 }
 
 /// Frozen character card stored in `simulation_participants.snapshot_json`.
@@ -264,6 +610,12 @@ pub struct CreateSimulationSessionInput {
     pub session_instructions: Option<String>,
     #[serde(default)]
     pub scene_config: Option<SceneConfig>,
+    /// Scene-only. Defaults to `inherit`. Ignored for Roleplay.
+    #[serde(default)]
+    pub memory_mode: Option<SimulationMemoryMode>,
+    /// Scene-only. Defaults to `medium`. Roleplay always stores `medium`.
+    #[serde(default)]
+    pub story_length: Option<SimulationStoryLength>,
     /// Knowledge entry ids to snapshot as participants at create time.
     /// Required (non-empty) for `scene` mode.
     #[serde(default)]
@@ -284,8 +636,45 @@ pub struct UpdateSimulationSessionInput {
     /// When set, replaces the whole SceneConfig (affects subsequent turns only).
     #[serde(default)]
     pub scene_config: Option<SceneConfig>,
+    /// Scene-only memory mode override. When set on Scene sessions, updates the field.
+    #[serde(default)]
+    pub memory_mode: Option<SimulationMemoryMode>,
+    /// Scene-only story length. When set on Scene sessions, updates the field.
+    #[serde(default)]
+    pub story_length: Option<SimulationStoryLength>,
     #[serde(default)]
     pub provider_model: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CreateSceneMemoryInput {
+    pub session_id: String,
+    pub kind: SceneMemoryKind,
+    pub content: String,
+    #[serde(default)]
+    pub subject: Option<String>,
+    /// Must be a complete, active assistant message in this session.
+    pub source_assistant_message_id: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateSceneMemoryInput {
+    pub id: String,
+    pub kind: SceneMemoryKind,
+    pub content: String,
+    #[serde(default)]
+    pub subject: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListSceneMemoriesInput {
+    pub session_id: String,
+    /// When true, include memories whose source is not on the active timeline.
+    #[serde(default)]
+    pub include_inactive_timeline: bool,
 }
 
 /// Create a participant by selecting a live knowledge entry.

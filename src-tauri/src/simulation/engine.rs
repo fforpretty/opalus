@@ -25,11 +25,11 @@ use crate::simulation::context::{
     SimulationContextUsage,
 };
 use crate::simulation::models::{
-    SimulationMessage, SimulationMessageStatus, SimulationSession, SimulationSpeaker,
-    UpdateSimulationSessionInput,
+    SimulationGlobalMemoryMode, SimulationMessage, SimulationMessageStatus, SimulationMode,
+    SimulationSession, SimulationSpeaker, UpdateSimulationSessionInput,
 };
 use crate::simulation::prompt;
-use crate::simulation::{repository, service};
+use crate::simulation::{extraction, memory, repository, service};
 use crate::time_util::utc_now_iso;
 
 /// Slightly warmer than Ask's default 0.2 — roleplay needs more variation.
@@ -50,6 +50,10 @@ pub struct SimulationSendTurnInput {
     /// Optional request-level model override (does not change global provider config).
     #[serde(default)]
     pub model: Option<String>,
+    /// Global Scene Memory default from client preferences (`auto` | `hybrid`).
+    /// Used when session `memory_mode` is `inherit`. Defaults to hybrid.
+    #[serde(default)]
+    pub global_memory_mode: Option<SimulationGlobalMemoryMode>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -73,6 +77,8 @@ pub struct SimulationRegenerateTurnInput {
     /// Optional request-level model override (does not change global provider config).
     #[serde(default)]
     pub model: Option<String>,
+    #[serde(default)]
+    pub global_memory_mode: Option<SimulationGlobalMemoryMode>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -94,6 +100,8 @@ pub struct SimulationContinueTurnInput {
     pub assistant_message_id: String,
     #[serde(default)]
     pub model: Option<String>,
+    #[serde(default)]
+    pub global_memory_mode: Option<SimulationGlobalMemoryMode>,
 }
 
 pub type SimulationContinueTurnResult = SimulationRegenerateTurnResult;
@@ -109,6 +117,8 @@ pub struct SimulationEditResendInput {
     pub turn_instructions: Option<String>,
     #[serde(default)]
     pub model: Option<String>,
+    #[serde(default)]
+    pub global_memory_mode: Option<SimulationGlobalMemoryMode>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -307,19 +317,28 @@ fn acquire_turn_with_recovery(db: &Db, session_id: &str) -> Result<TurnGuard, Ap
     TurnGuard::register_locked(&mut active, session_id)
 }
 
+/// Snapshot context budgets from the current DB session (Scene story_length; RP = default).
+fn resolve_context_limits(db: &Db, session_id: &str) -> Result<SimulationContextLimits, AppError> {
+    let connection = db_lock::lock_db(db)?;
+    let session = repository::get_session_by_id(&connection, session_id)?.ok_or_else(|| {
+        AppError::NotFound(format!("simulation session not found: {session_id}"))
+    })?;
+    Ok(context::limits_for_session(&session))
+}
+
 pub fn send_turn(
     db: &Db,
     credentials: &impl CredentialPort,
     chat: &impl ChatCompletionsClient,
     input: SimulationSendTurnInput,
 ) -> Result<SimulationSendTurnResult, AppError> {
-    send_turn_with_limits(
-        db,
-        credentials,
-        chat,
-        input,
-        SimulationContextLimits::default(),
-    )
+    let session_id = input.session_id.trim();
+    let limits = if session_id.is_empty() {
+        SimulationContextLimits::default()
+    } else {
+        resolve_context_limits(db, session_id)?
+    };
+    send_turn_with_limits(db, credentials, chat, input, limits)
 }
 
 pub fn send_turn_with_limits(
@@ -383,10 +402,21 @@ pub fn send_turn_with_limits(
                     scene_brief: Some(prepared.session.scene_brief.clone()),
                     session_instructions: Some(prepared.session_instructions.clone()),
                     scene_config: Some(prepared.session.scene_config.clone()),
-                    provider_model: Some(prepared.model.clone()),
+                    memory_mode: None,
+                    story_length: None,                    provider_model: Some(prepared.model.clone()),
                 },
             );
         }
+
+        schedule_memory_extract_if_needed(
+            db,
+            credentials,
+            &prepared.session,
+            input.global_memory_mode,
+            &assistant_message,
+            &prepared.provider,
+            &prepared.model,
+        );
 
         Ok(SimulationSendTurnResult {
             user_message,
@@ -414,13 +444,13 @@ pub fn regenerate_turn(
     chat: &impl ChatCompletionsClient,
     input: SimulationRegenerateTurnInput,
 ) -> Result<SimulationRegenerateTurnResult, AppError> {
-    regenerate_turn_with_limits(
-        db,
-        credentials,
-        chat,
-        input,
-        SimulationContextLimits::default(),
-    )
+    let session_id = input.session_id.trim();
+    let limits = if session_id.is_empty() {
+        SimulationContextLimits::default()
+    } else {
+        resolve_context_limits(db, session_id)?
+    };
+    regenerate_turn_with_limits(db, credentials, chat, input, limits)
 }
 
 pub fn regenerate_turn_with_limits(
@@ -487,7 +517,8 @@ pub fn regenerate_turn_with_limits(
                     scene_brief: Some(prepared.session.scene_brief.clone()),
                     session_instructions: Some(prepared.session_instructions.clone()),
                     scene_config: Some(prepared.session.scene_config.clone()),
-                    provider_model: Some(prepared.model.clone()),
+                    memory_mode: None,
+                    story_length: None,                provider_model: Some(prepared.model.clone()),
                 },
             );
         }
@@ -506,6 +537,16 @@ pub fn regenerate_turn_with_limits(
             })
             .count() as i64
         };
+
+        schedule_memory_extract_if_needed(
+            db,
+            credentials,
+            &prepared.session,
+            input.global_memory_mode,
+            &assistant_message,
+            &prepared.turn.provider,
+            &prepared.model,
+        );
 
         Ok(SimulationRegenerateTurnResult {
             previous_active_message_id: prepared.previous_active_message_id,
@@ -534,13 +575,13 @@ pub fn continue_turn(
     chat: &impl ChatCompletionsClient,
     input: SimulationContinueTurnInput,
 ) -> Result<SimulationContinueTurnResult, AppError> {
-    continue_turn_with_limits(
-        db,
-        credentials,
-        chat,
-        input,
-        SimulationContextLimits::default(),
-    )
+    let session_id = input.session_id.trim();
+    let limits = if session_id.is_empty() {
+        SimulationContextLimits::default()
+    } else {
+        resolve_context_limits(db, session_id)?
+    };
+    continue_turn_with_limits(db, credentials, chat, input, limits)
 }
 
 pub fn continue_turn_with_limits(
@@ -608,7 +649,8 @@ pub fn continue_turn_with_limits(
                     scene_brief: Some(prepared.session.scene_brief.clone()),
                     session_instructions: Some(prepared.session_instructions.clone()),
                     scene_config: Some(prepared.session.scene_config.clone()),
-                    provider_model: Some(prepared.model.clone()),
+                    memory_mode: None,
+                    story_length: None,                provider_model: Some(prepared.model.clone()),
                 },
             );
         }
@@ -618,6 +660,16 @@ pub fn continue_turn_with_limits(
             &prepared.session.id,
             &prepared.response_group_id,
         )?;
+
+        schedule_memory_extract_if_needed(
+            db,
+            credentials,
+            &prepared.session,
+            input.global_memory_mode,
+            &assistant_message,
+            &prepared.turn.provider,
+            &prepared.model,
+        );
 
         Ok(SimulationContinueTurnResult {
             previous_active_message_id: prepared.previous_active_message_id,
@@ -646,13 +698,13 @@ pub fn edit_resend_turn(
     chat: &impl ChatCompletionsClient,
     input: SimulationEditResendInput,
 ) -> Result<SimulationEditResendResult, AppError> {
-    edit_resend_turn_with_limits(
-        db,
-        credentials,
-        chat,
-        input,
-        SimulationContextLimits::default(),
-    )
+    let session_id = input.session_id.trim();
+    let limits = if session_id.is_empty() {
+        SimulationContextLimits::default()
+    } else {
+        resolve_context_limits(db, session_id)?
+    };
+    edit_resend_turn_with_limits(db, credentials, chat, input, limits)
 }
 
 pub fn edit_resend_turn_with_limits(
@@ -734,7 +786,8 @@ pub fn edit_resend_turn_with_limits(
                     scene_brief: Some(prepared.session.scene_brief.clone()),
                     session_instructions: Some(prepared.session_instructions.clone()),
                     scene_config: Some(prepared.session.scene_config.clone()),
-                    provider_model: Some(prepared.model.clone()),
+                    memory_mode: None,
+                    story_length: None,                provider_model: Some(prepared.model.clone()),
                 },
             );
         }
@@ -744,6 +797,16 @@ pub fn edit_resend_turn_with_limits(
             &prepared.session.id,
             &prepared.assistant_response_group_id,
         )?;
+
+        schedule_memory_extract_if_needed(
+            db,
+            credentials,
+            &prepared.session,
+            input.global_memory_mode,
+            &assistant_message,
+            &prepared.turn.provider,
+            &prepared.model,
+        );
 
         Ok(SimulationEditResendResult {
             user_message: {
@@ -863,6 +926,17 @@ fn prepare_regenerate(
         &provider.model,
     )?;
 
+    let global_memory_mode = input
+        .global_memory_mode
+        .unwrap_or(SimulationGlobalMemoryMode::DEFAULT);
+    let scene_memories = memory::load_injectable_memories(
+        connection,
+        session.mode,
+        &session.id,
+        session.memory_mode,
+        global_memory_mode,
+    )?;
+
     let BuiltSimulationContext {
         messages: chat_messages,
         history_trimmed,
@@ -875,6 +949,7 @@ fn prepare_regenerate(
         turn_instructions.as_deref(),
         &participants,
         &history_before,
+        &scene_memories,
         &user_text,
         limits,
     )?;
@@ -1023,6 +1098,17 @@ fn prepare_continue(
         &provider.model,
     )?;
 
+    let global_memory_mode = input
+        .global_memory_mode
+        .unwrap_or(SimulationGlobalMemoryMode::DEFAULT);
+    let scene_memories = memory::load_injectable_memories(
+        connection,
+        session.mode,
+        &session.id,
+        session.memory_mode,
+        global_memory_mode,
+    )?;
+
     let BuiltSimulationContext {
         messages: chat_messages,
         history_trimmed,
@@ -1035,6 +1121,7 @@ fn prepare_continue(
         turn_instructions.as_deref(),
         &participants,
         &history,
+        &scene_memories,
         CONTINUE_USER_CUE,
         limits,
     )?;
@@ -1271,6 +1358,17 @@ fn prepare_edit_resend(
         &provider.model,
     )?;
 
+    let global_memory_mode = input
+        .global_memory_mode
+        .unwrap_or(SimulationGlobalMemoryMode::DEFAULT);
+    let scene_memories = memory::load_injectable_memories(
+        connection,
+        session.mode,
+        &session.id,
+        session.memory_mode,
+        global_memory_mode,
+    )?;
+
     let BuiltSimulationContext {
         messages: chat_messages,
         history_trimmed,
@@ -1283,6 +1381,7 @@ fn prepare_edit_resend(
         turn_instructions.as_deref(),
         &participants,
         &history_before,
+        &scene_memories,
         &user_text,
         limits,
     )?;
@@ -1539,6 +1638,17 @@ fn prepare_turn(
         &provider.model,
     )?;
 
+    let global_memory_mode = input
+        .global_memory_mode
+        .unwrap_or(SimulationGlobalMemoryMode::DEFAULT);
+    let scene_memories = memory::load_injectable_memories(
+        connection,
+        session.mode,
+        &session.id,
+        session.memory_mode,
+        global_memory_mode,
+    )?;
+
     let BuiltSimulationContext {
         messages: chat_messages,
         history_trimmed,
@@ -1551,6 +1661,7 @@ fn prepare_turn(
         turn_instructions.as_deref(),
         &participants,
         &existing,
+        &scene_memories,
         &user_text,
         limits,
     )?;
@@ -1689,6 +1800,33 @@ fn persist_turn_start(
     Ok((director_message, user_message, pending_assistant))
 }
 
+fn schedule_memory_extract_if_needed(
+    db: &Db,
+    credentials: &impl CredentialPort,
+    session: &SimulationSession,
+    global_memory_mode: Option<SimulationGlobalMemoryMode>,
+    assistant: &SimulationMessage,
+    provider: &crate::models::AiProviderConfig,
+    model: &str,
+) {
+    if session.mode != SimulationMode::Scene {
+        return;
+    }
+    let global = global_memory_mode.unwrap_or(SimulationGlobalMemoryMode::DEFAULT);
+    extraction::maybe_schedule_after_success(
+        &db.path,
+        credentials,
+        session.mode,
+        &session.id,
+        session.memory_mode,
+        global,
+        session.story_length,
+        assistant,
+        provider,
+        model,
+    );
+}
+
 fn call_provider(
     credentials: &impl CredentialPort,
     chat: &impl ChatCompletionsClient,
@@ -1813,7 +1951,9 @@ mod tests {
     };
     use crate::services::credential_store::MemoryCredentialStore;
     use crate::simulation::models::{
-        CreateSimulationParticipantInput, CreateSimulationSessionInput, SimulationMode,
+        CreateSceneMemoryInput, CreateSimulationParticipantInput, CreateSimulationSessionInput,
+        SceneMemoryKind, SimulationMemoryMode, SimulationMode, SimulationStoryLength,
+        UpdateSimulationSessionInput,
     };
     use std::sync::Mutex;
 
@@ -1940,7 +2080,8 @@ mod tests {
                 scene_brief: Some("night market".to_string()),
                 session_instructions: None,
                 scene_config: None,
-                participant_entry_ids: None,
+                memory_mode: None,
+                    story_length: None,                participant_entry_ids: None,
                 provider_model: None,
             },
         )
@@ -1978,6 +2119,7 @@ mod tests {
                 user_text: "hello".to_string(),
                 turn_instructions: None,
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect_err("cast");
@@ -2005,6 +2147,7 @@ mod tests {
                 user_text: "hello".to_string(),
                 turn_instructions: None,
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("single cast");
@@ -2025,6 +2168,7 @@ mod tests {
                 user_text: "hello".to_string(),
                 turn_instructions: None,
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("multi cast");
@@ -2052,6 +2196,7 @@ mod tests {
                 user_text: "hello".to_string(),
                 turn_instructions: None,
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("legacy character_rp");
@@ -2068,6 +2213,7 @@ mod tests {
                 user_text: "hello".to_string(),
                 turn_instructions: None,
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("legacy multi_rp");
@@ -2091,7 +2237,8 @@ mod tests {
                 scene_brief: String::new(),
                 session_instructions: String::new(),
                 scene_config: crate::simulation::models::SceneConfig::default(),
-                provider_model: None,
+                memory_mode: crate::simulation::models::SimulationMemoryMode::Inherit,
+                story_length: crate::simulation::models::SimulationStoryLength::DEFAULT,                provider_model: None,
                 created_at: now.clone(),
                 updated_at: now,
             };
@@ -2109,6 +2256,7 @@ mod tests {
                 user_text: "hello".to_string(),
                 turn_instructions: None,
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect_err("mode");
@@ -2142,7 +2290,8 @@ mod tests {
                         conflict: "guards closing in".to_string(),
                         constraints: "no modern weapons".to_string(),
                     }),
-                    participant_entry_ids: Some(vec![a.clone(), b.clone()]),
+                    memory_mode: None,
+                    story_length: None,                participant_entry_ids: Some(vec![a.clone(), b.clone()]),
                     provider_model: None,
                 },
             )
@@ -2158,6 +2307,7 @@ mod tests {
                 user_text: "Have Ada signal Bob.".to_string(),
                 turn_instructions: Some("slow burn".to_string()),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("scene turn");
@@ -2200,7 +2350,8 @@ mod tests {
                 scene_brief: None,
                 session_instructions: None,
                 scene_config: None,
-                participant_entry_ids: None,
+                memory_mode: None,
+                    story_length: None,                participant_entry_ids: None,
                 provider_model: None,
             },
         )
@@ -2227,6 +2378,7 @@ mod tests {
                 user_text: "Hi Ada".to_string(),
                 turn_instructions: None,
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("turn");
@@ -2271,6 +2423,7 @@ mod tests {
                 user_text: "Hi".to_string(),
                 turn_instructions: None,
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("persisted error turn");
@@ -2309,6 +2462,7 @@ mod tests {
                 user_text: "Hi".to_string(),
                 turn_instructions: None,
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect_err("busy");
@@ -2674,6 +2828,7 @@ mod tests {
                 user_text: "开始".to_string(),
                 turn_instructions: None,
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("turn");
@@ -2702,7 +2857,8 @@ mod tests {
                     scene_brief: Some("night market".to_string()),
                     session_instructions: Some("stay restrained".to_string()),
                     scene_config: None,
-                participant_entry_ids: None,
+                memory_mode: None,
+                    story_length: None,                participant_entry_ids: None,
                 provider_model: None,
                 },
             )
@@ -2719,6 +2875,7 @@ mod tests {
                 user_text: "Hi".to_string(),
                 turn_instructions: Some("do not reveal secrets".to_string()),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("turn");
@@ -2757,6 +2914,7 @@ mod tests {
                 user_text: "Again".to_string(),
                 turn_instructions: None,
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("turn2");
@@ -2790,6 +2948,7 @@ mod tests {
                 user_text: "Hi".to_string(),
                 turn_instructions: Some("y".repeat(service::MAX_TURN_INSTRUCTIONS_CHARS + 1)),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect_err("too long");
@@ -2814,6 +2973,7 @@ mod tests {
                 user_text: "Hi".to_string(),
                 turn_instructions: Some("slow the pace".to_string()),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("persisted");
@@ -2855,6 +3015,7 @@ mod tests {
                 user_text: "Hi".to_string(),
                 turn_instructions: None,
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect_err("archived");
@@ -2885,6 +3046,7 @@ mod tests {
                 user_text: "Hello".to_string(),
                 turn_instructions: Some("keep it short".to_string()),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("first");
@@ -2900,6 +3062,7 @@ mod tests {
                 session_id: session.id.clone(),
                 assistant_message_id: first.assistant_message.id.clone(),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("regen");
@@ -2961,6 +3124,7 @@ mod tests {
                 user_text: "Hi".to_string(),
                 turn_instructions: None,
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("first");
@@ -2973,6 +3137,7 @@ mod tests {
                 session_id: session.id.clone(),
                 assistant_message_id: first.assistant_message.id.clone(),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("failed regen still returns");
@@ -3035,6 +3200,7 @@ mod tests {
                 user_text: "One".to_string(),
                 turn_instructions: None,
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("first");
@@ -3047,6 +3213,7 @@ mod tests {
                 user_text: "Two".to_string(),
                 turn_instructions: None,
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("second");
@@ -3059,6 +3226,7 @@ mod tests {
                 session_id: session.id.clone(),
                 assistant_message_id: first.assistant_message.id.clone(),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect_err("not latest");
@@ -3074,6 +3242,7 @@ mod tests {
                 session_id: session.id.clone(),
                 assistant_message_id: second.user_message.id.clone(),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect_err("user");
@@ -3093,6 +3262,7 @@ mod tests {
                 session_id: session.id.clone(),
                 assistant_message_id: second.assistant_message.id.clone(),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect_err("archived");
@@ -3118,6 +3288,7 @@ mod tests {
                 user_text: "Hi".to_string(),
                 turn_instructions: None,
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("first");
@@ -3129,6 +3300,7 @@ mod tests {
                 session_id: session.id.clone(),
                 assistant_message_id: first.assistant_message.id.clone(),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("v2");
@@ -3142,6 +3314,7 @@ mod tests {
                 session_id: session.id.clone(),
                 assistant_message_id: second.assistant_message.id.clone(),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect_err("concurrent");
@@ -3170,6 +3343,7 @@ mod tests {
                 user_text: "Next".to_string(),
                 turn_instructions: None,
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("follow-up");
@@ -3204,6 +3378,7 @@ mod tests {
                 user_text: "Start".to_string(),
                 turn_instructions: None,
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("multi");
@@ -3216,6 +3391,7 @@ mod tests {
                 session_id: session.id.clone(),
                 assistant_message_id: first.assistant_message.id.clone(),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("regen multi");
@@ -3254,6 +3430,7 @@ mod tests {
                 user_text: "Hi".to_string(),
                 turn_instructions: None,
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("first");
@@ -3307,6 +3484,7 @@ mod tests {
                 user_text: "Hello".to_string(),
                 turn_instructions: Some("stay calm".to_string()),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("first");
@@ -3320,6 +3498,7 @@ mod tests {
                 session_id: session.id.clone(),
                 assistant_message_id: first.assistant_message.id.clone(),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("continue");
@@ -3368,6 +3547,7 @@ mod tests {
                 user_text: "Go on".to_string(),
                 turn_instructions: None,
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("next");
@@ -3399,6 +3579,7 @@ mod tests {
                 user_text: "Original line".to_string(),
                 turn_instructions: Some("soft tone".to_string()),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("first");
@@ -3415,6 +3596,7 @@ mod tests {
                 user_text: "Edited line".to_string(),
                 turn_instructions: Some("sharper tone".to_string()),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("edit");
@@ -3469,6 +3651,7 @@ mod tests {
                 user_text: "Next".to_string(),
                 turn_instructions: None,
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("follow");
@@ -3502,6 +3685,7 @@ mod tests {
                 user_text: "Keep input".to_string(),
                 turn_instructions: Some("keep note".to_string()),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("first");
@@ -3516,6 +3700,7 @@ mod tests {
                 user_text: "Should not activate".to_string(),
                 turn_instructions: Some("bad note".to_string()),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("failed edit returns row");
@@ -3558,6 +3743,7 @@ mod tests {
                 user_text: "One".to_string(),
                 turn_instructions: None,
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("first");
@@ -3570,6 +3756,7 @@ mod tests {
                 user_text: "Two".to_string(),
                 turn_instructions: None,
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("second");
@@ -3582,6 +3769,7 @@ mod tests {
                 session_id: session.id.clone(),
                 assistant_message_id: first.assistant_message.id.clone(),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect_err("not latest continue");
@@ -3599,6 +3787,7 @@ mod tests {
                 user_text: "x".to_string(),
                 turn_instructions: None,
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect_err("not latest edit");
@@ -3615,6 +3804,7 @@ mod tests {
                 session_id: session.id.clone(),
                 assistant_message_id: second.assistant_message.id.clone(),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect_err("concurrent continue");
@@ -3629,6 +3819,7 @@ mod tests {
                 user_text: "x".to_string(),
                 turn_instructions: None,
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect_err("concurrent edit");
@@ -3647,6 +3838,7 @@ mod tests {
                 session_id: session.id.clone(),
                 assistant_message_id: second.assistant_message.id.clone(),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect_err("archived continue");
@@ -3663,6 +3855,7 @@ mod tests {
                 user_text: "x".to_string(),
                 turn_instructions: None,
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect_err("archived edit");
@@ -3690,6 +3883,7 @@ mod tests {
                 user_text: "Start".to_string(),
                 turn_instructions: None,
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("multi");
@@ -3701,6 +3895,7 @@ mod tests {
                 session_id: session.id.clone(),
                 assistant_message_id: first.assistant_message.id.clone(),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("continue multi");
@@ -3750,6 +3945,7 @@ mod tests {
                 user_text: "Original line".to_string(),
                 turn_instructions: Some("soft tone".to_string()),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("first");
@@ -3764,6 +3960,7 @@ mod tests {
                 user_text: "Edited line".to_string(),
                 turn_instructions: Some("sharp tone".to_string()),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("edit");
@@ -3778,6 +3975,7 @@ mod tests {
                 session_id: session.id.clone(),
                 assistant_message_id: edited.assistant_message.id.clone(),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("continue after edit");
@@ -3826,6 +4024,7 @@ mod tests {
                 session_id: session.id.clone(),
                 assistant_message_id: first.assistant_message.id.clone(),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("regen after switch");
@@ -3864,6 +4063,7 @@ mod tests {
                 user_text: "Line A".to_string(),
                 turn_instructions: Some("note-a".to_string()),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("v1");
@@ -3877,6 +4077,7 @@ mod tests {
                 user_text: "Line B".to_string(),
                 turn_instructions: Some("note-b".to_string()),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("v2");
@@ -3890,6 +4091,7 @@ mod tests {
                 user_text: "Line C".to_string(),
                 turn_instructions: None,
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("v3");
@@ -3961,6 +4163,7 @@ mod tests {
                 user_text: "Keep me".to_string(),
                 turn_instructions: Some("keep note".to_string()),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("first");
@@ -3975,6 +4178,7 @@ mod tests {
                 user_text: "Keep me".to_string(),
                 turn_instructions: Some("   ".to_string()),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("clear notes");
@@ -3989,6 +4193,7 @@ mod tests {
                 session_id: session.id.clone(),
                 assistant_message_id: cleared.assistant_message.id.clone(),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("regen after clear");
@@ -4015,6 +4220,7 @@ mod tests {
                 user_text: "Should stay inactive".to_string(),
                 turn_instructions: Some("bad".to_string()),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("failed edit returns");
@@ -4029,6 +4235,7 @@ mod tests {
                 session_id: session.id.clone(),
                 assistant_message_id: cleared.assistant_message.id.clone(),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("continue after failed edit");
@@ -4051,6 +4258,7 @@ mod tests {
                 user_text: "Hi".to_string(),
                 turn_instructions: None,
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("first");
@@ -4076,8 +4284,278 @@ mod tests {
                 session_id: session.id.clone(),
                 assistant_message_id: first.assistant_message.id.clone(),
                 model: None,
+                global_memory_mode: None,
             },
         )
         .expect("regen after unarchive");
+    }
+
+    fn seed_scene_with_length(
+        db: &Db,
+        project_id: &str,
+        entry_id: &str,
+        length: SimulationStoryLength,
+    ) -> SimulationSession {
+        let connection = db_lock::lock_db(db).expect("lock");
+        service::create_session(
+            &connection,
+            CreateSimulationSessionInput {
+                project_id: project_id.to_string(),
+                mode: SimulationMode::Scene,
+                title: format!("Scene {}", length.as_str()),
+                scene_brief: None,
+                session_instructions: None,
+                scene_config: Some(crate::simulation::models::SceneConfig {
+                    location: "dock".to_string(),
+                    time: String::new(),
+                    atmosphere: String::new(),
+                    background: String::new(),
+                    objective: String::new(),
+                    conflict: String::new(),
+                    constraints: String::new(),
+                }),
+                memory_mode: Some(SimulationMemoryMode::Off),
+                story_length: Some(length),
+                participant_entry_ids: Some(vec![entry_id.to_string()]),
+                provider_model: None,
+            },
+        )
+        .expect("scene session")
+    }
+
+    #[test]
+    fn scene_send_uses_story_length_budgets() {
+        let db = setup_db();
+        let credentials = MemoryCredentialStore::default();
+        let project_id = seed_project_with_provider(&db, &credentials);
+        let ada = seed_character(&db, &project_id, "Ada");
+
+        for (length, history_budget, memory_budget, single_budget) in [
+            (SimulationStoryLength::Short, 28_000usize, 1_800usize, 3_000usize),
+            (SimulationStoryLength::Medium, 48_000, 3_000, 4_000),
+            (SimulationStoryLength::Long, 48_000, 5_000, 4_000),
+        ] {
+            let session = seed_scene_with_length(&db, &project_id, &ada, length);
+            let chat = FixedChat::ok("Scene narrates.");
+            let result = send_turn(
+                &db,
+                &credentials,
+                &chat,
+                SimulationSendTurnInput {
+                    session_id: session.id.clone(),
+                    user_text: "Begin.".to_string(),
+                    turn_instructions: None,
+                    model: None,
+                    global_memory_mode: None,
+                },
+            )
+            .expect("send");
+            assert_eq!(result.context_usage.history.budget, history_budget);
+            assert_eq!(result.context_usage.history.single_message_budget, single_budget);
+            assert_eq!(result.context_usage.memory.budget, memory_budget);
+            assert_eq!(result.context_usage.scene_config_budget, 8_000);
+            assert_eq!(result.context_usage.user_text_budget, 8_000);
+        }
+    }
+
+    #[test]
+    fn scene_regen_continue_edit_use_current_story_length() {
+        let db = setup_db();
+        let credentials = MemoryCredentialStore::default();
+        let project_id = seed_project_with_provider(&db, &credentials);
+        let ada = seed_character(&db, &project_id, "Ada");
+        let session =
+            seed_scene_with_length(&db, &project_id, &ada, SimulationStoryLength::Short);
+
+        let first = send_turn(
+            &db,
+            &credentials,
+            &FixedChat::ok("v1"),
+            SimulationSendTurnInput {
+                session_id: session.id.clone(),
+                user_text: "Start.".to_string(),
+                turn_instructions: None,
+                model: None,
+                global_memory_mode: None,
+            },
+        )
+        .expect("first");
+        assert_eq!(first.context_usage.history.budget, 28_000);
+        assert_eq!(first.context_usage.memory.budget, 1_800);
+
+        let regen = regenerate_turn(
+            &db,
+            &credentials,
+            &FixedChat::ok("v2"),
+            SimulationRegenerateTurnInput {
+                session_id: session.id.clone(),
+                assistant_message_id: first.assistant_message.id.clone(),
+                model: None,
+                global_memory_mode: None,
+            },
+        )
+        .expect("regen");
+        assert_eq!(regen.context_usage.history.budget, 28_000);
+        assert_eq!(regen.context_usage.memory.budget, 1_800);
+
+        // Upgrade to Long — next turn must pick up new budgets immediately.
+        {
+            let connection = db_lock::lock_db(&db).expect("lock");
+            service::update_session(
+                &connection,
+                UpdateSimulationSessionInput {
+                    id: session.id.clone(),
+                    title: session.title.clone(),
+                    scene_brief: Some(session.scene_brief.clone()),
+                    session_instructions: Some(session.session_instructions.clone()),
+                    scene_config: Some(session.scene_config.clone()),
+                    memory_mode: None,
+                    story_length: Some(SimulationStoryLength::Long),
+                    provider_model: None,
+                },
+            )
+            .expect("upgrade length");
+        }
+
+        let continued = continue_turn(
+            &db,
+            &credentials,
+            &FixedChat::ok("v3"),
+            SimulationContinueTurnInput {
+                session_id: session.id.clone(),
+                assistant_message_id: regen.assistant_message.id.clone(),
+                model: None,
+                global_memory_mode: None,
+            },
+        )
+        .expect("continue");
+        assert_eq!(continued.context_usage.history.budget, 48_000);
+        assert_eq!(continued.context_usage.memory.budget, 5_000);
+
+        let edited = edit_resend_turn(
+            &db,
+            &credentials,
+            &FixedChat::ok("v4"),
+            SimulationEditResendInput {
+                session_id: session.id.clone(),
+                assistant_message_id: continued.assistant_message.id.clone(),
+                user_text: "Revised start.".to_string(),
+                turn_instructions: None,
+                model: None,
+                global_memory_mode: None,
+            },
+        )
+        .expect("edit");
+        assert_eq!(edited.context_usage.history.budget, 48_000);
+        assert_eq!(edited.context_usage.memory.budget, 5_000);
+    }
+
+    #[test]
+    fn roleplay_ignores_story_length_column() {
+        let db = setup_db();
+        let credentials = MemoryCredentialStore::default();
+        let project_id = seed_project_with_provider(&db, &credentials);
+        let ada = seed_character(&db, &project_id, "Ada");
+        let session = seed_session(&db, &project_id, SimulationMode::Roleplay);
+        add_participant(&db, &session.id, &ada);
+
+        // Force Short in DB — Roleplay must still use default budgets.
+        {
+            let connection = db_lock::lock_db(&db).expect("lock");
+            connection
+                .execute(
+                    "UPDATE simulation_sessions SET story_length = 'short' WHERE id = ?1",
+                    rusqlite::params![session.id],
+                )
+                .expect("force short");
+        }
+
+        let result = send_turn(
+            &db,
+            &credentials,
+            &FixedChat::ok("Ada: hi"),
+            SimulationSendTurnInput {
+                session_id: session.id.clone(),
+                user_text: "hello".to_string(),
+                turn_instructions: None,
+                model: None,
+                global_memory_mode: None,
+            },
+        )
+        .expect("rp send");
+        let defaults = SimulationContextLimits::default();
+        assert_eq!(result.context_usage.history.budget, defaults.max_history_chars);
+        assert_eq!(
+            result.context_usage.history.single_message_budget,
+            defaults.max_single_history_message_chars
+        );
+        assert_eq!(result.context_usage.memory.budget, defaults.max_scene_memory_chars);
+    }
+
+    #[test]
+    fn story_length_orthogonal_to_memory_mode_off() {
+        let db = setup_db();
+        let credentials = MemoryCredentialStore::default();
+        let project_id = seed_project_with_provider(&db, &credentials);
+        let ada = seed_character(&db, &project_id, "Ada");
+        let session =
+            seed_scene_with_length(&db, &project_id, &ada, SimulationStoryLength::Long);
+
+        let first = send_turn(
+            &db,
+            &credentials,
+            &FixedChat::ok("Scene."),
+            SimulationSendTurnInput {
+                session_id: session.id.clone(),
+                user_text: "Begin.".to_string(),
+                turn_instructions: None,
+                model: None,
+                global_memory_mode: None,
+            },
+        )
+        .expect("first");
+
+        // Attach a confirmed memory; mode is Off so it must not inject.
+        {
+            let connection = db_lock::lock_db(&db).expect("lock");
+            memory::create_memory(
+                &connection,
+                CreateSceneMemoryInput {
+                    session_id: session.id.clone(),
+                    kind: SceneMemoryKind::Fact,
+                    content: "secret bronze key under the plank".to_string(),
+                    subject: Some("key".to_string()),
+                    source_assistant_message_id: first.assistant_message.id.clone(),
+                },
+            )
+            .expect("memory");
+        }
+
+        let chat = FixedChat::ok("Still off.");
+        let second = send_turn(
+            &db,
+            &credentials,
+            &chat,
+            SimulationSendTurnInput {
+                session_id: session.id.clone(),
+                user_text: "Continue.".to_string(),
+                turn_instructions: None,
+                model: None,
+                global_memory_mode: None,
+            },
+        )
+        .expect("second");
+        assert_eq!(second.context_usage.memory.budget, 5_000);
+        assert_eq!(second.context_usage.memory.memory_count, 0);
+        assert_eq!(second.context_usage.memory.memory_chars, 0);
+        let req = chat.last.lock().expect("lock").clone().expect("req");
+        let joined = req
+            .messages
+            .iter()
+            .map(|m| m.content.as_str())
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(!joined.contains("bronze key"));
+        assert!(!joined.contains("Confirmed Scene Memories"));
     }
 }

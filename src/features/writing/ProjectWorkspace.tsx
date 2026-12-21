@@ -333,13 +333,12 @@ export function ProjectWorkspace({
         <div className="project-workspace__toolbar-start">
           <button
             type="button"
-            className="icon-button project-workspace__back"
+            className="button--ghost button--sm project-workspace__back"
             disabled={leaving}
-            title={translate("writing.workspace.back")}
-            aria-label={translate("writing.workspace.back")}
             onClick={() => void handleBack()}
           >
-            <Icon name="arrowLeft" size={16} />
+            <Icon name="arrowLeft" size={14} />
+            {translate("writing.workspace.back")}
           </button>
           <h2
             className="project-workspace__title"
@@ -350,6 +349,14 @@ export function ProjectWorkspace({
           <span className="status-chip" data-status={project.status}>
             {formatProjectStatus(project.status)}
           </span>
+          {project.description ? (
+            <span
+              className="project-workspace__meta"
+              title={project.description}
+            >
+              {project.description}
+            </span>
+          ) : null}
         </div>
         <div className="project-workspace__toolbar-end">
           <FocusScoreRing />

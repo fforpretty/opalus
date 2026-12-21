@@ -17,6 +17,71 @@ export type SimulationMessageStatus =
   | "cancelled"
   | "error";
 
+/** Session override for Scene Memory injection. Roleplay ignores this. */
+export type SimulationMemoryMode = "inherit" | "auto" | "hybrid" | "off";
+
+/** Expected Scene story scale. Roleplay ignores this at runtime. */
+export type SimulationStoryLength = "short" | "medium" | "long";
+
+/** Global Scene Memory default (local preference). Never inherit/off. */
+export type SimulationGlobalMemoryMode = "auto" | "hybrid";
+
+export type SceneMemoryKind = "event" | "fact" | "object" | "decision";
+
+export type SceneMemoryOrigin =
+  | "user_created"
+  | "user_edited"
+  | "ai_auto"
+  | "ai_confirmed"
+  | "user_confirmed";
+
+export type SceneMemoryExtractionStatus =
+  | "pending"
+  | "running"
+  | "completed"
+  | "failed";
+
+export type SceneMemoryCandidateStatus =
+  | "pending"
+  | "confirmed"
+  | "dismissed";
+
+export type SimulationEffectiveMemoryMode = "auto" | "hybrid" | "off";
+
+export type SceneMemoryExtraction = {
+  id: string;
+  session_id: string;
+  source_assistant_message_id: string;
+  source_response_group_id: string;
+  status: SceneMemoryExtractionStatus;
+  effective_mode: SimulationEffectiveMemoryMode;
+  error_code: string | null;
+  created_count: number;
+  created_at: string;
+  updated_at: string;
+};
+
+/**
+ * Flattened from Rust `SceneMemoryCandidateView`
+ * (`candidate` + timeline fields).
+ */
+export type SceneMemoryCandidateView = {
+  id: string;
+  session_id: string;
+  extraction_id: string | null;
+  kind: SceneMemoryKind;
+  draft_content: string;
+  subject: string | null;
+  source_assistant_message_id: string;
+  source_response_group_id: string;
+  source_user_message_id: string | null;
+  status: SceneMemoryCandidateStatus;
+  created_at: string;
+  updated_at: string;
+  on_active_timeline: boolean;
+  source_version_index: number | null;
+};
+
 export type SceneConfig = {
   location: string;
   time: string;
@@ -36,9 +101,38 @@ export type SimulationSession = {
   scene_brief: string;
   session_instructions: string;
   scene_config: SceneConfig;
+  /** Scene Memory mode override. Roleplay ignores this field. */
+  memory_mode: SimulationMemoryMode;
+  /** Expected story scale. Roleplay stores medium and ignores at runtime. */
+  story_length: SimulationStoryLength;
   provider_model: string | null;
   created_at: string;
   updated_at: string;
+};
+
+/** Confirmed Scene Memory row (soft-deleted rows keep tombstones). */
+export type SceneMemory = {
+  id: string;
+  session_id: string;
+  kind: SceneMemoryKind;
+  content: string;
+  subject: string | null;
+  source_assistant_message_id: string;
+  source_response_group_id: string;
+  source_user_message_id: string | null;
+  origin: SceneMemoryOrigin;
+  user_deleted: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+/**
+ * List view with dynamically computed timeline flag.
+ * Flattened from Rust `SceneMemoryView` (`memory` + timeline fields).
+ */
+export type SceneMemoryView = SceneMemory & {
+  on_active_timeline: boolean;
+  source_version_index: number | null;
 };
 
 export type ParticipantSnapshot = {
@@ -142,6 +236,13 @@ export type SimulationHistoryUsage = {
   trimmed_by_total_budget: boolean;
 };
 
+export type SimulationMemoryUsage = {
+  budget: number;
+  memory_chars: number;
+  memory_count: number;
+  memory_truncated: boolean;
+};
+
 /** Per-turn prompt accounting from the Rust context builder (not persisted). */
 export type SimulationContextUsage = {
   any_truncated_or_omitted: boolean;
@@ -158,6 +259,8 @@ export type SimulationContextUsage = {
   user_text_budget: number;
   cards: SimulationCardsUsage;
   history: SimulationHistoryUsage;
+  /** Present on newer turns; optional for older in-session cache / Roleplay. */
+  memory?: SimulationMemoryUsage;
 };
 
 export type SimulationSendTurnResult = {

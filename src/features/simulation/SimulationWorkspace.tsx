@@ -5,15 +5,23 @@ import { Icon } from "../../components/Icon";
 import { useT } from "../../i18n";
 import {
   archiveSimulationSession,
+  confirmSceneMemoryCandidate,
+  createSceneMemory,
   createSimulationParticipant,
   createSimulationSession,
+  deleteSceneMemory,
   deleteSimulationParticipant,
   deleteSimulationSession,
+  dismissSceneMemoryCandidate,
   getSimulationSession,
+  listSceneMemories,
+  listSceneMemoryCandidates,
+  listSceneMemoryExtractions,
   listSimulationMessages,
   listSimulationParticipants,
   listSimulationSessions,
   refreshSimulationParticipant,
+  retrySceneMemoryExtraction,
   simulationCancelTurn,
   simulationContinueTurn,
   simulationEditResendTurn,
@@ -21,15 +29,23 @@ import {
   simulationSetActiveVersion,
   simulationSendTurn,
   unarchiveSimulationSession,
+  updateSceneMemory,
   updateSimulationSession,
 } from "../../services/simulation";
-import type { Project } from "../../types/project";
+import { formatProjectStatus, type Project } from "../../types/project";
 import type {
   SceneConfig,
+  SceneMemoryCandidateView,
+  SceneMemoryExtraction,
+  SceneMemoryKind,
+  SceneMemoryOrigin,
+  SceneMemoryView,
   SimulationContextUsage,
+  SimulationMemoryMode,
   SimulationMessage,
   SimulationParticipant,
   SimulationSession,
+  SimulationStoryLength,
 } from "../../types/simulation";
 import {
   canAddSimulationParticipant,
@@ -62,7 +78,117 @@ type SimulationWorkspaceProps = {
 
 type ConfirmState =
   | { kind: "closed" }
-  | { kind: "delete-session"; session: SimulationSession };
+  | { kind: "delete-session"; session: SimulationSession }
+  | { kind: "delete-memory"; memoryId: string };
+
+const SCENE_MEMORY_KINDS: SceneMemoryKind[] = [
+  "event",
+  "fact",
+  "object",
+  "decision",
+];
+
+const SCENE_MEMORY_MODES: SimulationMemoryMode[] = [
+  "inherit",
+  "auto",
+  "hybrid",
+  "off",
+];
+
+const STORY_LENGTHS: SimulationStoryLength[] = ["short", "medium", "long"];
+
+function isSimulationMemoryMode(value: string): value is SimulationMemoryMode {
+  return (SCENE_MEMORY_MODES as readonly string[]).includes(value);
+}
+
+function isSimulationStoryLength(
+  value: string,
+): value is SimulationStoryLength {
+  return (STORY_LENGTHS as readonly string[]).includes(value);
+}
+
+function isSceneMemoryKind(value: string): value is SceneMemoryKind {
+  return (SCENE_MEMORY_KINDS as readonly string[]).includes(value);
+}
+
+function latestCompleteActiveAssistant(
+  messages: SimulationMessage[],
+): SimulationMessage | null {
+  let latest: SimulationMessage | null = null;
+  for (const message of messages) {
+    if (
+      message.speaker !== "assistant" ||
+      message.status !== "complete" ||
+      !message.is_active_version
+    ) {
+      continue;
+    }
+    if (!latest || message.seq > latest.seq) {
+      latest = message;
+    }
+  }
+  return latest;
+}
+
+function sceneMemoryKindLabelKey(
+  kind: SceneMemoryKind,
+):
+  | "simulation.memory.kind.event"
+  | "simulation.memory.kind.fact"
+  | "simulation.memory.kind.object"
+  | "simulation.memory.kind.decision" {
+  switch (kind) {
+    case "event":
+      return "simulation.memory.kind.event";
+    case "fact":
+      return "simulation.memory.kind.fact";
+    case "object":
+      return "simulation.memory.kind.object";
+    case "decision":
+      return "simulation.memory.kind.decision";
+  }
+}
+
+function sceneMemoryOriginLabelKey(
+  origin: SceneMemoryOrigin,
+):
+  | "simulation.memory.origin.ai_auto"
+  | "simulation.memory.origin.ai_confirmed"
+  | "simulation.memory.origin.user_confirmed"
+  | "simulation.memory.origin.user_created"
+  | "simulation.memory.origin.user_edited" {
+  switch (origin) {
+    case "ai_auto":
+      return "simulation.memory.origin.ai_auto";
+    case "ai_confirmed":
+      return "simulation.memory.origin.ai_confirmed";
+    case "user_confirmed":
+      return "simulation.memory.origin.user_confirmed";
+    case "user_created":
+      return "simulation.memory.origin.user_created";
+    case "user_edited":
+      return "simulation.memory.origin.user_edited";
+  }
+}
+
+function latestExtractionForSource(
+  extractions: SceneMemoryExtraction[],
+  sourceAssistantMessageId: string | null,
+): SceneMemoryExtraction | null {
+  if (!sourceAssistantMessageId) {
+    return null;
+  }
+  let latest: SceneMemoryExtraction | null = null;
+  for (const row of extractions) {
+    if (row.source_assistant_message_id !== sourceAssistantMessageId) {
+      continue;
+    }
+    if (!latest || row.updated_at > latest.updated_at) {
+      latest = row;
+    }
+  }
+  return latest;
+}
 
 function formatUpdatedAt(value: string): string {
   try {
@@ -112,6 +238,45 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
   );
   const [sceneConfigBusy, setSceneConfigBusy] = useState(false);
   const [sceneConfigError, setSceneConfigError] = useState<string | null>(null);
+  const [memoryModeDraft, setMemoryModeDraft] =
+    useState<SimulationMemoryMode>("inherit");
+  const [memoryModeBusy, setMemoryModeBusy] = useState(false);
+  const [memoryModeError, setMemoryModeError] = useState<string | null>(null);
+  const [storyLengthDraft, setStoryLengthDraft] =
+    useState<SimulationStoryLength>("medium");
+  const [storyLengthBusy, setStoryLengthBusy] = useState(false);
+  const [storyLengthError, setStoryLengthError] = useState<string | null>(null);
+  const [sceneMemories, setSceneMemories] = useState<SceneMemoryView[]>([]);
+  const [memoryCandidates, setMemoryCandidates] = useState<
+    SceneMemoryCandidateView[]
+  >([]);
+  const [memoryExtractions, setMemoryExtractions] = useState<
+    SceneMemoryExtraction[]
+  >([]);
+  const [includeInactiveTimeline, setIncludeInactiveTimeline] = useState(false);
+  const [memoriesBusy, setMemoriesBusy] = useState(false);
+  const [memoriesError, setMemoriesError] = useState<string | null>(null);
+  const [candidatesBusy, setCandidatesBusy] = useState(false);
+  const [createMemoryKind, setCreateMemoryKind] =
+    useState<SceneMemoryKind>("fact");
+  const [createMemoryContent, setCreateMemoryContent] = useState("");
+  const [createMemorySubject, setCreateMemorySubject] = useState("");
+  const [createMemoryBusy, setCreateMemoryBusy] = useState(false);
+  const [editingMemoryId, setEditingMemoryId] = useState<string | null>(null);
+  const [editMemoryKind, setEditMemoryKind] = useState<SceneMemoryKind>("fact");
+  const [editMemoryContent, setEditMemoryContent] = useState("");
+  const [editMemorySubject, setEditMemorySubject] = useState("");
+  const [editMemoryBusy, setEditMemoryBusy] = useState(false);
+  const [editingCandidateId, setEditingCandidateId] = useState<string | null>(
+    null,
+  );
+  const [editCandidateKind, setEditCandidateKind] =
+    useState<SceneMemoryKind>("fact");
+  const [editCandidateContent, setEditCandidateContent] = useState("");
+  const [editCandidateSubject, setEditCandidateSubject] = useState("");
+  const [candidateActionBusy, setCandidateActionBusy] = useState(false);
+  const [extractRetryBusy, setExtractRetryBusy] = useState(false);
+  const [expectingExtraction, setExpectingExtraction] = useState(false);
   /** Ephemeral: ContextUsage keyed by assistant message id (session-local only). */
   const [contextUsageByAssistantId, setContextUsageByAssistantId] = useState<
     Record<string, SimulationContextUsage>
@@ -148,6 +313,7 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
   const loadGenerationRef = useRef(0);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const syncedInstructionsSessionIdRef = useRef<string | null>(null);
+  const expectExtractionUntilRef = useRef(0);
 
   const activeSession =
     sessions.find((item) => item.id === activeSessionId) ?? null;
@@ -190,6 +356,72 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
     }
     return ids;
   }, [participants]);
+  const memorySourceAssistant = useMemo(
+    () => latestCompleteActiveAssistant(messages),
+    [messages],
+  );
+  const latestSourceExtraction = useMemo(
+    () =>
+      latestExtractionForSource(
+        memoryExtractions,
+        memorySourceAssistant?.id ?? null,
+      ),
+    [memoryExtractions, memorySourceAssistant?.id],
+  );
+  const extractionInFlight =
+    latestSourceExtraction?.status === "pending" ||
+    latestSourceExtraction?.status === "running";
+  const activeAssistantVersionKey = useMemo(
+    () =>
+      messages
+        .filter(
+          (item) =>
+            item.speaker === "assistant" &&
+            item.status === "complete" &&
+            item.is_active_version,
+        )
+        .map((item) => item.id)
+        .sort()
+        .join("|"),
+    [messages],
+  );
+
+  useEffect(() => {
+    if (!activeAssistantVersionKey || activeSession?.mode !== "scene") {
+      setExpectingExtraction(false);
+      return;
+    }
+    if ((activeSession.memory_mode ?? "inherit") === "off") {
+      setExpectingExtraction(false);
+      return;
+    }
+    // Cover the race before the background job inserts a Running row.
+    expectExtractionUntilRef.current = Date.now() + 12_000;
+    setExpectingExtraction(true);
+    const handle = window.setTimeout(() => {
+      setExpectingExtraction(false);
+    }, 12_000);
+    return () => {
+      window.clearTimeout(handle);
+    };
+  }, [activeAssistantVersionKey, activeSession?.mode, activeSession?.memory_mode]);
+
+  useEffect(() => {
+    if (
+      latestSourceExtraction &&
+      (latestSourceExtraction.status === "completed" ||
+        latestSourceExtraction.status === "failed" ||
+        latestSourceExtraction.status === "running" ||
+        latestSourceExtraction.status === "pending")
+    ) {
+      if (
+        latestSourceExtraction.status === "completed" ||
+        latestSourceExtraction.status === "failed"
+      ) {
+        setExpectingExtraction(false);
+      }
+    }
+  }, [latestSourceExtraction]);
 
   const canAddCast =
     activeSession != null &&
@@ -295,6 +527,15 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
     setSessionInstructionsError(null);
     setSceneConfigDraft(emptySceneConfig());
     setSceneConfigError(null);
+    setMemoryModeDraft("inherit");
+    setMemoryModeError(null);
+    setSceneMemories([]);
+    setIncludeInactiveTimeline(false);
+    setMemoriesError(null);
+    setCreateMemoryKind("fact");
+    setCreateMemoryContent("");
+    setCreateMemorySubject("");
+    setEditingMemoryId(null);
     setContextUsageByAssistantId({});
     setListError(null);
     setWorkspaceError(null);
@@ -346,13 +587,130 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
     setSessionInstructionsError(null);
     setSceneConfigDraft(listed.scene_config ?? emptySceneConfig());
     setSceneConfigError(null);
+    setMemoryModeDraft(listed.memory_mode ?? "inherit");
+    setMemoryModeError(null);
+    setStoryLengthDraft(listed.story_length ?? "medium");
+    setStoryLengthError(null);
+    setIncludeInactiveTimeline(false);
+    setEditingMemoryId(null);
+    setEditingCandidateId(null);
+    setCreateMemoryContent("");
+    setCreateMemorySubject("");
+    setCreateMemoryKind("fact");
+    setMemoryCandidates([]);
+    setMemoryExtractions([]);
     setTurnInstructionsDraft("");
     syncedInstructionsSessionIdRef.current = activeSessionId;
   }, [activeSessionId, sessions]);
 
   useEffect(() => {
+    if (!activeSessionId || activeSession?.mode !== "scene") {
+      setSceneMemories([]);
+      setMemoryCandidates([]);
+      setMemoryExtractions([]);
+      setMemoriesError(null);
+      return;
+    }
+    const sessionId = activeSessionId;
+    let cancelled = false;
+    setMemoriesBusy(true);
+    setCandidatesBusy(true);
+    setMemoriesError(null);
+    void (async () => {
+      try {
+        const [listed, candidates, extractions] = await Promise.all([
+          listSceneMemories({
+            sessionId,
+            includeInactiveTimeline,
+          }),
+          listSceneMemoryCandidates({
+            sessionId,
+            includeInactiveTimeline,
+          }),
+          listSceneMemoryExtractions(sessionId),
+        ]);
+        if (
+          cancelled ||
+          activeSessionIdRef.current !== sessionId ||
+          projectIdRef.current !== project.id
+        ) {
+          return;
+        }
+        setSceneMemories(listed);
+        setMemoryCandidates(candidates);
+        setMemoryExtractions(extractions);
+      } catch {
+        if (
+          cancelled ||
+          activeSessionIdRef.current !== sessionId ||
+          projectIdRef.current !== project.id
+        ) {
+          return;
+        }
+        setMemoriesError(t("simulation.memory.loadError"));
+      } finally {
+        if (!cancelled && activeSessionIdRef.current === sessionId) {
+          setMemoriesBusy(false);
+          setCandidatesBusy(false);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    activeSessionId,
+    activeSession?.mode,
+    includeInactiveTimeline,
+    activeAssistantVersionKey,
+    project.id,
+    t,
+  ]);
+
+  useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ block: "end" });
   }, [messages, sending]);
+
+  // Poll extraction status while a source job may still be in flight.
+  useEffect(() => {
+    if (!activeSessionId || activeSession?.mode !== "scene") {
+      return;
+    }
+    if ((activeSession.memory_mode ?? "inherit") === "off") {
+      return;
+    }
+    const awaitingRow =
+      expectingExtraction &&
+      !!memorySourceAssistant &&
+      !latestSourceExtraction;
+    if (!extractionInFlight && !awaitingRow) {
+      return;
+    }
+    const sessionId = activeSessionId;
+    const projectId = project.id;
+    const handle = window.setInterval(() => {
+      if (
+        activeSessionIdRef.current !== sessionId ||
+        projectIdRef.current !== projectId
+      ) {
+        return;
+      }
+      void reloadSceneMemories(sessionId);
+    }, 1500);
+    return () => {
+      window.clearInterval(handle);
+    };
+  }, [
+    activeSessionId,
+    activeSession?.mode,
+    activeSession?.memory_mode,
+    extractionInFlight,
+    expectingExtraction,
+    memorySourceAssistant,
+    latestSourceExtraction,
+    project.id,
+    includeInactiveTimeline,
+  ]);
 
   // Poll only while this session has a pending assistant message.
   useEffect(() => {
@@ -392,6 +750,7 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
     sceneBrief: string;
     sessionInstructions: string;
     sceneConfig: SceneConfig;
+    storyLength: SimulationStoryLength;
     participantEntryIds: string[];
   }) {
     setCreateBusy(true);
@@ -404,6 +763,7 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
         sceneBrief: input.mode === "roleplay" ? input.sceneBrief || null : null,
         sessionInstructions: input.sessionInstructions || null,
         sceneConfig: input.mode === "scene" ? input.sceneConfig : null,
+        storyLength: input.mode === "scene" ? input.storyLength : null,
         participantEntryIds:
           input.mode === "scene" ? input.participantEntryIds : null,
       });
@@ -642,10 +1002,335 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
         prev.map((item) => (item.id === updated.id ? updated : item)),
       );
       setSceneConfigDraft(updated.scene_config);
+      setMemoryModeDraft(updated.memory_mode ?? "inherit");
+      setStoryLengthDraft(updated.story_length ?? "medium");
     } catch (error) {
       setSceneConfigError(t(simulationErrorMessageKey(error)));
     } finally {
       setSceneConfigBusy(false);
+    }
+  }
+
+  async function handleSaveMemoryMode() {
+    if (!activeSession || memoryModeBusy || !sessionWritable) {
+      return;
+    }
+    if (activeSession.mode !== "scene") {
+      return;
+    }
+    setMemoryModeBusy(true);
+    setMemoryModeError(null);
+    try {
+      const updated = await updateSimulationSession({
+        id: activeSession.id,
+        title: activeSession.title,
+        sceneBrief: activeSession.scene_brief,
+        sessionInstructions: activeSession.session_instructions,
+        sceneConfig: activeSession.scene_config,
+        memoryMode: memoryModeDraft,
+        providerModel: activeSession.provider_model,
+      });
+      if (projectIdRef.current !== project.id) {
+        return;
+      }
+      setSessions((prev) =>
+        prev.map((item) => (item.id === updated.id ? updated : item)),
+      );
+      setMemoryModeDraft(updated.memory_mode ?? "inherit");
+      setStoryLengthDraft(updated.story_length ?? "medium");
+    } catch (error) {
+      setMemoryModeError(t(simulationErrorMessageKey(error)));
+    } finally {
+      setMemoryModeBusy(false);
+    }
+  }
+
+  async function handleSaveStoryLength() {
+    if (!activeSession || storyLengthBusy || !sessionWritable) {
+      return;
+    }
+    if (activeSession.mode !== "scene") {
+      return;
+    }
+    setStoryLengthBusy(true);
+    setStoryLengthError(null);
+    try {
+      const updated = await updateSimulationSession({
+        id: activeSession.id,
+        title: activeSession.title,
+        sceneBrief: activeSession.scene_brief,
+        sessionInstructions: activeSession.session_instructions,
+        sceneConfig: activeSession.scene_config,
+        storyLength: storyLengthDraft,
+        providerModel: activeSession.provider_model,
+      });
+      if (projectIdRef.current !== project.id) {
+        return;
+      }
+      setSessions((prev) =>
+        prev.map((item) => (item.id === updated.id ? updated : item)),
+      );
+      setStoryLengthDraft(updated.story_length ?? "medium");
+      setMemoryModeDraft(updated.memory_mode ?? "inherit");
+    } catch (error) {
+      setStoryLengthError(t(simulationErrorMessageKey(error)));
+    } finally {
+      setStoryLengthBusy(false);
+    }
+  }
+
+  async function reloadSceneMemories(sessionId: string) {
+    try {
+      const [listed, candidates, extractions] = await Promise.all([
+        listSceneMemories({
+          sessionId,
+          includeInactiveTimeline,
+        }),
+        listSceneMemoryCandidates({
+          sessionId,
+          includeInactiveTimeline,
+        }),
+        listSceneMemoryExtractions(sessionId),
+      ]);
+      if (activeSessionIdRef.current !== sessionId) {
+        return;
+      }
+      setSceneMemories(listed);
+      setMemoryCandidates(candidates);
+      setMemoryExtractions(extractions);
+      setMemoriesError(null);
+    } catch {
+      if (activeSessionIdRef.current === sessionId) {
+        setMemoriesError(t("simulation.memory.loadError"));
+      }
+    }
+  }
+
+  async function handleCreateSceneMemory() {
+    if (
+      !activeSessionId ||
+      !sessionWritable ||
+      createMemoryBusy ||
+      !memorySourceAssistant
+    ) {
+      return;
+    }
+    const content = createMemoryContent.trim();
+    if (!content) {
+      return;
+    }
+    const sessionId = activeSessionId;
+    setCreateMemoryBusy(true);
+    setMemoriesError(null);
+    try {
+      await createSceneMemory({
+        sessionId,
+        kind: createMemoryKind,
+        content,
+        subject: createMemorySubject.trim() || null,
+        sourceAssistantMessageId: memorySourceAssistant.id,
+      });
+      if (activeSessionIdRef.current !== sessionId) {
+        return;
+      }
+      setCreateMemoryContent("");
+      setCreateMemorySubject("");
+      await reloadSceneMemories(sessionId);
+    } catch {
+      if (activeSessionIdRef.current === sessionId) {
+        setMemoriesError(t("simulation.memory.saveError"));
+      }
+    } finally {
+      setCreateMemoryBusy(false);
+    }
+  }
+
+  function handleStartEditMemory(memory: SceneMemoryView) {
+    if (!sessionWritable || editMemoryBusy) {
+      return;
+    }
+    setEditingMemoryId(memory.id);
+    setEditMemoryKind(memory.kind);
+    setEditMemoryContent(memory.content);
+    setEditMemorySubject(memory.subject ?? "");
+    setMemoriesError(null);
+  }
+
+  function handleCancelEditMemory() {
+    if (editMemoryBusy) {
+      return;
+    }
+    setEditingMemoryId(null);
+  }
+
+  async function handleSaveEditMemory() {
+    if (!activeSessionId || !editingMemoryId || !sessionWritable || editMemoryBusy) {
+      return;
+    }
+    const content = editMemoryContent.trim();
+    if (!content) {
+      return;
+    }
+    const sessionId = activeSessionId;
+    const memoryId = editingMemoryId;
+    setEditMemoryBusy(true);
+    setMemoriesError(null);
+    try {
+      await updateSceneMemory({
+        id: memoryId,
+        kind: editMemoryKind,
+        content,
+        subject: editMemorySubject.trim() || null,
+      });
+      if (activeSessionIdRef.current !== sessionId) {
+        return;
+      }
+      setEditingMemoryId(null);
+      await reloadSceneMemories(sessionId);
+    } catch {
+      if (activeSessionIdRef.current === sessionId) {
+        setMemoriesError(t("simulation.memory.saveError"));
+      }
+    } finally {
+      setEditMemoryBusy(false);
+    }
+  }
+
+  async function handleDeleteSceneMemory(memoryId: string) {
+    if (!activeSessionId || confirmBusy) {
+      return;
+    }
+    const sessionId = activeSessionId;
+    setConfirmBusy(true);
+    try {
+      await deleteSceneMemory(memoryId);
+      if (activeSessionIdRef.current !== sessionId) {
+        return;
+      }
+      setConfirm({ kind: "closed" });
+      if (editingMemoryId === memoryId) {
+        setEditingMemoryId(null);
+      }
+      await reloadSceneMemories(sessionId);
+    } catch {
+      if (activeSessionIdRef.current === sessionId) {
+        setMemoriesError(t("simulation.memory.saveError"));
+        setConfirm({ kind: "closed" });
+      }
+    } finally {
+      setConfirmBusy(false);
+    }
+  }
+
+  function handleStartEditCandidate(candidate: SceneMemoryCandidateView) {
+    if (!sessionWritable || candidateActionBusy) {
+      return;
+    }
+    setEditingCandidateId(candidate.id);
+    setEditCandidateKind(candidate.kind);
+    setEditCandidateContent(candidate.draft_content);
+    setEditCandidateSubject(candidate.subject ?? "");
+    setMemoriesError(null);
+  }
+
+  function handleCancelEditCandidate() {
+    if (candidateActionBusy) {
+      return;
+    }
+    setEditingCandidateId(null);
+  }
+
+  async function handleConfirmCandidate(
+    candidateId: string,
+    edited: boolean,
+  ) {
+    if (!activeSessionId || !sessionWritable || candidateActionBusy) {
+      return;
+    }
+    const sessionId = activeSessionId;
+    setCandidateActionBusy(true);
+    setMemoriesError(null);
+    try {
+      if (edited) {
+        const content = editCandidateContent.trim();
+        if (!content) {
+          return;
+        }
+        await confirmSceneMemoryCandidate({
+          id: candidateId,
+          kind: editCandidateKind,
+          content,
+          subject: editCandidateSubject.trim() || null,
+        });
+      } else {
+        await confirmSceneMemoryCandidate({ id: candidateId });
+      }
+      if (activeSessionIdRef.current !== sessionId) {
+        return;
+      }
+      setEditingCandidateId(null);
+      await reloadSceneMemories(sessionId);
+    } catch {
+      if (activeSessionIdRef.current === sessionId) {
+        setMemoriesError(t("simulation.memory.candidateError"));
+      }
+    } finally {
+      setCandidateActionBusy(false);
+    }
+  }
+
+  async function handleDismissCandidate(candidateId: string) {
+    if (!activeSessionId || !sessionWritable || candidateActionBusy) {
+      return;
+    }
+    const sessionId = activeSessionId;
+    setCandidateActionBusy(true);
+    setMemoriesError(null);
+    try {
+      await dismissSceneMemoryCandidate(candidateId);
+      if (activeSessionIdRef.current !== sessionId) {
+        return;
+      }
+      if (editingCandidateId === candidateId) {
+        setEditingCandidateId(null);
+      }
+      await reloadSceneMemories(sessionId);
+    } catch {
+      if (activeSessionIdRef.current === sessionId) {
+        setMemoriesError(t("simulation.memory.candidateError"));
+      }
+    } finally {
+      setCandidateActionBusy(false);
+    }
+  }
+
+  async function handleRetryExtraction() {
+    if (
+      !activeSessionId ||
+      !sessionWritable ||
+      !memorySourceAssistant ||
+      extractRetryBusy
+    ) {
+      return;
+    }
+    const sessionId = activeSessionId;
+    setExtractRetryBusy(true);
+    setMemoriesError(null);
+    try {
+      await retrySceneMemoryExtraction({
+        sessionId,
+        sourceAssistantMessageId: memorySourceAssistant.id,
+      });
+      if (activeSessionIdRef.current !== sessionId) {
+        return;
+      }
+      await reloadSceneMemories(sessionId);
+    } catch {
+      if (activeSessionIdRef.current === sessionId) {
+        setMemoriesError(t("simulation.memory.extract.loadError"));
+      }
+    } finally {
+      setExtractRetryBusy(false);
     }
   }
 
@@ -950,19 +1635,32 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
   return (
     <div className="simulation-workspace">
       <header className="simulation-workspace__toolbar">
-        <button
-          type="button"
-          className="button--ghost simulation-workspace__back"
-          onClick={onBack}
-        >
-          <Icon name="sidebar" size={16} />
-          {t("simulation.workspace.back")}
-        </button>
-        <div className="simulation-workspace__heading">
-          <h1 className="simulation-workspace__title">{project.name}</h1>
-          <p className="simulation-workspace__meta">
-            {t("simulation.workspace.title")}
-          </p>
+        <div className="simulation-workspace__toolbar-start">
+          <button
+            type="button"
+            className="button--ghost button--sm simulation-workspace__back"
+            onClick={onBack}
+          >
+            <Icon name="arrowLeft" size={14} />
+            {t("simulation.workspace.back")}
+          </button>
+          <h2
+            className="simulation-workspace__title"
+            title={project.description || project.name}
+          >
+            {project.name}
+          </h2>
+          <span className="status-chip" data-status={project.status}>
+            {formatProjectStatus(project.status)}
+          </span>
+          {project.description ? (
+            <span
+              className="simulation-workspace__meta"
+              title={project.description}
+            >
+              {project.description}
+            </span>
+          ) : null}
         </div>
       </header>
 
@@ -1612,6 +2310,525 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
                     : t("simulation.sceneConfig.save")}
                 </button>
               ) : null}
+
+              <div className="settings-stack">
+                <label className="field">
+                  <span>{t("simulation.storyLength")}</span>
+                  <select
+                    value={storyLengthDraft}
+                    disabled={storyLengthBusy || !sessionWritable}
+                    aria-label={t("simulation.storyLength")}
+                    onChange={(event) => {
+                      const next = event.target.value;
+                      if (isSimulationStoryLength(next)) {
+                        setStoryLengthDraft(next);
+                      }
+                    }}
+                  >
+                    {STORY_LENGTHS.map((value) => (
+                      <option key={value} value={value}>
+                        {t(`simulation.storyLength.${value}`)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <p className="settings-note">
+                  {t("simulation.storyLength.sessionHint")}
+                </p>
+                <p className="settings-note">
+                  {t(`simulation.storyLength.${storyLengthDraft}.detail`)}
+                </p>
+                {storyLengthError ? (
+                  <p className="status status--error">{storyLengthError}</p>
+                ) : null}
+                {sessionWritable ? (
+                  <button
+                    type="button"
+                    className="button--secondary"
+                    disabled={
+                      storyLengthBusy ||
+                      storyLengthDraft ===
+                        (activeSession.story_length ?? "medium")
+                    }
+                    onClick={() => void handleSaveStoryLength()}
+                  >
+                    {storyLengthBusy
+                      ? t("common.saving")
+                      : t("simulation.storyLength.save")}
+                  </button>
+                ) : null}
+              </div>
+
+              <div className="settings-stack">
+                <label className="field">
+                  <span>{t("simulation.memory.mode")}</span>
+                  <select
+                    value={memoryModeDraft}
+                    disabled={memoryModeBusy || !sessionWritable}
+                    aria-label={t("simulation.memory.mode")}
+                    onChange={(event) => {
+                      const next = event.target.value;
+                      if (isSimulationMemoryMode(next)) {
+                        setMemoryModeDraft(next);
+                      }
+                    }}
+                  >
+                    <option value="inherit">
+                      {t("simulation.memory.mode.inherit")}
+                    </option>
+                    <option value="auto">
+                      {t("simulation.memory.mode.auto")}
+                    </option>
+                    <option value="hybrid">
+                      {t("simulation.memory.mode.hybrid")}
+                    </option>
+                    <option value="off">
+                      {t("simulation.memory.mode.off")}
+                    </option>
+                  </select>
+                </label>
+                <p className="settings-note">{t("simulation.memory.modeHint")}</p>
+                {memoryModeError ? (
+                  <p className="status status--error">{memoryModeError}</p>
+                ) : null}
+                {sessionWritable ? (
+                  <button
+                    type="button"
+                    className="button--secondary"
+                    disabled={
+                      memoryModeBusy ||
+                      memoryModeDraft ===
+                        (activeSession.memory_mode ?? "inherit")
+                    }
+                    onClick={() => void handleSaveMemoryMode()}
+                  >
+                    {memoryModeBusy
+                      ? t("common.saving")
+                      : t("simulation.memory.saveMode")}
+                  </button>
+                ) : null}
+              </div>
+
+              <div className="settings-stack">
+                <h3>{t("simulation.memory.title")}</h3>
+                <label className="field">
+                  <span>
+                    <input
+                      type="checkbox"
+                      checked={includeInactiveTimeline}
+                      disabled={memoriesBusy || candidatesBusy}
+                      onChange={(event) =>
+                        setIncludeInactiveTimeline(event.target.checked)
+                      }
+                    />{" "}
+                    {t("simulation.memory.showInactive")}
+                  </span>
+                </label>
+                {memoriesError ? (
+                  <p className="status status--error">{memoriesError}</p>
+                ) : null}
+
+                {latestSourceExtraction?.status === "pending" ||
+                latestSourceExtraction?.status === "running" ||
+                (expectingExtraction && !latestSourceExtraction) ? (
+                  <p className="settings-note">
+                    {t("simulation.memory.extract.running")}
+                  </p>
+                ) : null}
+                {latestSourceExtraction?.status === "completed" ? (
+                  <p className="settings-note">
+                    {t("simulation.memory.extract.completed", {
+                      n: String(latestSourceExtraction.created_count),
+                    })}
+                  </p>
+                ) : null}
+                {latestSourceExtraction?.status === "failed" ? (
+                  <div className="settings-stack">
+                    <p className="status status--error">
+                      {t("simulation.memory.extract.failed")}
+                    </p>
+                    {sessionWritable ? (
+                      <button
+                        type="button"
+                        className="button--secondary"
+                        disabled={extractRetryBusy || !memorySourceAssistant}
+                        onClick={() => void handleRetryExtraction()}
+                      >
+                        {extractRetryBusy
+                          ? t("common.saving")
+                          : t("simulation.memory.extract.retry")}
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                <h4>{t("simulation.memory.candidatesTitle")}</h4>
+                <p className="settings-note">
+                  {t("simulation.memory.candidateHint")}
+                  {memoryCandidates.length > 0
+                    ? ` · ${t("simulation.memory.candidatesCount", {
+                        n: String(memoryCandidates.length),
+                      })}`
+                    : ""}
+                </p>
+                {memoryCandidates.length === 0 && !candidatesBusy ? (
+                  <p className="settings-note">
+                    {t("simulation.memory.candidatesEmpty")}
+                  </p>
+                ) : (
+                  <ul className="settings-stack">
+                    {memoryCandidates.map((candidate) => (
+                      <li key={candidate.id} className="settings-note">
+                        {editingCandidateId === candidate.id ? (
+                          <div className="settings-stack">
+                            <label className="field">
+                              <span>{t("simulation.memory.kind")}</span>
+                              <select
+                                value={editCandidateKind}
+                                disabled={candidateActionBusy}
+                                onChange={(event) => {
+                                  const next = event.target.value;
+                                  if (isSceneMemoryKind(next)) {
+                                    setEditCandidateKind(next);
+                                  }
+                                }}
+                              >
+                                {SCENE_MEMORY_KINDS.map((kind) => (
+                                  <option key={kind} value={kind}>
+                                    {t(sceneMemoryKindLabelKey(kind))}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <label className="field">
+                              <span>{t("simulation.memory.content")}</span>
+                              <textarea
+                                rows={3}
+                                value={editCandidateContent}
+                                disabled={candidateActionBusy}
+                                onChange={(event) =>
+                                  setEditCandidateContent(event.target.value)
+                                }
+                              />
+                            </label>
+                            <label className="field">
+                              <span>
+                                {t("simulation.memory.subjectOptional")}
+                              </span>
+                              <input
+                                type="text"
+                                value={editCandidateSubject}
+                                disabled={candidateActionBusy}
+                                onChange={(event) =>
+                                  setEditCandidateSubject(event.target.value)
+                                }
+                              />
+                            </label>
+                            <div className="dialog__actions">
+                              <button
+                                type="button"
+                                className="button--secondary"
+                                disabled={candidateActionBusy}
+                                onClick={handleCancelEditCandidate}
+                              >
+                                {t("simulation.memory.cancelEdit")}
+                              </button>
+                              <button
+                                type="button"
+                                className="button--primary"
+                                disabled={
+                                  candidateActionBusy ||
+                                  editCandidateContent.trim().length === 0
+                                }
+                                onClick={() =>
+                                  void handleConfirmCandidate(
+                                    candidate.id,
+                                    true,
+                                  )
+                                }
+                              >
+                                {candidateActionBusy
+                                  ? t("common.saving")
+                                  : t("simulation.memory.confirmEdit")}
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <>
+                            <div>
+                              <strong>
+                                {t(sceneMemoryKindLabelKey(candidate.kind))}
+                              </strong>
+                              {candidate.subject
+                                ? ` · ${candidate.subject}`
+                                : ""}
+                            </div>
+                            <div>{candidate.draft_content}</div>
+                            <div>
+                              {candidate.source_version_index != null
+                                ? t("simulation.memory.sourceVersion", {
+                                    n: String(candidate.source_version_index),
+                                  })
+                                : t("simulation.memory.sourceUnknown")}
+                              {" · "}
+                              {candidate.on_active_timeline
+                                ? t("simulation.memory.onTimeline")
+                                : t("simulation.memory.offTimeline")}
+                            </div>
+                            {sessionWritable ? (
+                              <div className="dialog__actions">
+                                <button
+                                  type="button"
+                                  className="button--primary"
+                                  disabled={
+                                    candidateActionBusy ||
+                                    memoriesBusy ||
+                                    createMemoryBusy
+                                  }
+                                  onClick={() =>
+                                    void handleConfirmCandidate(
+                                      candidate.id,
+                                      false,
+                                    )
+                                  }
+                                >
+                                  {t("simulation.memory.confirm")}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="button--secondary"
+                                  disabled={
+                                    candidateActionBusy ||
+                                    memoriesBusy ||
+                                    createMemoryBusy
+                                  }
+                                  onClick={() =>
+                                    handleStartEditCandidate(candidate)
+                                  }
+                                >
+                                  {t("simulation.memory.edit")}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="button--ghost"
+                                  disabled={
+                                    candidateActionBusy ||
+                                    memoriesBusy ||
+                                    createMemoryBusy
+                                  }
+                                  onClick={() =>
+                                    void handleDismissCandidate(candidate.id)
+                                  }
+                                >
+                                  {t("simulation.memory.dismiss")}
+                                </button>
+                              </div>
+                            ) : null}
+                          </>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                <h4>{t("simulation.memory.confirmedTitle")}</h4>
+                {sceneMemories.length === 0 && !memoriesBusy ? (
+                  <p className="settings-note">{t("simulation.memory.empty")}</p>
+                ) : (
+                  <ul className="settings-stack">
+                    {sceneMemories.map((memory) => (
+                      <li key={memory.id} className="settings-note">
+                        {editingMemoryId === memory.id ? (
+                          <div className="settings-stack">
+                            <label className="field">
+                              <span>{t("simulation.memory.kind")}</span>
+                              <select
+                                value={editMemoryKind}
+                                disabled={editMemoryBusy}
+                                onChange={(event) => {
+                                  const next = event.target.value;
+                                  if (isSceneMemoryKind(next)) {
+                                    setEditMemoryKind(next);
+                                  }
+                                }}
+                              >
+                                {SCENE_MEMORY_KINDS.map((kind) => (
+                                  <option key={kind} value={kind}>
+                                    {t(sceneMemoryKindLabelKey(kind))}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <label className="field">
+                              <span>{t("simulation.memory.content")}</span>
+                              <textarea
+                                rows={3}
+                                value={editMemoryContent}
+                                disabled={editMemoryBusy}
+                                onChange={(event) =>
+                                  setEditMemoryContent(event.target.value)
+                                }
+                              />
+                            </label>
+                            <label className="field">
+                              <span>{t("simulation.memory.subjectOptional")}</span>
+                              <input
+                                type="text"
+                                value={editMemorySubject}
+                                disabled={editMemoryBusy}
+                                onChange={(event) =>
+                                  setEditMemorySubject(event.target.value)
+                                }
+                              />
+                            </label>
+                            <div className="dialog__actions">
+                              <button
+                                type="button"
+                                className="button--secondary"
+                                disabled={editMemoryBusy}
+                                onClick={handleCancelEditMemory}
+                              >
+                                {t("simulation.memory.cancelEdit")}
+                              </button>
+                              <button
+                                type="button"
+                                className="button--primary"
+                                disabled={
+                                  editMemoryBusy ||
+                                  editMemoryContent.trim().length === 0
+                                }
+                                onClick={() => void handleSaveEditMemory()}
+                              >
+                                {editMemoryBusy
+                                  ? t("common.saving")
+                                  : t("simulation.memory.save")}
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <>
+                            <div>
+                              <strong>{t(sceneMemoryKindLabelKey(memory.kind))}</strong>
+                              {memory.subject ? ` · ${memory.subject}` : ""}
+                              {` · ${t(sceneMemoryOriginLabelKey(memory.origin))}`}
+                            </div>
+                            <div>{memory.content}</div>
+                            <div>
+                              {memory.source_version_index != null
+                                ? t("simulation.memory.sourceVersion", {
+                                    n: String(memory.source_version_index),
+                                  })
+                                : t("simulation.memory.sourceUnknown")}
+                              {" · "}
+                              {memory.on_active_timeline
+                                ? t("simulation.memory.onTimeline")
+                                : t("simulation.memory.offTimeline")}
+                            </div>
+                            {sessionWritable ? (
+                              <div className="dialog__actions">
+                                <button
+                                  type="button"
+                                  className="button--secondary"
+                                  disabled={
+                                    createMemoryBusy ||
+                                    editMemoryBusy ||
+                                    memoriesBusy
+                                  }
+                                  onClick={() => handleStartEditMemory(memory)}
+                                >
+                                  {t("simulation.memory.edit")}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="button--ghost"
+                                  disabled={
+                                    createMemoryBusy ||
+                                    editMemoryBusy ||
+                                    memoriesBusy
+                                  }
+                                  onClick={() =>
+                                    setConfirm({
+                                      kind: "delete-memory",
+                                      memoryId: memory.id,
+                                    })
+                                  }
+                                >
+                                  {t("simulation.memory.delete")}
+                                </button>
+                              </div>
+                            ) : null}
+                          </>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                {sessionWritable ? (
+                  <div className="settings-stack">
+                    <label className="field">
+                      <span>{t("simulation.memory.kind")}</span>
+                      <select
+                        value={createMemoryKind}
+                        disabled={createMemoryBusy || !memorySourceAssistant}
+                        onChange={(event) => {
+                          const next = event.target.value;
+                          if (isSceneMemoryKind(next)) {
+                            setCreateMemoryKind(next);
+                          }
+                        }}
+                      >
+                        {SCENE_MEMORY_KINDS.map((kind) => (
+                          <option key={kind} value={kind}>
+                            {t(sceneMemoryKindLabelKey(kind))}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="field">
+                      <span>{t("simulation.memory.content")}</span>
+                      <textarea
+                        rows={3}
+                        value={createMemoryContent}
+                        disabled={createMemoryBusy || !memorySourceAssistant}
+                        onChange={(event) =>
+                          setCreateMemoryContent(event.target.value)
+                        }
+                      />
+                    </label>
+                    <label className="field">
+                      <span>{t("simulation.memory.subjectOptional")}</span>
+                      <input
+                        type="text"
+                        value={createMemorySubject}
+                        disabled={createMemoryBusy || !memorySourceAssistant}
+                        onChange={(event) =>
+                          setCreateMemorySubject(event.target.value)
+                        }
+                      />
+                    </label>
+                    {!memorySourceAssistant ? (
+                      <p className="settings-note">
+                        {t("simulation.memory.createHint")}
+                      </p>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="button--secondary"
+                      disabled={
+                        createMemoryBusy ||
+                        !memorySourceAssistant ||
+                        createMemoryContent.trim().length === 0
+                      }
+                      onClick={() => void handleCreateSceneMemory()}
+                    >
+                      {createMemoryBusy
+                        ? t("common.saving")
+                        : t("simulation.memory.create")}
+                    </button>
+                  </div>
+                ) : null}
+              </div>
             </div>
           ) : activeSession?.scene_brief.trim() ? (
             <div className="simulation-scene-brief">
@@ -1705,6 +2922,18 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
           busy={confirmBusy}
           onCancel={() => setConfirm({ kind: "closed" })}
           onConfirm={() => void handleDeleteSession(confirm.session)}
+        />
+      ) : null}
+
+      {confirm.kind === "delete-memory" ? (
+        <ConfirmDialog
+          title={t("simulation.memory.deleteConfirmTitle")}
+          message={t("simulation.memory.deleteConfirmMessage")}
+          confirmLabel={t("common.delete")}
+          danger
+          busy={confirmBusy}
+          onCancel={() => setConfirm({ kind: "closed" })}
+          onConfirm={() => void handleDeleteSceneMemory(confirm.memoryId)}
         />
       ) : null}
     </div>

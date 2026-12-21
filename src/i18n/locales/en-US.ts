@@ -452,6 +452,11 @@ export const enUS = {
   "settings.ai.allowRelationshipWrites": "Allow Agent to create relationships",
   "settings.ai.allowRelationshipWritesHint":
     "When on, Agent may propose creating or deleting links. Changes still need review and can be undone.",
+  "settings.ai.sceneMemoryMode": "Scene Simulation memory default",
+  "settings.ai.sceneMemoryModeHint":
+    "Used when a Scene session is set to Inherit. Does not affect Roleplay. Auto and Hybrid run an extra model call after eligible Scene turns, which may add cost.",
+  "settings.ai.sceneMemoryMode.auto": "Auto",
+  "settings.ai.sceneMemoryMode.hybrid": "Hybrid",
   "settings.ai.note":
     "Add a model provider for Agent. Keys stay in the system credential store.",
   "settings.ai.addProvider": "Add",
@@ -1410,7 +1415,7 @@ export const enUS = {
 
   "simulation.page.note":
     "Story Simulation uses characters from this project's knowledge base.",
-  "simulation.workspace.back": "Projects",
+  "simulation.workspace.back": "Back to projects",
   "simulation.workspace.title": "Story Simulation",
   "simulation.sessions.title": "Sessions",
   "simulation.sessions.empty": "No sessions yet. Create one to begin.",
@@ -1463,7 +1468,9 @@ export const enUS = {
   "simulation.sceneConfig.editHint":
     "Changes apply to later turns only. Existing messages and cast snapshots are not rewritten.",
   "simulation.sceneConfig.castRequired":
-    "Choose at least one character for this scene.",
+    "Choose at least one character before sending.",
+  "simulation.sceneConfig.castOptionalAtCreate":
+    "You can create the session first and add cast later. At least one character is required before sending.",
   "simulation.sceneConfig.save": "Save scene settings",
   "simulation.sceneConfig.location": "Location",
   "simulation.sceneConfig.locationPlaceholder": "Where does this happen?",
@@ -1549,6 +1556,8 @@ export const enUS = {
   "simulation.context.dropped": "{n} dropped (oldest)",
   "simulation.context.singleMessageTruncated": "some lines truncated",
   "simulation.context.truncated": "truncated",
+  "simulation.context.memory": "Scene memory",
+  "simulation.context.memoryCount": "{n} memories",
   "simulation.context.cardDetail": "Cast injection",
   "simulation.context.cardsAllFull": "Every cast card was injected in full.",
   "simulation.context.card.full": "full",
@@ -1556,6 +1565,78 @@ export const enUS = {
   "simulation.context.card.identityOnly": "identity only",
   "simulation.context.card.omitted": "omitted",
   "simulation.context.card.identityIncomplete": "identity incomplete",
+  "simulation.storyLength": "Story length",
+  "simulation.storyLength.hint":
+    "Expected scale for this Scene. It guides future memory strategy; it does not end the story.",
+  "simulation.storyLength.sessionHint":
+    "Affects later memory-management strategy only. Changing it does not end the story or delete existing memories.",
+  "simulation.storyLength.save": "Save story length",
+  "simulation.storyLength.short": "Short",
+  "simulation.storyLength.medium": "Medium",
+  "simulation.storyLength.long": "Long",
+  "simulation.storyLength.short.detail":
+    "Best for short pieces, single scenes, or simple events.",
+  "simulation.storyLength.medium.detail":
+    "Best for a standard plot with a clear arc of development.",
+  "simulation.storyLength.long.detail":
+    "Best for multi-stage, ongoing long-form scenes.",
+  "simulation.memory.title": "Scene memories",
+  "simulation.memory.mode": "Memory mode",
+  "simulation.memory.modeHint":
+    "Inherit uses the Settings default. Off skips extraction and injection. Auto/Hybrid add an extra model call after eligible Scene turns (possible extra cost).",
+  "simulation.memory.mode.inherit": "Inherit",
+  "simulation.memory.mode.auto": "Auto",
+  "simulation.memory.mode.hybrid": "Hybrid",
+  "simulation.memory.mode.off": "Off",
+  "simulation.memory.saveMode": "Save memory mode",
+  "simulation.memory.showInactive": "Show other timeline memories",
+  "simulation.memory.empty": "No memories yet.",
+  "simulation.memory.confirmedTitle": "Confirmed memories",
+  "simulation.memory.candidatesTitle": "Pending candidates",
+  "simulation.memory.candidatesEmpty": "No pending candidates.",
+  "simulation.memory.candidatesCount": "{n} pending",
+  "simulation.memory.confirm": "Confirm",
+  "simulation.memory.confirmEdit": "Save & confirm",
+  "simulation.memory.dismiss": "Dismiss",
+  "simulation.memory.candidateHint":
+    "Candidates stay out of Scene context until confirmed.",
+  "simulation.memory.extract.running": "Extracting memories…",
+  "simulation.memory.extract.completed":
+    "Extraction finished ({n} new).",
+  "simulation.memory.extract.failed": "Memory extraction failed.",
+  "simulation.memory.extract.retry": "Retry extraction",
+  "simulation.memory.extract.loadError":
+    "Could not load extraction status.",
+  "simulation.memory.origin.ai_auto": "AI auto",
+  "simulation.memory.origin.ai_confirmed": "AI confirmed",
+  "simulation.memory.origin.user_confirmed": "Edited & confirmed",
+  "simulation.memory.origin.user_created": "Manual",
+  "simulation.memory.origin.user_edited": "Edited",
+  "simulation.memory.kind": "Kind",
+  "simulation.memory.kind.event": "Event",
+  "simulation.memory.kind.fact": "Fact",
+  "simulation.memory.kind.object": "Object",
+  "simulation.memory.kind.decision": "Decision",
+  "simulation.memory.content": "Content",
+  "simulation.memory.subject": "Subject",
+  "simulation.memory.subjectOptional": "Subject (optional)",
+  "simulation.memory.sourceVersion": "Source v{n}",
+  "simulation.memory.sourceUnknown": "Source version unknown",
+  "simulation.memory.onTimeline": "On active timeline",
+  "simulation.memory.offTimeline": "Other timeline",
+  "simulation.memory.create": "Add memory",
+  "simulation.memory.createHint":
+    "Needs a complete active assistant reply to attach as source.",
+  "simulation.memory.edit": "Edit",
+  "simulation.memory.save": "Save memory",
+  "simulation.memory.cancelEdit": "Cancel",
+  "simulation.memory.delete": "Delete",
+  "simulation.memory.deleteConfirmTitle": "Delete this memory?",
+  "simulation.memory.deleteConfirmMessage":
+    "The memory will be removed from injection. This can be undone only by creating it again.",
+  "simulation.memory.loadError": "Could not load scene memories.",
+  "simulation.memory.saveError": "Could not save this memory.",
+  "simulation.memory.candidateError": "Could not update this candidate.",
   "simulation.error.noProject": "Open a project to use Story Simulation.",
   "simulation.error.loadSessions": "Could not load sessions.",
   "simulation.error.loadMessages": "Could not load messages.",

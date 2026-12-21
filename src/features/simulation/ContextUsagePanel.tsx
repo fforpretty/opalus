@@ -103,6 +103,18 @@ export function ContextUsagePanel({ usage }: ContextUsagePanelProps) {
               ? `, ${t("simulation.context.singleMessageTruncated")}`
               : ""}
           </li>
+          {usage.memory ? (
+            <li>
+              {t("simulation.context.memory")}: {usage.memory.memory_chars} /{" "}
+              {usage.memory.budget} —{" "}
+              {t("simulation.context.memoryCount", {
+                n: String(usage.memory.memory_count),
+              })}
+              {usage.memory.memory_truncated
+                ? ` (${t("simulation.context.truncated")})`
+                : ""}
+            </li>
+          ) : null}
         </ul>
 
         {usage.cards.participants.length > 0 ? (

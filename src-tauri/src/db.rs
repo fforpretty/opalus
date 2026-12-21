@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use rusqlite::Connection;
 
@@ -108,6 +108,26 @@ const MIGRATIONS: &[(&str, &str)] = &[
         "0024_simulation_scene_config",
         include_str!("../migrations/0024_simulation_scene_config.sql"),
     ),
+    (
+        "0025_simulation_scene_memory_mode",
+        include_str!("../migrations/0025_simulation_scene_memory_mode.sql"),
+    ),
+    (
+        "0026_simulation_scene_memories",
+        include_str!("../migrations/0026_simulation_scene_memories.sql"),
+    ),
+    (
+        "0027_simulation_scene_memory_origins",
+        include_str!("../migrations/0027_simulation_scene_memory_origins.sql"),
+    ),
+    (
+        "0028_simulation_scene_memory_extraction",
+        include_str!("../migrations/0028_simulation_scene_memory_extraction.sql"),
+    ),
+    (
+        "0029_simulation_story_length",
+        include_str!("../migrations/0029_simulation_story_length.sql"),
+    ),
 ];
 
 /// Known migration version ids in apply order (derived from [`MIGRATIONS`], not a second list).
@@ -121,6 +141,8 @@ pub(crate) fn known_migration_versions() -> &'static [&'static str] {
 
 /// SQLite `PRAGMA synchronous=FULL` read-back value.
 const SYNCHRONOUS_FULL: i64 = 2;
+/// Shared by main and side connections so concurrent writers wait instead of failing immediately.
+const BUSY_TIMEOUT_MS: u32 = 5_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum DbBackend {
@@ -136,6 +158,7 @@ enum DbBackend {
 fn configure_connection(connection: &Connection, backend: DbBackend) -> Result<(), AppError> {
     connection.pragma_update(None, "foreign_keys", "ON")?;
     connection.pragma_update(None, "synchronous", "FULL")?;
+    connection.busy_timeout(Duration::from_millis(u64::from(BUSY_TIMEOUT_MS)))?;
 
     if matches!(backend, DbBackend::File) {
         // journal_mode returns a row; use query_row so set failures and mode are visible.
@@ -166,6 +189,13 @@ fn verify_connection_config(connection: &Connection, backend: DbBackend) -> Resu
         )));
     }
 
+    let busy_timeout: i64 = connection.query_row("PRAGMA busy_timeout", [], |row| row.get(0))?;
+    if busy_timeout != i64::from(BUSY_TIMEOUT_MS) {
+        return Err(AppError::Database(format!(
+            "busy_timeout must be {BUSY_TIMEOUT_MS}ms, got {busy_timeout}"
+        )));
+    }
+
     if matches!(backend, DbBackend::File) {
         let mode: String = connection.query_row("PRAGMA journal_mode", [], |row| row.get(0))?;
         if !mode.eq_ignore_ascii_case("wal") {
@@ -175,6 +205,19 @@ fn verify_connection_config(connection: &Connection, backend: DbBackend) -> Resu
         }
     }
 
+    Ok(())
+}
+
+/// Open a second connection to the live file DB (extraction workers).
+/// Reuses the same PRAGMA hardening as the main connection; does not re-run migrations.
+pub(crate) fn open_side_connection(path: &Path) -> Result<Connection, AppError> {
+    let connection = Connection::open(path)?;
+    configure_connection(&connection, DbBackend::File)?;
+    Ok(connection)
+}
+
+fn recover_stale_scene_memory_extractions(connection: &Connection) -> Result<(), AppError> {
+    crate::simulation::repository::fail_stale_extractions(connection, &utc_now_iso())?;
     Ok(())
 }
 
@@ -232,6 +275,8 @@ fn open_and_migrate_inner(path: &Path) -> Result<Connection, AppError> {
     let connection = Connection::open(path)?;
     configure_connection(&connection, DbBackend::File)?;
     apply_migrations(&connection)?;
+    // Before any Scene Memory extraction can be scheduled from the app.
+    recover_stale_scene_memory_extractions(&connection)?;
     // One-shot correction for legacy rows; not re-run on every Statistics open.
     crate::repositories::chapter_repository::backfill_word_counts(&connection)?;
     run_startup_integrity_check(&connection)?;
@@ -243,6 +288,7 @@ pub fn open_memory_migrated() -> Result<Connection, AppError> {
     let connection = Connection::open_in_memory()?;
     configure_connection(&connection, DbBackend::Memory)?;
     apply_migrations(&connection)?;
+    recover_stale_scene_memory_extractions(&connection)?;
     crate::repositories::chapter_repository::backfill_word_counts(&connection)?;
     run_startup_integrity_check(&connection)?;
     Ok(connection)
@@ -321,9 +367,12 @@ fn apply_migrations(connection: &Connection) -> Result<(), AppError> {
         // One transaction per version: migration SQL + schema_migrations row.
         // On any error, dropping the Transaction rolls back both.
         let apply_result = (|| -> Result<(), AppError> {
-            // SQLite cannot toggle foreign_keys inside a transaction. 0023 rebuilds
-            // simulation_sessions while children still reference it by name.
-            let disable_fk = *version == "0023_simulation_roleplay_mode";
+            // SQLite cannot toggle foreign_keys inside a transaction. Some migrations
+            // rebuild tables while children still reference them by name.
+            let disable_fk = matches!(
+                *version,
+                "0023_simulation_roleplay_mode" | "0027_simulation_scene_memory_origins"
+            );
             if disable_fk {
                 connection.pragma_update(None, "foreign_keys", "OFF")?;
             }
@@ -462,6 +511,9 @@ mod tests {
         let foreign_keys: i64 = connection
             .query_row("PRAGMA foreign_keys", [], |row| row.get(0))
             .expect("foreign_keys");
+        let busy_timeout: i64 = connection
+            .query_row("PRAGMA busy_timeout", [], |row| row.get(0))
+            .expect("busy_timeout");
 
         assert!(
             journal_mode.eq_ignore_ascii_case("wal"),
@@ -472,6 +524,11 @@ mod tests {
             "expected synchronous FULL ({SYNCHRONOUS_FULL})"
         );
         assert_eq!(foreign_keys, 1, "expected foreign_keys ON");
+        assert_eq!(
+            busy_timeout,
+            i64::from(BUSY_TIMEOUT_MS),
+            "expected busy_timeout {BUSY_TIMEOUT_MS}"
+        );
 
         drop(connection);
         remove_sqlite_files(&path);
@@ -490,11 +547,19 @@ mod tests {
         let journal_mode: String = connection
             .query_row("PRAGMA journal_mode", [], |row| row.get(0))
             .expect("journal_mode");
+        let busy_timeout: i64 = connection
+            .query_row("PRAGMA busy_timeout", [], |row| row.get(0))
+            .expect("busy_timeout");
 
         assert_eq!(foreign_keys, 1, "expected foreign_keys ON");
         assert_eq!(
             synchronous, SYNCHRONOUS_FULL,
             "expected synchronous FULL ({SYNCHRONOUS_FULL})"
+        );
+        assert_eq!(
+            busy_timeout,
+            i64::from(BUSY_TIMEOUT_MS),
+            "expected busy_timeout {BUSY_TIMEOUT_MS}"
         );
         // Observed on bundled SQLite: "memory". Do not require "wal".
         assert!(
@@ -515,6 +580,9 @@ mod tests {
         connection
             .pragma_update(None, "synchronous", "FULL")
             .expect("sync");
+        connection
+            .busy_timeout(Duration::from_millis(u64::from(BUSY_TIMEOUT_MS)))
+            .expect("busy");
         let mode: String = connection
             .query_row("PRAGMA journal_mode = DELETE", [], |row| row.get(0))
             .expect("force delete");

@@ -11,10 +11,10 @@ use crate::services::{
 use crate::simulation::models::{
     CreateSimulationMessageInput, CreateSimulationParticipantInput, CreateSimulationSessionInput,
     ListSimulationCharacterCandidatesInput, ParticipantSnapshot, SceneConfig,
-    SimulationCharacterCandidate, SimulationCharacterTypeOption, SimulationMessage,
-    SimulationMessageStatus, SimulationMode, SimulationParticipant, SimulationParticipantRole,
-    SimulationSession, SimulationSessionStatus, SimulationSpeaker, UpdateSimulationMessageInput,
-    UpdateSimulationSessionInput,
+    SimulationCharacterCandidate, SimulationCharacterTypeOption, SimulationMemoryMode,
+    SimulationMessage, SimulationMessageStatus, SimulationMode, SimulationParticipant,
+    SimulationParticipantRole, SimulationSession, SimulationSessionStatus, SimulationSpeaker,
+    SimulationStoryLength, UpdateSimulationMessageInput, UpdateSimulationSessionInput,
 };
 use crate::simulation::repository;
 use crate::time_util::utc_now_iso;
@@ -50,13 +50,23 @@ pub fn create_session(
     let session_instructions =
         normalize_session_instructions(input.session_instructions.unwrap_or_default())?;
     let scene_config = normalize_scene_config(input.scene_config.unwrap_or_default())?;
+    let memory_mode = if input.mode == SimulationMode::Scene {
+        input.memory_mode.unwrap_or(SimulationMemoryMode::Inherit)
+    } else {
+        // Roleplay never uses memory_mode; keep DB default for schema consistency.
+        SimulationMemoryMode::Inherit
+    };
+    let story_length = if input.mode == SimulationMode::Scene {
+        input
+            .story_length
+            .unwrap_or(SimulationStoryLength::DEFAULT)
+    } else {
+        // Roleplay ignores story_length; store medium for schema consistency.
+        SimulationStoryLength::DEFAULT
+    };
     let provider_model = normalize_optional_model(input.provider_model)?;
+    // Scene may be created with an empty cast; turns still require ≥1 participant.
     let entry_ids = normalize_participant_entry_ids(input.participant_entry_ids)?;
-    if input.mode == SimulationMode::Scene && entry_ids.is_empty() {
-        return Err(AppError::Validation(
-            "scene requires at least one participant".to_string(),
-        ));
-    }
     let now = utc_now_iso();
 
     let session = SimulationSession {
@@ -68,6 +78,8 @@ pub fn create_session(
         scene_brief,
         session_instructions,
         scene_config,
+        memory_mode,
+        story_length,
         provider_model,
         created_at: now.clone(),
         updated_at: now.clone(),
@@ -130,6 +142,24 @@ pub fn update_session(
         Some(value) => normalize_scene_config(value)?,
         None => existing.scene_config.clone(),
     };
+    let memory_mode = match input.memory_mode {
+        Some(value) if existing.mode == SimulationMode::Scene => value,
+        Some(_) => {
+            return Err(AppError::Validation(
+                "memory_mode can only be set on Scene sessions".to_string(),
+            ));
+        }
+        None => existing.memory_mode,
+    };
+    let story_length = match input.story_length {
+        Some(value) if existing.mode == SimulationMode::Scene => value,
+        Some(_) => {
+            return Err(AppError::Validation(
+                "story_length can only be set on Scene sessions".to_string(),
+            ));
+        }
+        None => existing.story_length,
+    };
     let provider_model = match input.provider_model {
         Some(value) => normalize_optional_model(Some(value))?,
         None => existing.provider_model,
@@ -140,6 +170,8 @@ pub fn update_session(
         scene_brief,
         session_instructions,
         scene_config,
+        memory_mode,
+        story_length,
         provider_model,
         updated_at: utc_now_iso(),
         ..existing
@@ -646,7 +678,10 @@ pub fn delete_message(connection: &Connection, id: &str) -> Result<(), AppError>
     Ok(())
 }
 
-fn require_session(connection: &Connection, id: &str) -> Result<SimulationSession, AppError> {
+pub(crate) fn require_session(
+    connection: &Connection,
+    id: &str,
+) -> Result<SimulationSession, AppError> {
     repository::get_session_by_id(connection, id)?
         .ok_or_else(|| AppError::NotFound(format!("simulation session not found: {id}")))
 }
@@ -863,8 +898,9 @@ mod tests {
     use crate::services::{knowledge_entry_service, knowledge_type_service, project_service};
     use crate::simulation::models::{
         CreateSimulationMessageInput, CreateSimulationParticipantInput,
-        CreateSimulationSessionInput, ListSimulationCharacterCandidatesInput, SimulationMode,
-        SimulationSpeaker, UpdateSimulationMessageInput, UpdateSimulationSessionInput,
+        CreateSimulationSessionInput, ListSimulationCharacterCandidatesInput, SimulationMemoryMode,
+        SimulationMode, SimulationSpeaker, SimulationStoryLength, UpdateSimulationMessageInput,
+        UpdateSimulationSessionInput,
     };
 
     fn setup() -> rusqlite::Connection {
@@ -925,7 +961,8 @@ mod tests {
                 scene_brief: None,
                 session_instructions: None,
                 scene_config: None,
-                participant_entry_ids: None,
+                memory_mode: None,
+                story_length: None,                participant_entry_ids: None,
                 provider_model: None,
             },
         )
@@ -951,7 +988,8 @@ mod tests {
                 scene_brief: Some("tavern".to_string()),
                 session_instructions: Some("stay restrained".to_string()),
                 scene_config: None,
-                participant_entry_ids: None,
+                memory_mode: None,
+                story_length: None,                participant_entry_ids: None,
                 provider_model: None,
             },
         )
@@ -977,7 +1015,8 @@ mod tests {
                 scene_brief: Some("updated brief".to_string()),
                 session_instructions: Some("keep voices distinct".to_string()),
                 scene_config: None,
-                provider_model: Some("gpt-test".to_string()),
+                memory_mode: None,
+                story_length: None,                provider_model: Some("gpt-test".to_string()),
             },
         )
         .expect("update");
@@ -997,7 +1036,8 @@ mod tests {
                 scene_brief: None,
                 session_instructions: Some(too_long),
                 scene_config: None,
-                provider_model: None,
+                memory_mode: None,
+                story_length: None,                provider_model: None,
             },
         );
         assert!(over.is_err());
@@ -1031,7 +1071,8 @@ mod tests {
                     conflict: String::new(),
                     constraints: String::new(),
                 }),
-                participant_entry_ids: Some(vec![ada.id.clone()]),
+                memory_mode: None,
+                story_length: None,                participant_entry_ids: Some(vec![ada.id.clone()]),
                 provider_model: None,
             },
         )
@@ -1057,7 +1098,8 @@ mod tests {
                     conflict: "patrols".to_string(),
                     constraints: "no magic".to_string(),
                 }),
-                provider_model: None,
+                memory_mode: None,
+                story_length: None,                provider_model: None,
             },
         )
         .expect("update scene config");
@@ -1075,7 +1117,8 @@ mod tests {
                     location: "x".repeat(MAX_SCENE_LOCATION_CHARS + 1),
                     ..SceneConfig::default()
                 }),
-                provider_model: None,
+                memory_mode: None,
+                story_length: None,                provider_model: None,
             },
         );
         assert!(too_long.is_err());
@@ -1089,11 +1132,18 @@ mod tests {
                 scene_brief: None,
                 session_instructions: None,
                 scene_config: None,
+                memory_mode: None,
+                story_length: None,
                 participant_entry_ids: Some(vec![]),
                 provider_model: None,
             },
+        )
+        .expect("scene may be created without cast");
+        assert!(
+            list_participants(&connection, &empty.id)
+                .expect("participants")
+                .is_empty()
         );
-        assert!(empty.is_err());
     }
 
     #[test]
@@ -1170,7 +1220,8 @@ mod tests {
                 scene_brief: None,
                 session_instructions: None,
                 scene_config: None,
-                provider_model: None,
+                memory_mode: None,
+                story_length: None,                provider_model: None,
             },
         )
         .expect_err("archived update_session");
@@ -1659,5 +1710,167 @@ mod tests {
             [],
         );
         assert!(result.is_err(), "FK must reject missing project_id");
+    }
+
+    #[test]
+    fn story_length_defaults_and_scene_update() {
+        let connection = setup();
+        let project_id = seed_project(&connection, "Length");
+        let hero = seed_character(&connection, &project_id, "Hero", "s", "b");
+
+        let scene_default = create_session(
+            &connection,
+            CreateSimulationSessionInput {
+                project_id: project_id.clone(),
+                mode: SimulationMode::Scene,
+                title: "Default length".to_string(),
+                scene_brief: None,
+                session_instructions: None,
+                scene_config: None,
+                memory_mode: None,
+                story_length: None,
+                participant_entry_ids: Some(vec![hero.id.clone()]),
+                provider_model: None,
+            },
+        )
+        .expect("create scene");
+        assert_eq!(scene_default.story_length, SimulationStoryLength::Medium);
+        assert_eq!(scene_default.memory_mode, SimulationMemoryMode::Inherit);
+
+        for length in [
+            SimulationStoryLength::Short,
+            SimulationStoryLength::Medium,
+            SimulationStoryLength::Long,
+        ] {
+            let created = create_session(
+                &connection,
+                CreateSimulationSessionInput {
+                    project_id: project_id.clone(),
+                    mode: SimulationMode::Scene,
+                    title: format!("Scene {length:?}"),
+                    scene_brief: None,
+                    session_instructions: None,
+                    scene_config: None,
+                    memory_mode: Some(SimulationMemoryMode::Hybrid),
+                    story_length: Some(length),
+                    participant_entry_ids: Some(vec![hero.id.clone()]),
+                    provider_model: None,
+                },
+            )
+            .expect("create with length");
+            assert_eq!(created.story_length, length);
+            assert_eq!(created.memory_mode, SimulationMemoryMode::Hybrid);
+            let loaded = get_session(&connection, &created.id).expect("reload");
+            assert_eq!(loaded.story_length, length);
+        }
+
+        let updated = update_session(
+            &connection,
+            UpdateSimulationSessionInput {
+                id: scene_default.id.clone(),
+                title: scene_default.title.clone(),
+                scene_brief: None,
+                session_instructions: None,
+                scene_config: None,
+                memory_mode: Some(SimulationMemoryMode::Auto),
+                story_length: Some(SimulationStoryLength::Long),
+                provider_model: None,
+            },
+        )
+        .expect("update length+mode");
+        assert_eq!(updated.story_length, SimulationStoryLength::Long);
+        assert_eq!(updated.memory_mode, SimulationMemoryMode::Auto);
+
+        let roleplay = create_session(
+            &connection,
+            CreateSimulationSessionInput {
+                project_id: project_id.clone(),
+                mode: SimulationMode::Roleplay,
+                title: "RP".to_string(),
+                scene_brief: None,
+                session_instructions: None,
+                scene_config: None,
+                memory_mode: Some(SimulationMemoryMode::Auto),
+                story_length: Some(SimulationStoryLength::Long),
+                participant_entry_ids: None,
+                provider_model: None,
+            },
+        )
+        .expect("create rp");
+        assert_eq!(roleplay.story_length, SimulationStoryLength::Medium);
+        assert_eq!(roleplay.memory_mode, SimulationMemoryMode::Inherit);
+
+        let reject = update_session(
+            &connection,
+            UpdateSimulationSessionInput {
+                id: roleplay.id.clone(),
+                title: roleplay.title.clone(),
+                scene_brief: None,
+                session_instructions: None,
+                scene_config: None,
+                memory_mode: None,
+                story_length: Some(SimulationStoryLength::Short),
+                provider_model: None,
+            },
+        );
+        assert!(reject.is_err());
+
+        let bad = connection.execute(
+            "UPDATE simulation_sessions SET story_length = 'huge' WHERE id = ?1",
+            [&scene_default.id],
+        );
+        assert!(bad.is_err(), "CHECK must reject invalid story_length");
+    }
+
+    #[test]
+    fn story_length_migration_default_medium_on_existing_rows() {
+        // open_memory_migrated applies 0029; DEFAULT medium is already on all rows.
+        let connection = setup();
+        let project_id = seed_project(&connection, "MigLength");
+        let hero = seed_character(&connection, &project_id, "Mira", "s", "b");
+        let session = create_session(
+            &connection,
+            CreateSimulationSessionInput {
+                project_id,
+                mode: SimulationMode::Scene,
+                title: "Pre".to_string(),
+                scene_brief: None,
+                session_instructions: None,
+                scene_config: None,
+                memory_mode: None,
+                story_length: None,
+                participant_entry_ids: Some(vec![hero.id]),
+                provider_model: None,
+            },
+        )
+        .expect("create");
+        let raw: String = connection
+            .query_row(
+                "SELECT story_length FROM simulation_sessions WHERE id = ?1",
+                [&session.id],
+                |row| row.get(0),
+            )
+            .expect("raw");
+        assert_eq!(raw, "medium");
+        assert_eq!(
+            connection
+                .query_row(
+                    "SELECT COUNT(*) FROM simulation_messages WHERE session_id = ?1",
+                    [&session.id],
+                    |row| row.get::<_, i64>(0),
+                )
+                .expect("msg"),
+            0
+        );
+        assert_eq!(
+            connection
+                .query_row(
+                    "SELECT COUNT(*) FROM simulation_scene_memories WHERE session_id = ?1",
+                    [&session.id],
+                    |row| row.get::<_, i64>(0),
+                )
+                .expect("mem"),
+            0
+        );
     }
 }

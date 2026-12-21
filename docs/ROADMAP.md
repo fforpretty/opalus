@@ -434,7 +434,7 @@ OPALUS 1.0 — A usable proprietary novel writing and knowledge workspace.
 
 ## Story Simulation (Phase 1.x)
 
-**Status:** Delivered through **2.0** (Scene Simulation V1). Independent of Agent Runtime; uses Ask-style `complete()` only. Interactive remains schema-reserved.
+**Status:** Delivered through **2.3.3** (Story Length extraction strategy). Independent of Agent Runtime; uses Ask-style `complete()` only. Interactive remains schema-reserved.
 
 | Slice | Status | Notes |
 |---|---|---|
@@ -447,10 +447,17 @@ OPALUS 1.0 — A usable proprietary novel writing and knowledge workspace.
 | 1.6 Stability & experience integration | Done | Combo path fixes (active input after version switch); cast source project on snapshot; archive/unarchive + version combo tests |
 | 1.7 Active timeline consistency | Done | Switching assistant versions atomically restores linked User/Director via `parent_message_id`; migration `0022` syncs active flags |
 | 1.8 Unify Character RP + Multi RP | Done | Mode `roleplay`; migration `0023` CHECK; legacy modes compatible; one create entry |
-| 2.0 Scene Simulation V1 | Done | Mode `scene`; `scene_config_json` (`0024`); independent scene prompt; ≥1 cast at create |
+| 2.0 Scene Simulation V1 | Done | Mode `scene`; `scene_config_json` (`0024`); independent scene prompt; ≥1 cast before send |
 | 2.1 Scene narrative quality | Done | Tighter scene prompt; writer-intervention framing; SceneConfig field priority under budget |
+| 2.2.0 Scene Memory architecture | Done | Read-only audit: bind to `source_assistant_message_id`; dynamic active-timeline filter |
+| 2.2.1 Scene Memory Core | Done | Migrations `0025`/`0026`; manual CRUD; timeline-safe inject; no AI extract yet |
+| 2.2.2 AI Scene Memory Extraction | Done | Migrations `0027`/`0028`; Auto/Hybrid; async extract; candidates; tombstone-safe |
+| 2.3.0 Story Length architecture | Done | Audit: session column; orthogonal to Memory Mode; strategy knobs later |
+| 2.3.1 Story Length schema & UI | Done | Migration `0029`; create/update UI; no limits/extract strategy yet |
+| 2.3.2 Story Length context limits | Done | `limits_for`; Scene Send/Regen/Continue/Edit budgets; RP unchanged |
+| 2.3.3 Story Length extraction strategy | Done | `strategy_for`; Short/Medium/Long prompts + max_items; job snapshot |
 
-**Not in this track (deferred):** history-turn edit; multi-branch timelines; chapter body write-back; Agent↔Simulation bridge; Interactive Story; auto-summarize; persisted context snapshots for regenerate; world-state / event planners.
+**Not in this track (deferred):** history-turn edit; multi-branch timelines; chapter body write-back; Agent↔Simulation bridge; Interactive Story; persisted context snapshots for regenerate; world-state / event planners; Roleplay Memory; phase summaries / memory merge (later).
 
 Deliverable: writers can run Roleplay and Scene Simulation from Knowledge cast (including cross-project snapshot picks per ADR-036), regenerate/continue/edit the latest turn with recoverable versions, and archive sessions.
 

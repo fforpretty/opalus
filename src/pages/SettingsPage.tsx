@@ -60,6 +60,12 @@ import {
   subscribeFocusRingVisible,
 } from "../preferences/focusRingVisibleStore";
 import {
+  getSimulationGlobalMemoryMode,
+  isSimulationGlobalMemoryMode,
+  setAndPersistSimulationGlobalMemoryMode,
+  subscribeSimulationGlobalMemoryMode,
+} from "../preferences/simulationMemoryModeStore";
+import {
   getThemePreference,
   setAndPersistThemePreference,
   subscribeThemePreference,
@@ -90,6 +96,7 @@ import type {
   EncryptedBackupExportReport,
   RestoreReport,
 } from "../types/commands";
+import type { SimulationGlobalMemoryMode } from "../types/simulation";
 import { AccountSettingsSection } from "./AccountSettingsSection";
 import { AiProviderSettingsSection } from "./AiProviderSettingsSection";
 import {
@@ -196,6 +203,10 @@ export function SettingsPage({
   const [allowRelationshipWrites, setAllowRelationshipWrites] = useState(() =>
     getAgentAllowRelationshipWrites(),
   );
+  const [sceneMemoryMode, setSceneMemoryMode] =
+    useState<SimulationGlobalMemoryMode>(() =>
+      getSimulationGlobalMemoryMode(),
+    );
   const [dataOp, setDataOp] = useState<DataOpStatus>({ kind: "idle" });
   const [restoreConfirmPath, setRestoreConfirmPath] = useState<string | null>(
     null,
@@ -226,6 +237,10 @@ export function SettingsPage({
 
   useEffect(() => {
     return subscribeThemePreference(setTheme);
+  }, []);
+
+  useEffect(() => {
+    return subscribeSimulationGlobalMemoryMode(setSceneMemoryMode);
   }, []);
 
   useEffect(() => {
@@ -862,6 +877,28 @@ export function SettingsPage({
                     checked={allowRelationshipWrites}
                     onCheckedChange={setAndPersistAgentAllowRelationshipWrites}
                   />
+                  <SettingsSelectRow
+                    label={t("settings.ai.sceneMemoryMode")}
+                    hint={t("settings.ai.sceneMemoryModeHint")}
+                  >
+                    <select
+                      value={sceneMemoryMode}
+                      aria-label={t("settings.ai.sceneMemoryMode")}
+                      onChange={(event) => {
+                        const next = event.target.value;
+                        if (isSimulationGlobalMemoryMode(next)) {
+                          setAndPersistSimulationGlobalMemoryMode(next);
+                        }
+                      }}
+                    >
+                      <option value="auto">
+                        {t("settings.ai.sceneMemoryMode.auto")}
+                      </option>
+                      <option value="hybrid">
+                        {t("settings.ai.sceneMemoryMode.hybrid")}
+                      </option>
+                    </select>
+                  </SettingsSelectRow>
                 </div>
               </div>
               <AiProviderSettingsSection />

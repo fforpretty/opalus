@@ -932,7 +932,7 @@ A Proposal is a **user-visible intent to mutate**, not a mutation — used for D
 **Decision:**
 
 1. Mode `scene` is playable. Scene sessions store `SceneConfig` as JSON (`scene_config_json`); Roleplay / legacy sessions keep `{}`.
-2. Scene create requires ≥1 participant (snapshots built from knowledge entry ids on the Rust side). Config fields are optional with Unicode length limits validated in service.
+2. Scene may be created with an empty cast; **sending** still requires ≥1 participant (snapshots built from knowledge entry ids on the Rust side). Config fields are optional with Unicode length limits validated in service.
 3. Scene uses an independent system prompt (narration + full cast control; user as director/observer intervention). Assistant `participant_id` is always null for scene replies.
 4. SceneConfig updates affect subsequent turns only; they do not rewrite messages, versions, or snapshots. Session Instructions remain separate from SceneConfig.
 5. Interactive Story stays unsupported.
@@ -954,4 +954,21 @@ A Proposal is a **user-visible intent to mutate**, not a mutation — used for D
 5. Product, README, and user docs must not claim open-source status or invite public code contributions.
 
 **Why:** Closed-source ownership and safety require removing MIT/contribution language and avoiding public pointers to the private source repo.
+
+---
+
+## ADR-041 — Scene Memory V1 (confirmed memories on active timeline)
+
+**Status:** Accepted (Phase 2.2.1; extraction extended in 2.2.2).
+
+**Decision:**
+
+1. Scene Memory applies to **Scene** sessions only. Roleplay ignores `memory_mode` and never injects memories.
+2. Session `memory_mode` is `inherit` | `auto` | `hybrid` | `off` (migration `0025`). Global default (`auto` | `hybrid`, default `hybrid`) lives in client preferences; `inherit` resolves against it at inject/extract time.
+3. Confirmed memories live in `simulation_scene_memories` (migration `0026`), bound to `source_assistant_message_id` + `source_response_group_id`. Soft-delete via `user_deleted`. Origins include `user_created` / `user_edited` / `ai_auto` / `ai_confirmed` / `user_confirmed` (migration `0027`).
+4. Injectability is evaluated **dynamically**: source assistant must exist, be `complete`, `is_active_version = 1`, and match the stored response group. No persisted `is_timeline_active` flag. Candidates never inject.
+5. Context injects after character cards / before history under `## Confirmed Scene Memories`, with an independent ~3000 Unicode scalar budget. `SimulationContextUsage.memory` matches the same build.
+6. Phase 2.2.2 adds AI extraction after successful Scene assistant finalize: Auto writes confirmed memories; Hybrid writes `simulation_scene_memory_candidates` for review. Extraction runs off the TurnGuard on a side SQLite connection (`std::thread`); one successful run per source assistant (`simulation_scene_memory_extractions`, migration `0028`). Tombstones and exact source+content dedupe block revive/overwrite.
+
+**Why:** Continuity across regenerate/version switches must follow the active parent-chain timeline without rewriting history rows. Extraction must not block turns or inject unreviewed candidates.
 

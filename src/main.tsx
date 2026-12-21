@@ -11,6 +11,7 @@ import { bootstrapFindCaseSensitivePreference } from "./preferences/findCaseSens
 import { bootstrapFocusIdleThresholdPreference } from "./preferences/focusIdleThresholdStore";
 import { bootstrapFocusRingVisiblePreference } from "./preferences/focusRingVisibleStore";
 import { bootstrapSidebarExpandedPreference } from "./preferences/sidebarExpandedStore";
+import { bootstrapSimulationGlobalMemoryModePreference } from "./preferences/simulationMemoryModeStore";
 import {
   applyResolvedTheme,
   bootstrapTheme,
@@ -39,6 +40,7 @@ bootstrapFocusIdleThresholdPreference();
 bootstrapAgentRelationshipsPreference();
 bootstrapSidebarExpandedPreference();
 bootstrapAgentPanelPreference();
+bootstrapSimulationGlobalMemoryModePreference();
 
 const media =
   typeof window !== "undefined"

@@ -2081,10 +2081,10 @@ body.is-resizing-sidebar {
   justify-content: space-between;
   gap: var(--space-md);
   flex: 0 0 auto;
-  min-height: 2.4rem;
-  padding: 0.3rem var(--space-lg) 0.3rem var(--space-md);
+  min-height: 2.6rem;
+  padding: 0.35rem var(--space-lg) 0.35rem var(--space-md);
   border-bottom: 1px solid var(--color-border);
-  background: var(--color-rail);
+  background: var(--color-editor);
 }
 
 .project-workspace__toolbar-start,
@@ -2110,18 +2110,24 @@ body.is-resizing-sidebar {
 
 .project-workspace__back {
   flex-shrink: 0;
-  width: 1.85rem;
-  height: 1.85rem;
-  padding: 0;
-  justify-content: center;
 }
 
 .project-workspace__title {
   margin: 0;
   min-width: 0;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   font-weight: 650;
   letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.project-workspace__meta {
+  min-width: 0;
+  max-width: 18rem;
+  color: var(--color-ink-muted);
+  font-size: 0.78rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -6088,6 +6094,7 @@ button.agent-chapter-attach__chip-title:focus-visible {
 .simulation-workspace__toolbar {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-md);
   flex: 0 0 auto;
   min-height: 2.6rem;
@@ -6096,15 +6103,16 @@ button.agent-chapter-attach__chip-title:focus-visible {
   background: var(--color-editor);
 }
 
-.simulation-workspace__back {
-  flex-shrink: 0;
+.simulation-workspace__toolbar-start {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
-.simulation-workspace__heading {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
+.simulation-workspace__back {
+  flex-shrink: 0;
 }
 
 .simulation-workspace__title {
@@ -6119,9 +6127,13 @@ button.agent-chapter-attach__chip-title:focus-visible {
 }
 
 .simulation-workspace__meta {
-  margin: 0;
+  min-width: 0;
+  max-width: 18rem;
   color: var(--color-ink-muted);
   font-size: 0.78rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .simulation-workspace__body {
@@ -6513,6 +6525,69 @@ button.agent-chapter-attach__chip-title:focus-visible {
   padding: 0.55rem 0.7rem;
   font: inherit;
   color: inherit;
+}
+
+.simulation-create-dialog {
+  width: min(40rem, 100%);
+}
+
+.simulation-create-dialog .dialog__form {
+  gap: 0;
+}
+
+.simulation-create-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0.95rem 0 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.simulation-create-section--flush {
+  padding-top: 0;
+  border-top: none;
+}
+
+.simulation-create-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.simulation-create-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.simulation-create-dialog .field--compact textarea {
+  min-height: 2.75rem;
+  resize: vertical;
+}
+
+.simulation-create-dialog .simulation-cast-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.simulation-create-dialog .simulation-cast-item > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+@media (max-width: 40rem) {
+  .simulation-create-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .simulation-scene-brief {

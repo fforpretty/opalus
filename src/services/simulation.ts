@@ -1,9 +1,17 @@
+import { getSimulationGlobalMemoryMode } from "../preferences/simulationMemoryModeStore";
 import type {
   SceneConfig,
+  SceneMemory,
+  SceneMemoryCandidateView,
+  SceneMemoryExtraction,
+  SceneMemoryKind,
+  SceneMemoryView,
   SimulationCharacterCandidate,
+  SimulationStoryLength,
   SimulationCharacterTypeOption,
   SimulationContinueTurnResult,
   SimulationEditResendResult,
+  SimulationMemoryMode,
   SimulationMessage,
   SimulationMessageStatus,
   SimulationMode,
@@ -37,6 +45,8 @@ export function createSimulationSession(input: {
   sceneBrief?: string | null;
   sessionInstructions?: string | null;
   sceneConfig?: SceneConfig | null;
+  memoryMode?: SimulationMemoryMode | null;
+  storyLength?: SimulationStoryLength | null;
   participantEntryIds?: string[] | null;
   providerModel?: string | null;
 }): Promise<SimulationSession> {
@@ -48,6 +58,8 @@ export function createSimulationSession(input: {
       sceneBrief: input.sceneBrief ?? null,
       sessionInstructions: input.sessionInstructions ?? null,
       sceneConfig: input.sceneConfig ?? null,
+      memoryMode: input.memoryMode ?? null,
+      storyLength: input.storyLength ?? null,
       participantEntryIds: input.participantEntryIds ?? null,
       providerModel: input.providerModel ?? null,
     },
@@ -60,6 +72,8 @@ export function updateSimulationSession(input: {
   sceneBrief?: string | null;
   sessionInstructions?: string | null;
   sceneConfig?: SceneConfig | null;
+  memoryMode?: SimulationMemoryMode | null;
+  storyLength?: SimulationStoryLength | null;
   providerModel?: string | null;
 }): Promise<SimulationSession> {
   return invokeCommand<SimulationSession>("update_simulation_session", {
@@ -69,6 +83,8 @@ export function updateSimulationSession(input: {
       sceneBrief: input.sceneBrief ?? null,
       sessionInstructions: input.sessionInstructions ?? null,
       sceneConfig: input.sceneConfig ?? null,
+      memoryMode: input.memoryMode ?? null,
+      storyLength: input.storyLength ?? null,
       providerModel: input.providerModel ?? null,
     },
   });
@@ -211,6 +227,116 @@ export function deleteSimulationMessage(id: string): Promise<void> {
   return invokeCommand<void>("delete_simulation_message", { id });
 }
 
+export function listSceneMemories(input: {
+  sessionId: string;
+  includeInactiveTimeline?: boolean;
+}): Promise<SceneMemoryView[]> {
+  return invokeCommand<SceneMemoryView[]>("list_scene_memories", {
+    input: {
+      sessionId: input.sessionId,
+      includeInactiveTimeline: input.includeInactiveTimeline ?? false,
+    },
+  });
+}
+
+export function createSceneMemory(input: {
+  sessionId: string;
+  kind: SceneMemoryKind;
+  content: string;
+  subject?: string | null;
+  sourceAssistantMessageId: string;
+}): Promise<SceneMemory> {
+  return invokeCommand<SceneMemory>("create_scene_memory", {
+    input: {
+      sessionId: input.sessionId,
+      kind: input.kind,
+      content: input.content,
+      subject: input.subject ?? null,
+      sourceAssistantMessageId: input.sourceAssistantMessageId,
+    },
+  });
+}
+
+export function updateSceneMemory(input: {
+  id: string;
+  kind: SceneMemoryKind;
+  content: string;
+  subject?: string | null;
+}): Promise<SceneMemory> {
+  return invokeCommand<SceneMemory>("update_scene_memory", {
+    input: {
+      id: input.id,
+      kind: input.kind,
+      content: input.content,
+      subject: input.subject ?? null,
+    },
+  });
+}
+
+export function deleteSceneMemory(id: string): Promise<void> {
+  return invokeCommand<void>("delete_scene_memory", { id });
+}
+
+export function listSceneMemoryCandidates(input: {
+  sessionId: string;
+  includeInactiveTimeline?: boolean;
+}): Promise<SceneMemoryCandidateView[]> {
+  return invokeCommand<SceneMemoryCandidateView[]>(
+    "list_scene_memory_candidates",
+    {
+      input: {
+        sessionId: input.sessionId,
+        includeInactiveTimeline: input.includeInactiveTimeline ?? false,
+      },
+    },
+  );
+}
+
+export function confirmSceneMemoryCandidate(input: {
+  id: string;
+  kind?: SceneMemoryKind | null;
+  content?: string | null;
+  subject?: string | null;
+}): Promise<SceneMemory> {
+  return invokeCommand<SceneMemory>("confirm_scene_memory_candidate", {
+    input: {
+      id: input.id,
+      kind: input.kind ?? null,
+      content: input.content ?? null,
+      subject: input.subject ?? null,
+    },
+  });
+}
+
+export function dismissSceneMemoryCandidate(id: string): Promise<void> {
+  return invokeCommand<void>("dismiss_scene_memory_candidate", { id });
+}
+
+export function listSceneMemoryExtractions(
+  sessionId: string,
+): Promise<SceneMemoryExtraction[]> {
+  return invokeCommand<SceneMemoryExtraction[]>(
+    "list_scene_memory_extractions",
+    { sessionId },
+  );
+}
+
+export function retrySceneMemoryExtraction(input: {
+  sessionId: string;
+  sourceAssistantMessageId: string;
+}): Promise<SceneMemoryExtraction> {
+  return invokeCommand<SceneMemoryExtraction>(
+    "retry_scene_memory_extraction",
+    {
+      input: {
+        sessionId: input.sessionId,
+        sourceAssistantMessageId: input.sourceAssistantMessageId,
+        globalMemoryMode: getSimulationGlobalMemoryMode(),
+      },
+    },
+  );
+}
+
 /** One Simulation turn. Snapshot/history/prompt are assembled on the Rust side. */
 export function simulationSendTurn(input: {
   sessionId: string;
@@ -224,6 +350,7 @@ export function simulationSendTurn(input: {
       userText: input.userText,
       turnInstructions: input.turnInstructions ?? null,
       model: input.model ?? null,
+      globalMemoryMode: getSimulationGlobalMemoryMode(),
     },
   });
 }
@@ -246,6 +373,7 @@ export function simulationRegenerateTurn(input: {
         sessionId: input.sessionId,
         assistantMessageId: input.assistantMessageId,
         model: input.model ?? null,
+        globalMemoryMode: getSimulationGlobalMemoryMode(),
       },
     },
   );
@@ -264,6 +392,7 @@ export function simulationContinueTurn(input: {
         sessionId: input.sessionId,
         assistantMessageId: input.assistantMessageId,
         model: input.model ?? null,
+        globalMemoryMode: getSimulationGlobalMemoryMode(),
       },
     },
   );
@@ -286,6 +415,7 @@ export function simulationEditResendTurn(input: {
         userText: input.userText,
         turnInstructions: input.turnInstructions ?? null,
         model: input.model ?? null,
+        globalMemoryMode: getSimulationGlobalMemoryMode(),
       },
     },
   );

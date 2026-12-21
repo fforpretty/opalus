@@ -1,18 +1,36 @@
 import { useId, useState } from "react";
 import { DialogBackdrop } from "../../components/DialogBackdrop";
 import { useT } from "../../i18n";
-import type { SceneConfig, SimulationMode } from "../../types/simulation";
+import type {
+  SceneConfig,
+  SimulationMode,
+  SimulationStoryLength,
+} from "../../types/simulation";
 import {
   emptySceneConfig,
   SUPPORTED_SIMULATION_MODES,
 } from "./castConstraints";
-import { CharacterPickerDialog } from "./CharacterPickerDialog";
 
-type PendingCast = {
-  entryId: string;
-  name: string;
-  projectName: string;
-};
+const STORY_LENGTHS: SimulationStoryLength[] = ["short", "medium", "long"];
+
+const SCENE_PAIR_FIELDS = [
+  ["location", "simulation.sceneConfig.location"],
+  ["time", "simulation.sceneConfig.time"],
+] as const;
+
+const SCENE_DETAIL_FIELDS = [
+  ["atmosphere", "simulation.sceneConfig.atmosphere"],
+  ["background", "simulation.sceneConfig.background"],
+  ["objective", "simulation.sceneConfig.objective"],
+  ["conflict", "simulation.sceneConfig.conflict"],
+  ["constraints", "simulation.sceneConfig.constraints"],
+] as const;
+
+function isSimulationStoryLength(
+  value: string,
+): value is SimulationStoryLength {
+  return (STORY_LENGTHS as readonly string[]).includes(value);
+}
 
 type CreateSessionDialogProps = {
   projectId: string;
@@ -25,12 +43,13 @@ type CreateSessionDialogProps = {
     sceneBrief: string;
     sessionInstructions: string;
     sceneConfig: SceneConfig;
+    storyLength: SimulationStoryLength;
     participantEntryIds: string[];
   }) => void;
 };
 
 export function CreateSessionDialog({
-  projectId,
+  projectId: _projectId,
   busy,
   error,
   onCancel,
@@ -43,58 +62,57 @@ export function CreateSessionDialog({
   const [sceneBrief, setSceneBrief] = useState("");
   const [sessionInstructions, setSessionInstructions] = useState("");
   const [sceneConfig, setSceneConfig] = useState<SceneConfig>(emptySceneConfig);
-  const [cast, setCast] = useState<PendingCast[]>([]);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const [storyLength, setStoryLength] =
+    useState<SimulationStoryLength>("medium");
 
-  const excludeEntryIds = new Set(cast.map((item) => item.entryId));
-  const canSubmit =
-    title.trim().length > 0 && (mode !== "scene" || cast.length >= 1);
+  const canSubmit = title.trim().length > 0;
 
   function updateSceneField(key: keyof SceneConfig, value: string) {
     setSceneConfig((prev) => ({ ...prev, [key]: value }));
   }
 
   return (
-    <>
-      <DialogBackdrop
-        onClose={busy ? () => undefined : onCancel}
-        escapeDismissible={!busy}
-        closeOnBackdropClick={!busy}
+    <DialogBackdrop
+      onClose={busy ? () => undefined : onCancel}
+      escapeDismissible={!busy}
+      closeOnBackdropClick={!busy}
+    >
+      <div
+        className="dialog dialog--wide simulation-create-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
       >
-        <div
-          className="dialog dialog--wide"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={titleId}
+        <h2 id={titleId} className="dialog__title">
+          {t("simulation.create.title")}
+        </h2>
+        <form
+          className="dialog__form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (busy || !canSubmit) {
+              return;
+            }
+            onSubmit({
+              title: title.trim(),
+              mode,
+              sceneBrief: sceneBrief.trim(),
+              sessionInstructions: sessionInstructions.trim(),
+              sceneConfig: {
+                location: sceneConfig.location.trim(),
+                time: sceneConfig.time.trim(),
+                atmosphere: sceneConfig.atmosphere.trim(),
+                background: sceneConfig.background.trim(),
+                objective: sceneConfig.objective.trim(),
+                conflict: sceneConfig.conflict.trim(),
+                constraints: sceneConfig.constraints.trim(),
+              },
+              storyLength,
+              participantEntryIds: [],
+            });
+          }}
         >
-          <h2 id={titleId} className="dialog__title">
-            {t("simulation.create.title")}
-          </h2>
-          <form
-            className="dialog__form"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (busy || !canSubmit) {
-                return;
-              }
-              onSubmit({
-                title: title.trim(),
-                mode,
-                sceneBrief: sceneBrief.trim(),
-                sessionInstructions: sessionInstructions.trim(),
-                sceneConfig: {
-                  location: sceneConfig.location.trim(),
-                  time: sceneConfig.time.trim(),
-                  atmosphere: sceneConfig.atmosphere.trim(),
-                  background: sceneConfig.background.trim(),
-                  objective: sceneConfig.objective.trim(),
-                  conflict: sceneConfig.conflict.trim(),
-                  constraints: sceneConfig.constraints.trim(),
-                },
-                participantEntryIds: cast.map((item) => item.entryId),
-              });
-            }}
-          >
+          <section className="simulation-create-section simulation-create-section--flush">
             <label className="field">
               <span>{t("simulation.create.name")}</span>
               <input
@@ -104,11 +122,17 @@ export function CreateSessionDialog({
                 onChange={(event) => setTitle(event.target.value)}
               />
             </label>
+
             <label className="field">
               <span>{t("simulation.create.mode")}</span>
               <select
                 value={mode}
                 disabled={busy}
+                title={
+                  mode === "scene"
+                    ? t("simulation.mode.hint.scene")
+                    : t("simulation.mode.hint.roleplay")
+                }
                 onChange={(event) => {
                   const next = event.target.value as SimulationMode;
                   if (next === "roleplay" || next === "scene") {
@@ -122,17 +146,11 @@ export function CreateSessionDialog({
                   </option>
                 ))}
               </select>
-              <span className="settings-note">
-                {mode === "scene"
-                  ? t("simulation.mode.hint.scene")
-                  : t("simulation.mode.hint.roleplay")}
-              </span>
-              <span className="settings-note">
-                {t("simulation.create.interactiveComingSoon")}
-              </span>
             </label>
+          </section>
 
-            {mode === "roleplay" ? (
+          {mode === "roleplay" ? (
+            <section className="simulation-create-section">
               <label className="field">
                 <span>{t("simulation.create.sceneBrief")}</span>
                 <textarea
@@ -143,26 +161,43 @@ export function CreateSessionDialog({
                   onChange={(event) => setSceneBrief(event.target.value)}
                 />
               </label>
-            ) : (
-              <div className="simulation-scene-fields">
-                <p className="settings-note">
-                  {t("simulation.sceneConfig.createHint")}
-                </p>
-                {(
-                  [
-                    ["location", "simulation.sceneConfig.location"],
-                    ["time", "simulation.sceneConfig.time"],
-                    ["atmosphere", "simulation.sceneConfig.atmosphere"],
-                    ["background", "simulation.sceneConfig.background"],
-                    ["objective", "simulation.sceneConfig.objective"],
-                    ["conflict", "simulation.sceneConfig.conflict"],
-                    ["constraints", "simulation.sceneConfig.constraints"],
-                  ] as const
-                ).map(([key, labelKey]) => (
-                  <label key={key} className="field">
+            </section>
+          ) : (
+            <section className="simulation-create-section">
+              <label className="field">
+                <span>{t("simulation.storyLength")}</span>
+                <select
+                  value={storyLength}
+                  disabled={busy}
+                  aria-label={t("simulation.storyLength")}
+                  title={[
+                    t("simulation.storyLength.hint"),
+                    t(`simulation.storyLength.${storyLength}.detail`),
+                  ].join(" ")}
+                  onChange={(event) => {
+                    const next = event.target.value;
+                    if (isSimulationStoryLength(next)) {
+                      setStoryLength(next);
+                    }
+                  }}
+                >
+                  {STORY_LENGTHS.map((value) => (
+                    <option
+                      key={value}
+                      value={value}
+                      title={t(`simulation.storyLength.${value}.detail`)}
+                    >
+                      {t(`simulation.storyLength.${value}`)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <div className="simulation-create-grid">
+                {SCENE_PAIR_FIELDS.map(([key, labelKey]) => (
+                  <label key={key} className="field field--compact">
                     <span>{t(labelKey)}</span>
-                    <textarea
-                      rows={key === "location" || key === "time" ? 1 : 2}
+                    <input
                       value={sceneConfig[key]}
                       disabled={busy}
                       placeholder={t(`${labelKey}Placeholder`)}
@@ -173,8 +208,27 @@ export function CreateSessionDialog({
                   </label>
                 ))}
               </div>
-            )}
 
+              <div className="simulation-create-stack">
+                {SCENE_DETAIL_FIELDS.map(([key, labelKey]) => (
+                  <label key={key} className="field field--compact">
+                    <span>{t(labelKey)}</span>
+                    <textarea
+                      rows={key === "atmosphere" ? 1 : 2}
+                      value={sceneConfig[key]}
+                      disabled={busy}
+                      placeholder={t(`${labelKey}Placeholder`)}
+                      onChange={(event) =>
+                        updateSceneField(key, event.target.value)
+                      }
+                    />
+                  </label>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <section className="simulation-create-section">
             <label className="field">
               <span>{t("simulation.sessionInstructions.title")}</span>
               <textarea
@@ -182,104 +236,27 @@ export function CreateSessionDialog({
                 value={sessionInstructions}
                 disabled={busy}
                 placeholder={t("simulation.sessionInstructions.placeholder")}
+                title={t("simulation.sessionInstructions.hint")}
                 onChange={(event) => setSessionInstructions(event.target.value)}
               />
-              <span className="settings-note">
-                {t("simulation.sessionInstructions.hint")}
-              </span>
             </label>
+          </section>
 
-            {mode === "scene" ? (
-              <div className="field">
-                <span>{t("simulation.cast.title")}</span>
-                <p className="settings-note" style={{ margin: 0 }}>
-                  {t("simulation.sceneConfig.castRequired")}
-                </p>
-                {cast.length === 0 ? (
-                  <p className="settings-note">{t("simulation.cast.empty")}</p>
-                ) : (
-                  <ul className="simulation-cast-list">
-                    {cast.map((item) => (
-                      <li key={item.entryId} className="simulation-cast-item">
-                        <div>
-                          <strong>{item.name}</strong>
-                          <span className="settings-note">
-                            {t("simulation.cast.fromProject").replace(
-                              "{project}",
-                              item.projectName,
-                            )}
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          className="button--ghost"
-                          disabled={busy}
-                          onClick={() =>
-                            setCast((prev) =>
-                              prev.filter(
-                                (row) => row.entryId !== item.entryId,
-                              ),
-                            )
-                          }
-                        >
-                          {t("simulation.cast.remove")}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <button
-                  type="button"
-                  className="button--ghost"
-                  disabled={busy}
-                  onClick={() => setPickerOpen(true)}
-                >
-                  {t("simulation.cast.add")}
-                </button>
-              </div>
-            ) : null}
-
-            {error ? <p className="status status--error">{error}</p> : null}
-            <div className="dialog__actions">
-              <button type="button" disabled={busy} onClick={onCancel}>
-                {t("common.cancel")}
-              </button>
-              <button
-                type="submit"
-                className="button--primary"
-                disabled={busy || !canSubmit}
-              >
-                {busy ? t("common.saving") : t("simulation.create.submit")}
-              </button>
-            </div>
-          </form>
-        </div>
-      </DialogBackdrop>
-
-      {pickerOpen ? (
-        <CharacterPickerDialog
-          projectId={projectId}
-          busy={busy}
-          excludeEntryIds={excludeEntryIds}
-          onCancel={() => setPickerOpen(false)}
-          onSelect={(candidate) => {
-            setCast((prev) => {
-              if (prev.some((row) => row.entryId === candidate.entry_id)) {
-                return prev;
-              }
-              return [
-                ...prev,
-                {
-                  entryId: candidate.entry_id,
-                  name: candidate.name,
-                  projectName: candidate.project_name,
-                },
-              ];
-            });
-            setPickerOpen(false);
-          }}
-        />
-      ) : null}
-    </>
+          {error ? <p className="status status--error">{error}</p> : null}
+          <div className="dialog__actions">
+            <button type="button" disabled={busy} onClick={onCancel}>
+              {t("common.cancel")}
+            </button>
+            <button
+              type="submit"
+              className="button--primary"
+              disabled={busy || !canSubmit}
+            >
+              {busy ? t("common.saving") : t("simulation.create.submit")}
+            </button>
+          </div>
+        </form>
+      </div>
+    </DialogBackdrop>
   );
 }

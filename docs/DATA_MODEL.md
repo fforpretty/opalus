@@ -349,11 +349,19 @@ IPC: `agent_list_sessions` / `agent_create_session` / `agent_delete_session` / `
 
 ### 3.6 Story Simulation (`simulation_*`)
 
-**Status:** Migrations `0018`–`0024` (Story Simulation through Phase 2.0 Scene V1). Independent of `agent_chat_sessions`.
+**Status:** Migrations `0018`–`0029` (Story Simulation through Phase 2.3.1 Story Length). Independent of `agent_chat_sessions`.
 
 #### `simulation_sessions`
 
-Project-scoped RP session. Modes: `roleplay` | `character_rp` | `multi_rp` | `scene` | `interactive`. Playable: `roleplay` (+ legacy RP) and `scene`. `interactive` remains schema-reserved. Status: `active` | `archived`. Fields include `scene_brief` (Roleplay optional brief), `session_instructions` (director notes; migration `0019`), `scene_config_json` (SceneConfig JSON; migration `0024`; `{}` for non-scene), optional `provider_model`.
+Project-scoped RP session. Modes: `roleplay` | `character_rp` | `multi_rp` | `scene` | `interactive`. Playable: `roleplay` (+ legacy RP) and `scene`. `interactive` remains schema-reserved. Status: `active` | `archived`. Fields include `scene_brief` (Roleplay optional brief), `session_instructions` (director notes; migration `0019`), `scene_config_json` (SceneConfig JSON; migration `0024`; `{}` for non-scene), `memory_mode` (`inherit` | `auto` | `hybrid` | `off`; migration `0025`; Scene-only semantics), `story_length` (`short` | `medium` | `long`; migration `0029`; default `medium`; Scene UI/settings; drives `limits_for` context budgets and `strategy_for` extraction prompts/max_items on Scene turns; Roleplay stores default and ignores at runtime), optional `provider_model`.
+
+#### `simulation_scene_memories`
+
+Confirmed Scene Memory rows (migration `0026`). Bound to `source_assistant_message_id` + `source_response_group_id`. Soft-delete via `user_deleted`. Origins: `user_created` | `user_edited` | `ai_auto` | `ai_confirmed` | `user_confirmed` (`0027`). No FK to messages. Timeline injectability is evaluated dynamically against the active complete assistant version.
+
+#### `simulation_scene_memory_extractions` / `simulation_scene_memory_candidates`
+
+Extraction ledger + Hybrid queue (migration `0028`). Unique `(session_id, source_assistant_message_id)` on extractions. Candidate status: `pending` | `confirmed` | `dismissed`. Session delete cascades. Message sources remain soft-linked.
 
 **SceneConfig** (JSON): `location`, `time`, `atmosphere`, `background`, `objective`, `conflict`, `constraints` — validated Unicode length limits in service; missing keys deserialize empty.
 

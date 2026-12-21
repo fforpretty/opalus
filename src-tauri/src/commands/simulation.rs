@@ -6,13 +6,16 @@ use crate::db::Db;
 use crate::error::CommandError;
 use crate::services::credential_store::CredentialStore;
 use crate::simulation::{
-    self, CreateSimulationMessageInput, CreateSimulationParticipantInput,
-    CreateSimulationSessionInput, ListSimulationCharacterCandidatesInput,
-    SimulationCharacterCandidate, SimulationCharacterTypeOption, SimulationContinueTurnInput,
-    SimulationContinueTurnResult, SimulationEditResendInput, SimulationEditResendResult,
-    SimulationMessage, SimulationParticipant, SimulationRegenerateTurnInput,
-    SimulationRegenerateTurnResult, SimulationSendTurnInput, SimulationSendTurnResult,
-    SimulationSession, UpdateSimulationMessageInput, UpdateSimulationSessionInput,
+    self, ConfirmSceneMemoryCandidateInput, CreateSceneMemoryInput, CreateSimulationMessageInput,
+    CreateSimulationParticipantInput, CreateSimulationSessionInput, ListSceneMemoriesInput,
+    ListSceneMemoryCandidatesInput, ListSimulationCharacterCandidatesInput,
+    RetrySceneMemoryExtractionInput, SceneMemory, SceneMemoryCandidateView, SceneMemoryExtraction,
+    SceneMemoryView, SimulationCharacterCandidate, SimulationCharacterTypeOption,
+    SimulationContinueTurnInput, SimulationContinueTurnResult, SimulationEditResendInput,
+    SimulationEditResendResult, SimulationMessage, SimulationParticipant,
+    SimulationRegenerateTurnInput, SimulationRegenerateTurnResult, SimulationSendTurnInput,
+    SimulationSendTurnResult, SimulationSession, UpdateSceneMemoryInput,
+    UpdateSimulationMessageInput, UpdateSimulationSessionInput,
 };
 
 #[tauri::command]
@@ -251,5 +254,97 @@ pub fn simulation_set_active_version(
     Ok(simulation::set_active_message_version(
         &connection,
         &message_id,
+    )?)
+}
+
+#[tauri::command]
+pub fn list_scene_memories(
+    db: State<'_, Db>,
+    input: ListSceneMemoriesInput,
+) -> Result<Vec<SceneMemoryView>, CommandError> {
+    let connection = lock_db(&db)?;
+    Ok(simulation::list_memories(&connection, input)?)
+}
+
+#[tauri::command]
+pub fn create_scene_memory(
+    db: State<'_, Db>,
+    input: CreateSceneMemoryInput,
+) -> Result<SceneMemory, CommandError> {
+    let connection = lock_db(&db)?;
+    Ok(simulation::create_memory(&connection, input)?)
+}
+
+#[tauri::command]
+pub fn update_scene_memory(
+    db: State<'_, Db>,
+    input: UpdateSceneMemoryInput,
+) -> Result<SceneMemory, CommandError> {
+    let connection = lock_db(&db)?;
+    Ok(simulation::update_memory(&connection, input)?)
+}
+
+#[tauri::command]
+pub fn delete_scene_memory(db: State<'_, Db>, id: String) -> Result<(), CommandError> {
+    let connection = lock_db(&db)?;
+    Ok(simulation::soft_delete_memory(&connection, &id)?)
+}
+
+#[tauri::command]
+pub fn list_scene_memory_candidates(
+    db: State<'_, Db>,
+    input: ListSceneMemoryCandidatesInput,
+) -> Result<Vec<SceneMemoryCandidateView>, CommandError> {
+    let connection = lock_db(&db)?;
+    Ok(simulation::list_candidates(&connection, input)?)
+}
+
+#[tauri::command]
+pub fn confirm_scene_memory_candidate(
+    db: State<'_, Db>,
+    input: ConfirmSceneMemoryCandidateInput,
+) -> Result<SceneMemory, CommandError> {
+    let connection = lock_db(&db)?;
+    Ok(simulation::confirm_candidate(&connection, input)?)
+}
+
+#[tauri::command]
+pub fn dismiss_scene_memory_candidate(
+    db: State<'_, Db>,
+    id: String,
+) -> Result<(), CommandError> {
+    let connection = lock_db(&db)?;
+    Ok(simulation::dismiss_candidate(&connection, &id)?)
+}
+
+#[tauri::command]
+pub fn list_scene_memory_extractions(
+    db: State<'_, Db>,
+    session_id: String,
+) -> Result<Vec<SceneMemoryExtraction>, CommandError> {
+    let connection = lock_db(&db)?;
+    Ok(simulation::list_extractions_for_session(
+        &connection,
+        &session_id,
+    )?)
+}
+
+#[tauri::command]
+pub fn retry_scene_memory_extraction(
+    db: State<'_, Db>,
+    credentials: State<'_, CredentialStore>,
+    input: RetrySceneMemoryExtractionInput,
+) -> Result<SceneMemoryExtraction, CommandError> {
+    let connection = lock_db(&db)?;
+    let global = input
+        .global_memory_mode
+        .unwrap_or(crate::simulation::SimulationGlobalMemoryMode::DEFAULT);
+    Ok(simulation::retry_extraction(
+        &db.path,
+        &connection,
+        credentials.inner(),
+        &input.session_id,
+        &input.source_assistant_message_id,
+        global,
     )?)
 }

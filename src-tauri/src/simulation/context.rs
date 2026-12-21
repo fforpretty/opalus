@@ -10,8 +10,9 @@ use serde::Serialize;
 use crate::ai::openai_compatible::{ChatMessage, ChatRole};
 use crate::error::AppError;
 use crate::simulation::models::{
-    ParticipantSnapshot, SceneConfig, SimulationMessage, SimulationMessageStatus, SimulationMode,
-    SimulationParticipant, SimulationSpeaker,
+    ParticipantSnapshot, SceneConfig, SceneMemory, SimulationMessage, SimulationMessageStatus,
+    SimulationMode, SimulationParticipant, SimulationSession, SimulationSpeaker,
+    SimulationStoryLength,
 };
 use crate::simulation::prompt;
 
@@ -24,10 +25,12 @@ pub const MAX_SNAPSHOT_CHARS: usize = 6_000;
 pub const MAX_TOTAL_CARD_CHARS: usize = 24_000;
 pub const MAX_HISTORY_CHARS: usize = 48_000;
 pub const MAX_SINGLE_HISTORY_MESSAGE_CHARS: usize = 4_000;
+/// Confirmed Scene Memory injection budget (Unicode scalars). Does not raise other caps.
+pub const MAX_SCENE_MEMORY_CHARS: usize = 3_000;
 
 const TRUNCATION_MARKER: &str = "\n…[truncated]";
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SimulationContextLimits {
     pub max_user_text_chars: usize,
     pub max_scene_brief_chars: usize,
@@ -36,6 +39,7 @@ pub struct SimulationContextLimits {
     pub max_total_card_chars: usize,
     pub max_history_chars: usize,
     pub max_single_history_message_chars: usize,
+    pub max_scene_memory_chars: usize,
 }
 
 impl Default for SimulationContextLimits {
@@ -48,7 +52,52 @@ impl Default for SimulationContextLimits {
             max_total_card_chars: MAX_TOTAL_CARD_CHARS,
             max_history_chars: MAX_HISTORY_CHARS,
             max_single_history_message_chars: MAX_SINGLE_HISTORY_MESSAGE_CHARS,
+            max_scene_memory_chars: MAX_SCENE_MEMORY_CHARS,
         }
+    }
+}
+
+/// Context budgets for a Scene `story_length` tier.
+///
+/// Medium matches [`SimulationContextLimits::default`] exactly. Short/Long only
+/// adjust history + memory (+ Short single-message) budgets; card/snapshot/brief
+/// caps stay at the shared defaults. Roleplay must not call this — use
+/// [`limits_for_session`] or `default()` instead.
+pub fn limits_for(story_length: SimulationStoryLength) -> SimulationContextLimits {
+    let mut limits = SimulationContextLimits::default();
+    match story_length {
+        SimulationStoryLength::Short => {
+            limits.max_history_chars = 28_000;
+            limits.max_scene_memory_chars = 1_800;
+            limits.max_single_history_message_chars = 3_000;
+            // Scene config + user text stay at default (8_000).
+        }
+        SimulationStoryLength::Medium => {
+            // Identical to Default — explicit no-op for clarity.
+        }
+        SimulationStoryLength::Long => {
+            limits.max_history_chars = 48_000;
+            limits.max_scene_memory_chars = 5_000;
+            limits.max_single_history_message_chars = 4_000;
+            // Scene config + user text stay at default (8_000).
+        }
+    }
+    debug_assert!(
+        limits.max_single_history_message_chars <= limits.max_history_chars,
+        "single history budget must not exceed total history budget"
+    );
+    limits
+}
+
+/// Resolve provider context limits for a session.
+///
+/// Scene uses [`limits_for`] on `session.story_length`. Roleplay and legacy RP
+/// modes always use the historical default budgets (story_length is ignored).
+pub fn limits_for_session(session: &SimulationSession) -> SimulationContextLimits {
+    if session.mode == SimulationMode::Scene {
+        limits_for(session.story_length)
+    } else {
+        SimulationContextLimits::default()
     }
 }
 
@@ -100,6 +149,14 @@ pub struct SimulationHistoryUsage {
     pub trimmed_by_total_budget: bool,
 }
 
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct SimulationMemoryUsage {
+    pub budget: usize,
+    pub memory_chars: usize,
+    pub memory_count: usize,
+    pub memory_truncated: bool,
+}
+
 /// Structured report of what this turn's provider prompt actually contained.
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct SimulationContextUsage {
@@ -117,6 +174,7 @@ pub struct SimulationContextUsage {
     pub user_text_budget: usize,
     pub cards: SimulationCardsUsage,
     pub history: SimulationHistoryUsage,
+    pub memory: SimulationMemoryUsage,
 }
 
 #[derive(Debug, Clone)]
@@ -143,6 +201,9 @@ pub fn validate_user_text(raw: &str, limits: &SimulationContextLimits) -> Result
 }
 
 /// Build provider messages for one turn and record [`SimulationContextUsage`].
+///
+/// `scene_memories` must already be filtered to injectable rows (active timeline,
+/// not deleted). Pass an empty slice for Roleplay or `memory_mode = off`.
 pub fn build_chat_messages(
     mode: SimulationMode,
     scene_brief: &str,
@@ -151,6 +212,7 @@ pub fn build_chat_messages(
     turn_instructions: Option<&str>,
     participants: &[SimulationParticipant],
     history: &[SimulationMessage],
+    scene_memories: &[SceneMemory],
     user_text: &str,
     limits: &SimulationContextLimits,
 ) -> Result<BuiltSimulationContext, AppError> {
@@ -174,6 +236,20 @@ pub fn build_chat_messages(
         scene_config_truncated,
     ) = build_character_cards_block(mode, participants, scene_brief, scene_config, limits)?;
 
+    let (memory_block, memory_usage) = if mode == SimulationMode::Scene {
+        format_scene_memories_block(scene_memories, limits)
+    } else {
+        (
+            None,
+            SimulationMemoryUsage {
+                budget: limits.max_scene_memory_chars,
+                memory_chars: 0,
+                memory_count: 0,
+                memory_truncated: false,
+            },
+        )
+    };
+
     let (history_messages, history_usage) =
         select_history_messages(mode, history, participants, limits);
 
@@ -184,7 +260,7 @@ pub fn build_chat_messages(
     };
     let user_text_chars = user_content.chars().count();
 
-    let mut messages = Vec::with_capacity(6 + history_messages.len());
+    let mut messages = Vec::with_capacity(8 + history_messages.len());
     messages.push(ChatMessage {
         role: ChatRole::System,
         content: system,
@@ -227,6 +303,18 @@ pub fn build_chat_messages(
             },
         });
     }
+
+    if let Some(block) = memory_block {
+        messages.push(ChatMessage {
+            role: ChatRole::User,
+            content: block,
+        });
+        messages.push(ChatMessage {
+            role: ChatRole::Assistant,
+            content: "Understood. I will treat confirmed scene memories as current-timeline facts unless the active dialogue clearly supersedes them, and I will never override character cards or scene settings.".to_string(),
+        });
+    }
+
     messages.extend(history_messages);
     messages.push(ChatMessage {
         role: ChatRole::User,
@@ -239,6 +327,7 @@ pub fn build_chat_messages(
     let any_truncated_or_omitted = any_card_issue
         || scene_brief_truncated
         || scene_config_truncated
+        || memory_usage.memory_truncated
         || history_usage.trimmed_by_total_budget
         || history_usage.any_message_truncated;
 
@@ -257,6 +346,7 @@ pub fn build_chat_messages(
         user_text_budget: limits.max_user_text_chars,
         cards: cards_usage,
         history: history_usage.clone(),
+        memory: memory_usage,
     };
 
     Ok(BuiltSimulationContext {
@@ -264,6 +354,94 @@ pub fn build_chat_messages(
         history_trimmed: history_usage.trimmed_by_total_budget,
         usage,
     })
+}
+
+/// Format confirmed Scene memories for injection. Prefer newer source seq order
+/// (caller should already order newest-first). Drop older items when over budget.
+fn format_scene_memories_block(
+    memories: &[SceneMemory],
+    limits: &SimulationContextLimits,
+) -> (Option<String>, SimulationMemoryUsage) {
+    let budget = limits.max_scene_memory_chars;
+    if memories.is_empty() {
+        return (
+            None,
+            SimulationMemoryUsage {
+                budget,
+                memory_chars: 0,
+                memory_count: 0,
+                memory_truncated: false,
+            },
+        );
+    }
+
+    let header = "## Confirmed Scene Memories\n\
+These are confirmed memories on the **current active timeline** of this Scene Simulation.\n\
+They must not override character cards, SceneConfig, or hard system rules.\n\
+If the active dialogue clearly changes a prior state, follow the newer dialogue facts.\n";
+
+    let header_chars = header.chars().count();
+    let mut remaining = budget.saturating_sub(header_chars);
+    let mut lines: Vec<String> = Vec::new();
+    let mut injected_body_chars = 0usize;
+    let mut truncated = false;
+
+    // memories are newest-first; keep as many newest as fit, then reverse for reading order.
+    let mut kept_newest_first: Vec<String> = Vec::new();
+    for memory in memories {
+        let subject = memory
+            .subject
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty());
+        let line = if let Some(subject) = subject {
+            format!(
+                "- [{} | {}] {}",
+                memory.kind.as_str(),
+                subject,
+                memory.content.trim()
+            )
+        } else {
+            format!("- [{}] {}", memory.kind.as_str(), memory.content.trim())
+        };
+        let line_chars = line.chars().count() + 1; // newline
+        if line_chars > remaining {
+            truncated = true;
+            break;
+        }
+        remaining = remaining.saturating_sub(line_chars);
+        injected_body_chars += line.chars().count() + 1;
+        kept_newest_first.push(line);
+    }
+
+    if kept_newest_first.is_empty() {
+        return (
+            None,
+            SimulationMemoryUsage {
+                budget,
+                memory_chars: 0,
+                memory_count: 0,
+                memory_truncated: truncated || !memories.is_empty(),
+            },
+        );
+    }
+
+    kept_newest_first.reverse();
+    lines.extend(kept_newest_first);
+    let body = lines.join("\n");
+    let block = format!("{header}\n{body}");
+    let memory_chars = block.chars().count();
+    let _ = injected_body_chars;
+
+    (
+        Some(block),
+        SimulationMemoryUsage {
+            budget,
+            memory_chars,
+            memory_count: lines.len(),
+            memory_truncated: truncated,
+        },
+    )
 }
 
 fn format_session_instructions_block(raw: &str) -> Option<String> {
@@ -932,9 +1110,9 @@ mod tests {
             None,
             &cast,
             &[],
+            &[],
             "hello",
-            &SimulationContextLimits::default(),
-        )
+            &SimulationContextLimits::default())
         .expect("build");
         let joined = built
             .messages
@@ -978,6 +1156,7 @@ mod tests {
             None,
             &cast,
             &history,
+            &[],
             "now",
             &limits,
         )
@@ -1017,9 +1196,9 @@ mod tests {
             None,
             &cast,
             &history,
+            &[],
             "next",
-            &SimulationContextLimits::default(),
-        )
+            &SimulationContextLimits::default())
         .expect("built");
         let joined = built
             .messages
@@ -1050,9 +1229,9 @@ mod tests {
             None,
             &cast,
             &history,
+            &[],
             "next",
-            &SimulationContextLimits::default(),
-        )
+            &SimulationContextLimits::default())
         .expect("built");
         let joined = built
             .messages
@@ -1078,9 +1257,9 @@ mod tests {
             None,
             &cast,
             &history,
+            &[],
             "again",
-            &SimulationContextLimits::default(),
-        )
+            &SimulationContextLimits::default())
         .expect("build");
         let joined = built
             .messages
@@ -1104,9 +1283,9 @@ mod tests {
             Some("make Ada challenge Bob"),
             &cast,
             &[],
+            &[],
             "hello",
-            &SimulationContextLimits::default(),
-        )
+            &SimulationContextLimits::default())
         .expect("build");
         let joined = built
             .messages
@@ -1147,9 +1326,9 @@ mod tests {
             Some("fresh turn note"),
             &cast,
             &history,
+            &[],
             "again",
-            &SimulationContextLimits::default(),
-        )
+            &SimulationContextLimits::default())
         .expect("build");
         let joined = built
             .messages
@@ -1176,9 +1355,9 @@ mod tests {
                 participant("2", "Bob", "bio2"),
             ],
             &[],
+            &[],
             "go",
-            &SimulationContextLimits::default(),
-        )
+            &SimulationContextLimits::default())
         .expect("build");
         let system = &built.messages[0].content;
         assert!(system.contains("Hard rules (highest priority"));
@@ -1205,6 +1384,7 @@ mod tests {
             None,
             &cast,
             &history,
+            &[],
             "now",
             &limits,
         )
@@ -1244,9 +1424,9 @@ mod tests {
             None,
             &cast,
             &[],
+            &[],
             "hi",
-            &limits,
-        )
+            &limits)
         .expect("build");
         let card = &built.usage.cards.participants[0];
         assert_eq!(card.injection, SimulationCardInjection::TruncatedDetail);
@@ -1287,9 +1467,9 @@ mod tests {
             None,
             &cast,
             &[],
+            &[],
             "go",
-            &limits,
-        )
+            &limits)
         .expect("build");
         assert_eq!(built.usage.cards.participants.len(), 3);
         for card in &built.usage.cards.participants {
@@ -1339,9 +1519,9 @@ mod tests {
             None,
             &cast,
             &[],
+            &[],
             "go",
-            &limits,
-        )
+            &limits)
         .expect("build");
         assert!(built.usage.cards.participants.iter().any(|c| c.omitted || c.identity_incomplete));
         assert!(built.usage.any_truncated_or_omitted);
@@ -1373,9 +1553,9 @@ mod tests {
             Some("turn note"),
             &cast,
             &[msg(0, SimulationSpeaker::User, "hi")],
+            &[],
             "hello",
-            &SimulationContextLimits::default(),
-        )
+            &SimulationContextLimits::default())
         .expect("build");
         assert_eq!(
             built.usage.system_chars,
@@ -1413,9 +1593,9 @@ mod tests {
             None,
             &cast,
             &history,
+            &[],
             "Have Ada whisper.",
-            &SimulationContextLimits::default(),
-        )
+            &SimulationContextLimits::default())
         .expect("build");
         let last = built.messages.last().expect("user turn");
         assert!(last.content.contains("Writer intervention"));
@@ -1450,9 +1630,9 @@ mod tests {
             None,
             &cast,
             &history,
+            &[],
             "hello",
-            &SimulationContextLimits::default(),
-        )
+            &SimulationContextLimits::default())
         .expect("build");
         assert_eq!(
             built.messages.last().map(|m| m.content.as_str()),
@@ -1509,9 +1689,9 @@ mod tests {
             None,
             &cast,
             &[inactive, active],
+            &[],
             "continue",
-            &SimulationContextLimits::default(),
-        )
+            &SimulationContextLimits::default())
         .expect("build");
         let joined = built
             .messages
@@ -1521,5 +1701,258 @@ mod tests {
             .join("\n");
         assert!(joined.contains("active beat"));
         assert!(!joined.contains("discarded branch"));
+    }
+
+    #[test]
+    fn scene_memory_injection_matches_usage() {
+        let cast = vec![participant("1", "Ada", "secret")];
+        let memories = vec![SceneMemory {
+            id: "m1".to_string(),
+            session_id: "s1".to_string(),
+            kind: crate::simulation::models::SceneMemoryKind::Object,
+            content: "Ada holds the bronze key".to_string(),
+            subject: Some("bronze key".to_string()),
+            source_assistant_message_id: "a1".to_string(),
+            source_response_group_id: "a1".to_string(),
+            source_user_message_id: Some("u1".to_string()),
+            origin: crate::simulation::models::SceneMemoryOrigin::UserCreated,
+            user_deleted: false,
+            created_at: "t".to_string(),
+            updated_at: "t".to_string(),
+        }];
+        let built = build_chat_messages(
+            SimulationMode::Scene,
+            "",
+            &SceneConfig::default(),
+            "",
+            None,
+            &cast,
+            &[],
+            &memories,
+            "Continue.",
+            &SimulationContextLimits::default(),
+        )
+        .expect("build");
+        let joined = built
+            .messages
+            .iter()
+            .map(|m| m.content.as_str())
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(joined.contains("## Confirmed Scene Memories"));
+        assert!(joined.contains("Ada holds the bronze key"));
+        assert_eq!(built.usage.memory.memory_count, 1);
+        assert_eq!(
+            built.usage.memory.memory_chars,
+            built
+                .messages
+                .iter()
+                .find(|m| m.content.contains("## Confirmed Scene Memories"))
+                .expect("memory block")
+                .content
+                .chars()
+                .count()
+        );
+        assert!(!built.usage.memory.memory_truncated);
+
+        let roleplay = build_chat_messages(
+            SimulationMode::Roleplay,
+            "",
+            &SceneConfig::default(),
+            "",
+            None,
+            &cast,
+            &[],
+            &memories,
+            "hi",
+            &SimulationContextLimits::default(),
+        )
+        .expect("rp");
+        let rp_joined = roleplay
+            .messages
+            .iter()
+            .map(|m| m.content.as_str())
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(!rp_joined.contains("Confirmed Scene Memories"));
+        assert_eq!(roleplay.usage.memory.memory_count, 0);
+    }
+
+    fn stub_session(mode: SimulationMode, length: SimulationStoryLength) -> SimulationSession {
+        SimulationSession {
+            id: "s1".to_string(),
+            project_id: "p1".to_string(),
+            mode,
+            title: "t".to_string(),
+            status: crate::simulation::models::SimulationSessionStatus::Active,
+            scene_brief: String::new(),
+            session_instructions: String::new(),
+            scene_config: SceneConfig::default(),
+            memory_mode: crate::simulation::models::SimulationMemoryMode::Inherit,
+            story_length: length,
+            provider_model: None,
+            created_at: "t".to_string(),
+            updated_at: "t".to_string(),
+        }
+    }
+
+    #[test]
+    fn limits_for_tiers_match_spec_and_medium_equals_default() {
+        let short = limits_for(SimulationStoryLength::Short);
+        assert_eq!(short.max_history_chars, 28_000);
+        assert_eq!(short.max_scene_memory_chars, 1_800);
+        assert_eq!(short.max_single_history_message_chars, 3_000);
+        assert_eq!(short.max_scene_config_chars, 8_000);
+        assert_eq!(short.max_user_text_chars, 8_000);
+        // Unchanged shared caps
+        assert_eq!(short.max_scene_brief_chars, MAX_SCENE_BRIEF_CHARS);
+        assert_eq!(short.max_snapshot_chars, MAX_SNAPSHOT_CHARS);
+        assert_eq!(short.max_total_card_chars, MAX_TOTAL_CARD_CHARS);
+        assert!(short.max_single_history_message_chars <= short.max_history_chars);
+
+        let medium = limits_for(SimulationStoryLength::Medium);
+        assert_eq!(medium, SimulationContextLimits::default());
+
+        let long = limits_for(SimulationStoryLength::Long);
+        assert_eq!(long.max_history_chars, 48_000);
+        assert_eq!(long.max_scene_memory_chars, 5_000);
+        assert_eq!(long.max_single_history_message_chars, 4_000);
+        assert_eq!(long.max_scene_config_chars, 8_000);
+        assert_eq!(long.max_user_text_chars, 8_000);
+        assert_eq!(long.max_scene_brief_chars, MAX_SCENE_BRIEF_CHARS);
+        assert_eq!(long.max_snapshot_chars, MAX_SNAPSHOT_CHARS);
+        assert_eq!(long.max_total_card_chars, MAX_TOTAL_CARD_CHARS);
+        assert!(long.max_single_history_message_chars <= long.max_history_chars);
+    }
+
+    #[test]
+    fn limits_for_session_scene_uses_tier_roleplay_ignores() {
+        let scene_short = stub_session(SimulationMode::Scene, SimulationStoryLength::Short);
+        assert_eq!(
+            limits_for_session(&scene_short),
+            limits_for(SimulationStoryLength::Short)
+        );
+
+        let scene_long = stub_session(SimulationMode::Scene, SimulationStoryLength::Long);
+        assert_eq!(
+            limits_for_session(&scene_long),
+            limits_for(SimulationStoryLength::Long)
+        );
+
+        // Roleplay / legacy RP always default even if story_length is Short/Long.
+        for mode in [
+            SimulationMode::Roleplay,
+            SimulationMode::CharacterRp,
+            SimulationMode::MultiRp,
+        ] {
+            let session = stub_session(mode, SimulationStoryLength::Short);
+            assert_eq!(
+                limits_for_session(&session),
+                SimulationContextLimits::default()
+            );
+            let session_long = stub_session(mode, SimulationStoryLength::Long);
+            assert_eq!(
+                limits_for_session(&session_long),
+                SimulationContextLimits::default()
+            );
+        }
+    }
+
+    #[test]
+    fn short_limits_truncate_history_without_panic() {
+        let cast = vec![participant("1", "Ada", "bio")];
+        // Oversized single beats (above Short's 3k per-message cap) plus enough
+        // volume to exceed the 28k total history budget.
+        let history: Vec<_> = (0..20)
+            .map(|i| {
+                msg(
+                    i,
+                    if i % 2 == 0 {
+                        SimulationSpeaker::User
+                    } else {
+                        SimulationSpeaker::Assistant
+                    },
+                    &format!("beat-{i}-{}", "x".repeat(3_500)),
+                )
+            })
+            .collect();
+        let limits = limits_for(SimulationStoryLength::Short);
+        let built = build_chat_messages(
+            SimulationMode::Scene,
+            "",
+            &SceneConfig::default(),
+            "",
+            None,
+            &cast,
+            &history,
+            &[],
+            "now",
+            &limits,
+        )
+        .expect("build under short limits");
+        assert_eq!(built.usage.history.budget, 28_000);
+        assert_eq!(built.usage.history.single_message_budget, 3_000);
+        assert_eq!(built.usage.memory.budget, 1_800);
+        assert!(!built.messages.is_empty());
+        assert!(built.usage.history.injected_count >= 1);
+        assert!(built.history_trimmed);
+        assert!(built.usage.history.dropped_count > 0);
+        assert!(built.usage.history.any_message_truncated);
+    }
+
+    #[test]
+    fn long_limits_report_raised_memory_budget_same_history_algorithm() {
+        let cast = vec![participant("1", "Ada", "bio")];
+        let memories: Vec<_> = (0..8)
+            .map(|i| SceneMemory {
+                id: format!("m{i}"),
+                session_id: "s1".to_string(),
+                kind: crate::simulation::models::SceneMemoryKind::Fact,
+                content: format!("fact-{i}-{}", "y".repeat(700)),
+                subject: Some(format!("s{i}")),
+                source_assistant_message_id: "a1".to_string(),
+                source_response_group_id: "a1".to_string(),
+                source_user_message_id: Some("u1".to_string()),
+                origin: crate::simulation::models::SceneMemoryOrigin::UserCreated,
+                user_deleted: false,
+                created_at: "t".to_string(),
+                updated_at: "t".to_string(),
+            })
+            .collect();
+        let long = limits_for(SimulationStoryLength::Long);
+        let medium = limits_for(SimulationStoryLength::Medium);
+        let built_long = build_chat_messages(
+            SimulationMode::Scene,
+            "",
+            &SceneConfig::default(),
+            "",
+            None,
+            &cast,
+            &[],
+            &memories,
+            "Continue.",
+            &long,
+        )
+        .expect("long");
+        let built_medium = build_chat_messages(
+            SimulationMode::Scene,
+            "",
+            &SceneConfig::default(),
+            "",
+            None,
+            &cast,
+            &[],
+            &memories,
+            "Continue.",
+            &medium,
+        )
+        .expect("medium");
+        assert_eq!(built_long.usage.memory.budget, 5_000);
+        assert_eq!(built_medium.usage.memory.budget, 3_000);
+        assert_eq!(built_long.usage.history.budget, 48_000);
+        assert_eq!(built_medium.usage.history.budget, 48_000);
+        // Long should fit more (or equal) memory chars than Medium under same algorithm.
+        assert!(built_long.usage.memory.memory_chars >= built_medium.usage.memory.memory_chars);
+        assert!(built_long.usage.memory.memory_count >= built_medium.usage.memory.memory_count);
     }
 }

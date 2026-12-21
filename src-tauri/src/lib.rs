@@ -207,7 +207,16 @@ pub fn run() {
             commands::simulation::simulation_regenerate_turn,
             commands::simulation::simulation_continue_turn,
             commands::simulation::simulation_edit_resend_turn,
-            commands::simulation::simulation_set_active_version
+            commands::simulation::simulation_set_active_version,
+            commands::simulation::list_scene_memories,
+            commands::simulation::create_scene_memory,
+            commands::simulation::update_scene_memory,
+            commands::simulation::delete_scene_memory,
+            commands::simulation::list_scene_memory_candidates,
+            commands::simulation::confirm_scene_memory_candidate,
+            commands::simulation::dismiss_scene_memory_candidate,
+            commands::simulation::list_scene_memory_extractions,
+            commands::simulation::retry_scene_memory_extraction,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
