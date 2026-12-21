@@ -845,6 +845,8 @@ export const enUS = {
   "home.greeting": "Welcome back",
   "home.lede": "Keep your story and notes in one place, ready whenever you are.",
   "home.recentProjects": "Recent projects",
+  "home.recentProjects.open": "Open",
+  "home.recentProjects.opening": "Opening…",
   "home.loading": "Loading…",
   "home.empty.title": "No projects yet",
   "home.empty.description":
@@ -867,7 +869,6 @@ export const enUS = {
   "common.delete": "Delete",
   "common.retry": "Retry",
   "common.open": "Open",
-  "common.askAgent": "Ask the Agent",
   "common.cut": "Cut",
   "common.copy": "Copy",
   "common.paste": "Paste",
@@ -1417,6 +1418,8 @@ export const enUS = {
     "Story Simulation uses characters from this project's knowledge base.",
   "simulation.workspace.back": "Back to projects",
   "simulation.workspace.title": "Story Simulation",
+  "simulation.split.resizeSessions": "Resize sessions pane",
+  "simulation.split.resizeCast": "Resize cast pane",
   "simulation.sessions.title": "Sessions",
   "simulation.sessions.empty": "No sessions yet. Create one to begin.",
   "simulation.sessions.new": "New session",
@@ -1436,7 +1439,7 @@ export const enUS = {
   "simulation.create.title": "New simulation session",
   "simulation.create.name": "Title",
   "simulation.create.mode": "Mode",
-  "simulation.create.sceneBrief": "Scene brief (optional)",
+  "simulation.create.sceneBrief": "Scene brief",
   "simulation.create.sceneBriefPlaceholder": "Setting, mood, or starting situation…",
   "simulation.sessionInstructions.title": "Session director notes",
   "simulation.sessionInstructions.hint":
@@ -1506,7 +1509,12 @@ export const enUS = {
   "simulation.cast.snapshotSummary": "Snapshot",
   "simulation.cast.fromProject": "From {project}",
   "simulation.messages.empty": "No messages yet. Choose a cast, then send the first line.",
-  "simulation.messages.selectSession": "Select or create a session to start.",
+  "simulation.thread.empty.title": "Ready when you are",
+  "simulation.thread.empty.description":
+    "Pick a session on the left, or create one to begin.",
+  "simulation.cast.emptySession.title": "No session selected",
+  "simulation.cast.emptySession.description":
+    "Select or create a session to manage the cast here.",
   "simulation.messages.you": "You",
   "simulation.messages.director": "Director",
   "simulation.messages.generating": "Generating…",
@@ -1515,7 +1523,7 @@ export const enUS = {
   "simulation.messages.interrupted": "Interrupted",
   "simulation.input.userLine": "Your line",
   "simulation.input.placeholder": "Write the next line…",
-  "simulation.input.turnInstructions": "Turn director notes (optional)",
+  "simulation.input.turnInstructions": "Turn director notes",
   "simulation.input.turnInstructionsPlaceholder":
     "e.g. Have A challenge B; do not reveal the secret this beat…",
   "simulation.input.turnInstructionsHint":
@@ -1619,7 +1627,7 @@ export const enUS = {
   "simulation.memory.kind.decision": "Decision",
   "simulation.memory.content": "Content",
   "simulation.memory.subject": "Subject",
-  "simulation.memory.subjectOptional": "Subject (optional)",
+  "simulation.memory.subjectOptional": "Subject",
   "simulation.memory.sourceVersion": "Source v{n}",
   "simulation.memory.sourceUnknown": "Source version unknown",
   "simulation.memory.onTimeline": "On active timeline",

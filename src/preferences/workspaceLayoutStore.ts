@@ -11,6 +11,8 @@ export const KNOWLEDGE_GRAPH_OPEN_KEY = "opalus.knowledge.graph-open.v1";
 export const KNOWLEDGE_SPLIT_WIDTHS_KEY = "opalus.knowledge.split-widths.v1";
 export const KNOWLEDGE_ENTRY_PANE_HEIGHTS_KEY =
   "opalus.knowledge.entry-pane-heights.v1";
+export const SIMULATION_SPLIT_WIDTHS_KEY =
+  "opalus.simulation.split-widths.v1";
 
 /** Fired on window when Settings resets workspace layout (or pane defaults change). */
 export const WORKSPACE_LAYOUT_CHANGED_EVENT = "opalus:workspace-layout-changed";
@@ -168,6 +170,7 @@ export function resetWorkspaceLayout(
       WRITING_SPLIT_WIDTHS_KEY,
       KNOWLEDGE_SPLIT_WIDTHS_KEY,
       KNOWLEDGE_ENTRY_PANE_HEIGHTS_KEY,
+      SIMULATION_SPLIT_WIDTHS_KEY,
     ]) {
       try {
         storage.removeItem(key);

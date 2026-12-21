@@ -53,8 +53,6 @@ type KnowledgePageProps = {
    * pass null only for intentional leave to list (not page unmount).
    */
   onRememberWorkspaceProjectId?: (projectId: string | null) => void;
-  /** App-owned: card click binds Agent only (does not open workspace). */
-  onBindProjectToAgent?: (projectId: string) => void;
   /** App-owned: notify only after deleteProject succeeds (never archive). */
   onProjectDeleted?: (deletedProjectId: string) => void;
   /** App-owned: notify only for explicit getProject NOT_FOUND. */
@@ -75,7 +73,6 @@ export function KnowledgePage({
   onDeepLinkConsumed,
   onWorkspaceProjectIdChange,
   onRememberWorkspaceProjectId,
-  onBindProjectToAgent,
   onProjectDeleted,
   onProjectNotFound,
   onKnowledgeEntryChange,
@@ -342,7 +339,6 @@ export function KnowledgePage({
                 setDialog({ kind: "create" });
               }}
               onOpen={(project) => openWorkspace(project.id, "list")}
-              onBindToAgent={(project) => onBindProjectToAgent?.(project.id)}
               onEdit={(project) => {
                 setDialogError(null);
                 setDialog({ kind: "edit", project });

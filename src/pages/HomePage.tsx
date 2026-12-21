@@ -11,9 +11,12 @@ import {
 } from "../services/recentEdits";
 import { formatProjectStatus, type Project } from "../types/project";
 
+const HOME_RECENT_PROJECTS_LIMIT = 5;
+
 type HomePageProps = {
-  /** Bind project to Agent only — does not open Writing. */
-  onBindToAgent?: (project: Project) => void;
+  onOpenWritingProject?: (
+    projectId: string,
+  ) => Promise<boolean> | boolean;
   onOpenWritingChapter?: (
     projectId: string,
     chapterId: string,
@@ -25,7 +28,7 @@ type HomePageProps = {
 };
 
 export function HomePage({
-  onBindToAgent,
+  onOpenWritingProject,
   onOpenWritingChapter,
   onOpenKnowledgeEntry,
 }: HomePageProps) {
@@ -44,11 +47,11 @@ export function HomePage({
     const projectsResult = await listProjects()
       .then((rows) => ({ ok: true as const, rows }))
       .catch(() => ({ ok: false as const }));
-    const recentResult = await listRecentlyEdited(5)
+    const recentResult = await listRecentlyEdited(HOME_RECENT_PROJECTS_LIMIT)
       .then((rows) => ({ ok: true as const, rows }))
       .catch(() => ({ ok: false as const }));
     if (projectsResult.ok) {
-      setProjects(projectsResult.rows.slice(0, 5));
+      setProjects(projectsResult.rows.slice(0, HOME_RECENT_PROJECTS_LIMIT));
     } else {
       setLoadFailed(true);
       setProjects([]);
@@ -69,6 +72,18 @@ export function HomePage({
   useEffect(() => subscribeAgentDataChanged(() => {
     void refreshHome();
   }), [refreshHome]);
+
+  async function handleOpenProject(project: Project) {
+    if (openingId !== null) {
+      return;
+    }
+    setOpeningId(project.id);
+    try {
+      await onOpenWritingProject?.(project.id);
+    } finally {
+      setOpeningId(null);
+    }
+  }
 
   async function handleOpenRecent(item: RecentlyEditedItem) {
     if (openingId !== null) {
@@ -108,32 +123,41 @@ export function HomePage({
         ) : null}
         {!loading && projects.length > 0 ? (
           <ul className="home-list">
-            {projects.map((project) => (
-              <li key={project.id} className="home-list__item">
-                <div className="home-list__body">
-                  <div className="home-list__title-row">
-                    <h3 className="home-list__name">{project.name}</h3>
-                    <span className="status-chip" data-status={project.status}>
-                      {formatProjectStatus(project.status)}
-                    </span>
+            {projects.map((project) => {
+              const busy = openingId === project.id;
+              return (
+                <li key={project.id} className="home-list__item">
+                  <div className="home-list__body">
+                    <div className="home-list__title-row">
+                      <h3 className="home-list__name">{project.name}</h3>
+                      <span
+                        className="status-chip"
+                        data-status={project.status}
+                      >
+                        {formatProjectStatus(project.status)}
+                      </span>
+                    </div>
+                    {project.description ? (
+                      <p className="home-list__description">
+                        {project.description}
+                      </p>
+                    ) : null}
                   </div>
-                  {project.description ? (
-                    <p className="home-list__description">
-                      {project.description}
-                    </p>
-                  ) : null}
-                </div>
-                <div className="home-list__actions">
-                  <button
-                    type="button"
-                    className="button--quiet button--sm"
-                    onClick={() => onBindToAgent?.(project)}
-                  >
-                    {t("common.askAgent")}
-                  </button>
-                </div>
-              </li>
-            ))}
+                  <div className="home-list__actions">
+                    <button
+                      type="button"
+                      className="button--quiet button--sm"
+                      disabled={openingId !== null}
+                      onClick={() => void handleOpenProject(project)}
+                    >
+                      {busy
+                        ? t("home.recentProjects.opening")
+                        : t("home.recentProjects.open")}
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         ) : null}
       </section>

@@ -47,8 +47,6 @@ type SimulationPageProps = {
    * pass null only for intentional leave to list (not page unmount).
    */
   onRememberWorkspaceProjectId?: (projectId: string | null) => void;
-  /** App-owned: card click binds Agent only (does not open workspace). */
-  onBindProjectToAgent?: (projectId: string) => void;
   /** App-owned: notify only after deleteProject succeeds (never archive). */
   onProjectDeleted?: (deletedProjectId: string) => void;
   /** App-owned: notify only for explicit getProject NOT_FOUND. */
@@ -59,7 +57,6 @@ export function SimulationPage({
   restoreProjectId = null,
   onWorkspaceProjectIdChange,
   onRememberWorkspaceProjectId,
-  onBindProjectToAgent,
   onProjectDeleted,
   onProjectNotFound,
 }: SimulationPageProps) {
@@ -264,7 +261,6 @@ export function SimulationPage({
           onOpen={(project) =>
             setView({ kind: "workspace", projectId: project.id })
           }
-          onBindToAgent={(project) => onBindProjectToAgent?.(project.id)}
           onEdit={(project) => {
             setDialogError(null);
             setDialog({ kind: "edit", project });

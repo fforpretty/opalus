@@ -51,8 +51,6 @@ type WritingPageProps = {
    * pass null only for intentional leave to list (not page unmount).
    */
   onRememberWorkspaceProjectId?: (projectId: string | null) => void;
-  /** App-owned: card click binds Agent only (does not open workspace). */
-  onBindProjectToAgent?: (projectId: string) => void;
   /** Reports the open Writing chapter for Agent context affordances. */
   onWritingChapterChange?: (chapter: AgentChapterAttach | null) => void;
   /** Writing selection “Add to chat” — attach excerpt + focus Agent input. */
@@ -75,7 +73,6 @@ export function WritingPage({
   onDeepLinkConsumed,
   onWorkspaceProjectIdChange,
   onRememberWorkspaceProjectId,
-  onBindProjectToAgent,
   onWritingChapterChange,
   onAddSelectionToChat,
   onProjectDeleted,
@@ -294,7 +291,6 @@ export function WritingPage({
             setDialog({ kind: "create" });
           }}
           onOpen={(project) => setView({ kind: "workspace", projectId: project.id })}
-          onBindToAgent={(project) => onBindProjectToAgent?.(project.id)}
           onEdit={(project) => {
             setDialogError(null);
             setDialog({ kind: "edit", project });

@@ -20,7 +20,10 @@ import {
   type ChapterEditorHandle,
 } from "./ChapterEditor";
 import { ChapterRelatedKnowledgePanel } from "./ChapterRelatedKnowledgePanel";
-import { ensureWritingDraft } from "./ensureWritingDraft";
+import {
+  ensureWritingDraft,
+  pickDefaultChapter,
+} from "./ensureWritingDraft";
 import {
   isEditorFrozen,
   requestLeaveWorkspace,
@@ -83,7 +86,7 @@ export function ProjectWorkspace({
   const onInitialChapterAppliedRef = useRef(onInitialChapterApplied);
   const onWritingChapterChangeRef = useRef(onWritingChapterChange);
   onWritingChapterChangeRef.current = onWritingChapterChange;
-  const autoDraftStartedRef = useRef(false);
+  const autoOpenStartedRef = useRef(false);
   initialChapterIdRef.current = initialChapterId;
   onInitialChapterAppliedRef.current = onInitialChapterApplied;
   const projectWritable = project.status !== "archived";
@@ -252,7 +255,7 @@ export function ProjectWorkspace({
   }, [bumpOutline, draftBusy, draftTitles, project.id, projectWritable]);
 
   useEffect(() => {
-    autoDraftStartedRef.current = false;
+    autoOpenStartedRef.current = false;
   }, [project.id]);
 
   useEffect(() => {
@@ -302,14 +305,41 @@ export function ProjectWorkspace({
     };
   }, [initialChapterId, project.id]);
 
-  // Open project → land in a writable document without volume/chapter ritual.
+  // Restore the latest chapter when the project already has content.
+  // Empty projects stay empty until the user starts writing.
   useEffect(() => {
-    if (initialChapterId || !projectWritable || autoDraftStartedRef.current) {
+    if (initialChapterId || autoOpenStartedRef.current) {
       return;
     }
-    autoDraftStartedRef.current = true;
-    void startOrOpenDraft();
-  }, [initialChapterId, projectWritable, startOrOpenDraft]);
+    autoOpenStartedRef.current = true;
+    const projectId = project.id;
+    let cancelled = false;
+
+    void (async () => {
+      try {
+        const chapters = await listChapters(projectId);
+        if (cancelled) {
+          return;
+        }
+        const chapter = pickDefaultChapter(chapters);
+        if (!chapter) {
+          return;
+        }
+        const editor = editorRef.current;
+        if (!editor) {
+          setSelectedChapter(chapter);
+        } else {
+          editor.attemptSelectChapter(chapter);
+        }
+      } catch {
+        // Leave empty; user can start writing manually.
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [initialChapterId, project.id]);
 
   async function handleBack() {
     if (leaving) {

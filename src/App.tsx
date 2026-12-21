@@ -7,7 +7,6 @@ import type { AgentChapterAttach } from "./features/agent/agentChapterAttach";
 import type { AgentKnowledgeAttach } from "./features/agent/agentKnowledgeAttach";
 import {
   applyRouteWorkspaceProjectId,
-  bindAgentProjectId,
   clearAfterProjectDeleted,
   clearAfterProjectNotFound,
   clearAfterRestoreSuccess,
@@ -197,14 +196,6 @@ export function App() {
     setLastSimulationWorkspaceProjectId(projectId);
   }
 
-  /**
-   * Legacy Home/Writing "Ask Agent" card affordance — binding UI removed;
-   * Agent is always global multi-session. Kept as no-op sync for route facts.
-   */
-  function bindAgentProjectOnly(projectId: string) {
-    setProjectContext((prev) => bindAgentProjectId(prev, projectId));
-  }
-
   async function handleNavigate(page: AppPage) {
     if (page === activePage || navigating) {
       return;
@@ -357,7 +348,7 @@ export function App() {
           onWritingDeepLinkConsumed: handleWritingDeepLinkConsumed,
           onOpenKnowledgeEntry: openKnowledgeEntry,
           onOpenWritingChapter: openWritingChapter,
-          onBindProjectToAgent: bindAgentProjectOnly,
+          onOpenWritingProject: openWritingProject,
           onWorkspaceProjectIdChange: reportRouteWorkspaceProjectId,
           onRememberWritingWorkspaceProjectId:
             rememberWritingWorkspaceProjectId,
@@ -389,7 +380,7 @@ type PageCallbacks = {
   onWritingDeepLinkConsumed: () => void;
   onOpenKnowledgeEntry: (projectId: string, entryId: string) => Promise<boolean>;
   onOpenWritingChapter: (projectId: string, chapterId: string) => Promise<boolean>;
-  onBindProjectToAgent: (projectId: string) => void;
+  onOpenWritingProject: (projectId: string) => Promise<boolean>;
   onWorkspaceProjectIdChange: (projectId: string | null) => void;
   onRememberWritingWorkspaceProjectId: (projectId: string | null) => void;
   onRememberKnowledgeWorkspaceProjectId: (projectId: string | null) => void;
@@ -413,9 +404,7 @@ function renderPage(page: AppPage, callbacks: PageCallbacks) {
     case "home":
       return (
         <HomePage
-          onBindToAgent={(project) =>
-            callbacks.onBindProjectToAgent(project.id)
-          }
+          onOpenWritingProject={callbacks.onOpenWritingProject}
           onOpenWritingChapter={callbacks.onOpenWritingChapter}
           onOpenKnowledgeEntry={callbacks.onOpenKnowledgeEntry}
         />
@@ -430,7 +419,6 @@ function renderPage(page: AppPage, callbacks: PageCallbacks) {
           onRememberWorkspaceProjectId={
             callbacks.onRememberWritingWorkspaceProjectId
           }
-          onBindProjectToAgent={callbacks.onBindProjectToAgent}
           onWritingChapterChange={callbacks.onWritingChapterChange}
           onAddSelectionToChat={callbacks.onAddSelectionToChat}
           onProjectDeleted={callbacks.onProjectDeleted}
@@ -450,7 +438,6 @@ function renderPage(page: AppPage, callbacks: PageCallbacks) {
           onRememberWorkspaceProjectId={
             callbacks.onRememberKnowledgeWorkspaceProjectId
           }
-          onBindProjectToAgent={callbacks.onBindProjectToAgent}
           onProjectDeleted={callbacks.onProjectDeleted}
           onProjectNotFound={callbacks.onProjectNotFound}
           onKnowledgeEntryChange={callbacks.onKnowledgeEntryChange}
@@ -464,7 +451,6 @@ function renderPage(page: AppPage, callbacks: PageCallbacks) {
           onRememberWorkspaceProjectId={
             callbacks.onRememberSimulationWorkspaceProjectId
           }
-          onBindProjectToAgent={callbacks.onBindProjectToAgent}
           onProjectDeleted={callbacks.onProjectDeleted}
           onProjectNotFound={callbacks.onProjectNotFound}
         />

@@ -12,8 +12,6 @@ type ProjectListProps = {
   onShowArchivedChange: (value: boolean) => void;
   onCreate: () => void;
   onOpen: (project: Project) => void;
-  /** Explicit action: bind the project to the Agent panel only. */
-  onBindToAgent: (project: Project) => void;
   onEdit: (project: Project) => void;
   onArchive: (project: Project) => void;
   onDelete: (project: Project) => void;
@@ -33,7 +31,6 @@ export function ProjectList({
   onShowArchivedChange,
   onCreate,
   onOpen,
-  onBindToAgent,
   onEdit,
   onArchive,
   onDelete,
@@ -142,13 +139,6 @@ export function ProjectList({
                       onClick={() => onOpen(project)}
                     >
                       {t("common.open")}
-                    </button>
-                    <button
-                      type="button"
-                      className="button--quiet"
-                      onClick={() => onBindToAgent(project)}
-                    >
-                      {t("common.askAgent")}
                     </button>
                     <div className="project-card__icon-actions">
                       <button

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_WORKSPACE_PANE_DEFAULTS,
   KNOWLEDGE_SPLIT_WIDTHS_KEY,
+  SIMULATION_SPLIT_WIDTHS_KEY,
   WRITING_OUTLINE_OPEN_KEY,
   WRITING_SPLIT_WIDTHS_KEY,
   readWorkspaceFlag,
@@ -55,6 +56,7 @@ describe("workspaceLayoutStore", () => {
       [WRITING_OUTLINE_OPEN_KEY]: "0",
       [WRITING_SPLIT_WIDTHS_KEY]: "{\"left\":100}",
       [KNOWLEDGE_SPLIT_WIDTHS_KEY]: "{\"left\":100}",
+      [SIMULATION_SPLIT_WIDTHS_KEY]: "{\"left\":100}",
     });
     writeWorkspacePaneDefaults(
       { ...DEFAULT_WORKSPACE_PANE_DEFAULTS, writingOutlineOpen: false },
@@ -66,5 +68,6 @@ describe("workspaceLayoutStore", () => {
     expect(storage.getItem(WRITING_OUTLINE_OPEN_KEY)).toBe("1");
     expect(storage.getItem(WRITING_SPLIT_WIDTHS_KEY)).toBeNull();
     expect(storage.getItem(KNOWLEDGE_SPLIT_WIDTHS_KEY)).toBeNull();
+    expect(storage.getItem(SIMULATION_SPLIT_WIDTHS_KEY)).toBeNull();
   });
 });

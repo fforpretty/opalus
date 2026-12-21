@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { DialogBackdrop } from "../../components/DialogBackdrop";
+import { EmptyState } from "../../components/EmptyState";
 import { Icon } from "../../components/Icon";
 import { useT } from "../../i18n";
+import {
+  SIMULATION_SPLIT_WIDTHS_KEY,
+  subscribeWorkspaceLayoutChanged,
+} from "../../preferences/workspaceLayoutStore";
 import {
   archiveSimulationSession,
   confirmSceneMemoryCandidate,
@@ -33,6 +38,7 @@ import {
   updateSimulationSession,
 } from "../../services/simulation";
 import { formatProjectStatus, type Project } from "../../types/project";
+import { WritingSplitLayout } from "../writing/WritingSplitLayout";
 import type {
   SceneConfig,
   SceneMemoryCandidateView,
@@ -222,6 +228,7 @@ function speakerLabel(
 export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProps) {
   const t = useT();
   const renameTitleId = useId();
+  const [layoutEpoch, setLayoutEpoch] = useState(0);
   const [sessions, setSessions] = useState<SimulationSession[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [participants, setParticipants] = useState<SimulationParticipant[]>([]);
@@ -385,6 +392,12 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
         .join("|"),
     [messages],
   );
+
+  useEffect(() => {
+    return subscribeWorkspaceLayoutChanged(() => {
+      setLayoutEpoch((value) => value + 1);
+    });
+  }, []);
 
   useEffect(() => {
     if (!activeAssistantVersionKey || activeSession?.mode !== "scene") {
@@ -1671,7 +1684,17 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
         <p className="status status--error banner-error">{workspaceError}</p>
       ) : null}
 
-      <div className="simulation-workspace__body">
+      <WritingSplitLayout
+        key={layoutEpoch}
+        storageKey={SIMULATION_SPLIT_WIDTHS_KEY}
+        defaultLeftPx={240}
+        defaultRightPx={280}
+        minLeftPx={180}
+        minRightPx={220}
+        minCenterPx={280}
+        resizeLeftLabel={t("simulation.split.resizeSessions")}
+        resizeRightLabel={t("simulation.split.resizeCast")}
+        left={
         <aside className="panel panel--rail simulation-workspace__sessions">
           <div className="rail-toolbar">
             <h2 className="rail-title">{t("simulation.sessions.title")}</h2>
@@ -1777,12 +1800,16 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
             </ul>
           )}
         </aside>
-
+        }
+        center={
         <section className="panel panel--editor simulation-workspace__thread">
           {!activeSession ? (
-            <p className="settings-note simulation-workspace__empty">
-              {t("simulation.messages.selectSession")}
-            </p>
+            <div className="editor-empty simulation-workspace__empty">
+              <EmptyState
+                title={t("simulation.thread.empty.title")}
+                description={t("simulation.thread.empty.description")}
+              />
+            </div>
           ) : (
             <>
               <div className="simulation-thread__header">
@@ -2148,7 +2175,8 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
             </>
           )}
         </section>
-
+        }
+        right={
         <aside className="panel panel--detail simulation-workspace__cast">
           <div className="rail-toolbar">
             <h2 className="rail-title">{t("simulation.cast.title")}</h2>
@@ -2165,9 +2193,10 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
             <p className="settings-note">{castHint}</p>
           ) : null}
           {!activeSession ? (
-            <p className="settings-note">
-              {t("simulation.messages.selectSession")}
-            </p>
+            <EmptyState
+              title={t("simulation.cast.emptySession.title")}
+              description={t("simulation.cast.emptySession.description")}
+            />
           ) : participants.length === 0 ? (
             <p className="settings-note">{t("simulation.cast.empty")}</p>
           ) : (
@@ -2837,7 +2866,8 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
             </div>
           ) : null}
         </aside>
-      </div>
+        }
+      />
 
       {createOpen ? (
         <CreateSessionDialog
