@@ -4,7 +4,7 @@ use crate::db;
 use crate::error::AppError;
 use crate::models::{
     CreateCustomKnowledgeTypeInput, CreateKnowledgeEntryInput, CreateProjectInput, CreateTagInput,
-    ProjectStatus, UpdateKnowledgeEntryInput,
+    ListLibraryKnowledgeEntriesInput, ProjectStatus, UpdateKnowledgeEntryInput,
 };
 use crate::repositories::knowledge_entry_repository;
 use crate::services::{
@@ -731,4 +731,114 @@ fn update_preserves_orphan_and_nested_custom_fields() {
     assert_eq!(parsed["age"], 21);
     assert_eq!(parsed["orphan"], true);
     assert_eq!(parsed["meta"]["tags"][1], "b");
+}
+
+#[test]
+fn library_lists_entries_across_projects_with_filters() {
+    let connection = setup();
+    let project_a = seed_project(&connection, "Book A");
+    let project_b = seed_project(&connection, "Book B");
+
+    knowledge_entry_service::create_knowledge_entry(
+        &connection,
+        CreateKnowledgeEntryInput {
+            project_id: project_a.clone(),
+            type_id: character_type_id(&connection, &project_a),
+            name: "Ada".to_string(),
+            summary: Some("pilot".to_string()),
+            content: Some("secret body".to_string()),
+            custom_fields: None,
+        },
+    )
+    .expect("create a");
+    knowledge_entry_service::create_knowledge_entry(
+        &connection,
+        CreateKnowledgeEntryInput {
+            project_id: project_b.clone(),
+            type_id: character_type_id(&connection, &project_b),
+            name: "Bob".to_string(),
+            summary: Some("guard".to_string()),
+            content: None,
+            custom_fields: None,
+        },
+    )
+    .expect("create b");
+    knowledge_entry_service::create_knowledge_entry(
+        &connection,
+        CreateKnowledgeEntryInput {
+            project_id: project_b.clone(),
+            type_id: knowledge_type_service::require_type_id_by_name(
+                &connection,
+                &project_b,
+                "Location",
+            )
+            .expect("location type"),
+            name: "Harbor".to_string(),
+            summary: None,
+            content: None,
+            custom_fields: None,
+        },
+    )
+    .expect("create location");
+
+    let all = knowledge_entry_service::list_library_knowledge_entries(
+        &connection,
+        ListLibraryKnowledgeEntriesInput {
+            project_id: None,
+            type_name: None,
+            query: None,
+        },
+    )
+    .expect("list all");
+    assert!(all.len() >= 3);
+    assert!(all.iter().any(|row| row.name == "Ada" && row.project_name == "Book A"));
+    assert!(all.iter().any(|row| row.name == "Bob" && row.project_name == "Book B"));
+    assert!(all.iter().all(|row| {
+        // Library rows must not invent a content field; summary-only catalog.
+        !row.name.is_empty() && !row.project_id.is_empty()
+    }));
+
+    let characters = knowledge_entry_service::list_library_knowledge_entries(
+        &connection,
+        ListLibraryKnowledgeEntriesInput {
+            project_id: None,
+            type_name: Some("Character".to_string()),
+            query: None,
+        },
+    )
+    .expect("list characters");
+    assert!(characters.iter().all(|row| row.type_name == "Character"));
+    assert!(characters.iter().any(|row| row.name == "Ada"));
+    assert!(!characters.iter().any(|row| row.name == "Harbor"));
+
+    let filtered = knowledge_entry_service::list_library_knowledge_entries(
+        &connection,
+        ListLibraryKnowledgeEntriesInput {
+            project_id: Some(project_b.clone()),
+            type_name: None,
+            query: Some("har".to_string()),
+        },
+    )
+    .expect("filter");
+    assert_eq!(filtered.len(), 1);
+    assert_eq!(filtered[0].name, "Harbor");
+
+    let type_names = knowledge_entry_service::list_library_type_names(&connection).expect("types");
+    assert!(type_names.iter().any(|name| name == "Character"));
+    assert!(type_names.iter().any(|name| name == "Location"));
+}
+
+#[test]
+fn library_rejects_missing_project_filter() {
+    let connection = setup();
+    let err = knowledge_entry_service::list_library_knowledge_entries(
+        &connection,
+        ListLibraryKnowledgeEntriesInput {
+            project_id: Some("missing-project".to_string()),
+            type_name: None,
+            query: None,
+        },
+    )
+    .expect_err("missing project");
+    assert!(matches!(err, AppError::NotFound(_)));
 }

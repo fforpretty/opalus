@@ -79,7 +79,7 @@ import {
   type WorkspacePaneDefaults,
 } from "../preferences/workspaceLayoutStore";
 import { backupDatabase } from "../services/backup";
-import { openAppDataDir } from "../services/appData";
+import { openAppDataDir, openFeedbackUrl } from "../services/appData";
 import {
   exportEncryptedBackup,
   importEncryptedBackup,
@@ -211,6 +211,8 @@ export function SettingsPage({
   } | null>(null);
   const [openFolderBusy, setOpenFolderBusy] = useState(false);
   const [openFolderError, setOpenFolderError] = useState(false);
+  const [feedbackBusy, setFeedbackBusy] = useState(false);
+  const [feedbackError, setFeedbackError] = useState(false);
   const [cloudBusy, setCloudBusy] = useState(false);
   const dataBusyRef = useRef(false);
   const autosaveSwitchId = useId();
@@ -487,6 +489,21 @@ export function SettingsPage({
       setOpenFolderError(true);
     } finally {
       setOpenFolderBusy(false);
+    }
+  }
+
+  async function handleOpenFeedback() {
+    if (feedbackBusy) {
+      return;
+    }
+    setFeedbackBusy(true);
+    setFeedbackError(false);
+    try {
+      await openFeedbackUrl();
+    } catch {
+      setFeedbackError(true);
+    } finally {
+      setFeedbackBusy(false);
     }
   }
 
@@ -964,20 +981,50 @@ export function SettingsPage({
               title={t("settings.about.title")}
               description={t("settings.about.description")}
             >
-              <dl className="settings-about">
-                <div>
-                  <dt>{t("settings.about.name")}</dt>
-                  <dd>OPALUS</dd>
+              <div className="settings-about">
+                <div className="settings-about__identity">
+                  <div className="settings-about__brand">
+                    <p className="settings-about__name">OPALUS</p>
+                    <span
+                      className="settings-about__version"
+                      title={t("settings.about.version")}
+                    >
+                      {t("settings.about.version")} 0.5.6
+                    </span>
+                  </div>
+                  <p className="settings-about__tagline">
+                    {t("settings.about.focusValue")}
+                  </p>
                 </div>
-                <div>
-                  <dt>{t("settings.about.version")}</dt>
-                  <dd>0.5.6</dd>
+
+                <div className="settings-stack">
+                  <div className="settings-row settings-row--about-feedback">
+                    <div className="settings-row__copy">
+                      <p className="settings-row__label">
+                        {t("settings.about.feedback.title")}
+                      </p>
+                      <p className="settings-row__hint">
+                        {t("settings.about.feedback.hint")}
+                      </p>
+                    </div>
+                    <div className="settings-row__control settings-row__control--actions">
+                      <button
+                        type="button"
+                        className="button--secondary button--sm"
+                        disabled={feedbackBusy}
+                        onClick={() => void handleOpenFeedback()}
+                      >
+                        {t("settings.about.feedback.action")}
+                      </button>
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <dt>{t("settings.about.focus")}</dt>
-                  <dd>{t("settings.about.focusValue")}</dd>
-                </div>
-              </dl>
+                {feedbackError ? (
+                  <p className="status status--error">
+                    {t("settings.about.feedback.error")}
+                  </p>
+                ) : null}
+              </div>
             </SettingsPanel>
           ) : null}
         </div>

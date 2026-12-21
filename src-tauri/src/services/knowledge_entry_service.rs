@@ -4,7 +4,8 @@ use uuid::Uuid;
 use crate::error::AppError;
 use crate::models::{
     CreateKnowledgeEntryInput, KnowledgeEntry, KnowledgeEntryDeletePreview, KnowledgeEntrySummary,
-    KnowledgeType, Tag, UpdateKnowledgeEntryInput,
+    KnowledgeType, LibraryKnowledgeEntry, ListLibraryKnowledgeEntriesInput, Tag,
+    UpdateKnowledgeEntryInput,
 };
 use crate::repositories::{
     knowledge_entry_repository, knowledge_type_repository, relationship_repository, tag_repository,
@@ -27,6 +28,36 @@ pub fn list_knowledge_entries(
         resolve_project_tag(connection, project_id, tag_id)?;
     }
     knowledge_entry_repository::list_by_project(connection, project_id, type_id, tag_id)
+}
+
+/// Cross-project Library catalog (ADR-036). Read-only; no writes.
+pub fn list_library_knowledge_entries(
+    connection: &Connection,
+    input: ListLibraryKnowledgeEntriesInput,
+) -> Result<Vec<LibraryKnowledgeEntry>, AppError> {
+    let project_id = input
+        .project_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+    if let Some(project_id) = project_id {
+        project_guard::require_existing_project(connection, project_id)?;
+    }
+    let type_name = input
+        .type_name
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+    let query = input
+        .query
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+    knowledge_entry_repository::list_library(connection, project_id, type_name, query)
+}
+
+pub fn list_library_type_names(connection: &Connection) -> Result<Vec<String>, AppError> {
+    knowledge_entry_repository::list_library_type_names(connection)
 }
 
 pub fn get_knowledge_entry(connection: &Connection, id: &str) -> Result<KnowledgeEntry, AppError> {

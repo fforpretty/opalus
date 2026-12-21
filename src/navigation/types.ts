@@ -2,6 +2,7 @@ export type AppPage =
   | "home"
   | "writing"
   | "knowledge"
+  | "simulation"
   | "statistics"
   | "settings";
 

@@ -43,7 +43,7 @@ This file records choices that other documents depend on. Update it when a decis
 
 ## ADR-005 — Knowledge types and project scope
 
-**Status:** Accepted; **superseded for type ownership by ADR-035** (per-project editable defaults). Entry project scope and no cross-project sharing remain in force.
+**Status:** Accepted; **superseded for type ownership by ADR-035** (per-project editable defaults). Entry ownership remains project-scoped; **cross-project read catalog + Simulation snapshot** amended by **ADR-036**.
 
 **Decision (original):**
 
@@ -868,7 +868,40 @@ A Proposal is a **user-visible intent to mutate**, not a mutation — used for D
 2. Every user-facing knowledge type is project-scoped (`project_id` required, `is_builtin = false`). Users may rename, edit `schema`, or delete defaults and custom types alike (subject to archive / integrity rules).
 3. Migration `0017` (plus Rust migrate) clones legacy global builtins into each existing project, remaps entry `type_id`s, and deletes global builtin rows.
 4. Display names for the six English seed names remain i18n-mapped in the UI; localization does not imply immutability.
-5. ADR-005’s “global read-only builtins” and ADR-016’s “only custom types edit schema” clauses are superseded by this ADR. Entry project scope and no cross-project knowledge sharing from ADR-005 remain.
+5. ADR-005’s “global read-only builtins” and ADR-016’s “only custom types edit schema” clauses are superseded by this ADR. Entry **ownership** remains project-scoped; cross-project read catalog / Simulation snapshot use is covered by ADR-036 (not shared mutable lore).
 
 **Why:** Authors need to adapt default worldbuilding schemas per book. Global immutables blocked that; per-project seeds keep a useful starting set without shared lore across projects.
+
+---
+
+## ADR-036 — Knowledge Library (cross-project read catalog)
+
+**Status:** Accepted.
+
+**Decision:**
+
+1. OPALUS ships a **Knowledge Library** as a **view inside Knowledge** (not a separate app module or side-nav page): a **read-only catalog** of knowledge entries across projects. Entries **still require `project_id`**; there is no separate global ownership table and no “orphan” library entries.
+2. Library list/search APIs may return rows from many projects (with `project_name` / `type_name`). Filters may use optional `project_id`, `type_name`, and name/summary `query`. List payloads omit large `content` bodies.
+3. **Writes** (create / update / delete / tags / relationships) remain **only** in the source project Knowledge workspace. Opening an entry from the Library view opens that project’s Knowledge workspace.
+4. **Story Simulation** may create participants from a knowledge entry in **any** existing project. Snapshots are still built on the Rust side from the live entry; refresh re-reads that same entry by id. Session `project_id` does not need to match the entry’s `project_id`.
+5. Agent / Search **must not** gain a single cross-project body-dump API. ADR-029 unbound Agent rules stay: explicit `project_id` per content tool call.
+6. This amends ADR-005 / ADR-035 “no cross-project sharing” to mean: **no shared mutable ownership**; cross-project **read catalog** and **Simulation snapshot by entry id** are allowed.
+
+**Why:** Writers want one place to browse lore and pick Simulation cast across books without duplicating characters into a second store—and without a second top-level module next to Knowledge.
+
+---
+
+## ADR-037 — Story Simulation response and input versions
+
+**Status:** Accepted.
+
+**Decision:**
+
+1. Story Simulation assistant replies that share one author turn are versioned with `response_group_id`, `version_index`, and `is_active_version`. At most one **active** complete assistant row exists per group.
+2. **Regenerate** creates a new assistant version for the same user turn. **Continue** creates a new assistant version whose stored content is a **full readable** reply (prior active text + continuation), not an isolated fragment.
+3. **Edit & Resend** must not mutate completed original user/director rows. Edited author text and turn instructions are stored as new **inactive** revisions in the same input groups; they activate **only** after the new assistant version completes successfully. Failure/cancel leaves prior active input + reply unchanged.
+4. Provider history and subsequent turns use **only** the currently active user/assistant combination. Inactive revisions never enter the prompt.
+5. Continue / Regenerate / Edit & Resend are limited to the **latest** turn on an **active** session, reuse TurnGuard, and must not hold the SQLite lock during provider HTTP.
+
+**Why:** Writers need recoverable alternate takes and input edits without rewriting history or polluting later context with discarded branches.
 

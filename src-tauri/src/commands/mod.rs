@@ -19,6 +19,7 @@ pub mod relationships;
 pub mod relationship_suggestions;
 pub mod restore;
 pub mod search;
+pub mod simulation;
 pub mod statistics;
 pub mod tags;
 pub mod volumes;

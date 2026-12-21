@@ -1,7 +1,9 @@
 use rusqlite::{params, Connection, OptionalExtension};
 
 use crate::error::AppError;
-use crate::models::{KnowledgeEntry, KnowledgeEntrySummary};
+use crate::models::{
+    escape_like_pattern, KnowledgeEntry, KnowledgeEntrySummary, LibraryKnowledgeEntry,
+};
 
 pub fn list_by_project(
     connection: &Connection,
@@ -62,6 +64,70 @@ pub fn list_by_project(
             collect_summaries(rows)
         }
     }
+}
+
+/// Cross-project Library catalog (ADR-036). Joins projects + types; omits content.
+pub fn list_library(
+    connection: &Connection,
+    project_id: Option<&str>,
+    type_name: Option<&str>,
+    query: Option<&str>,
+) -> Result<Vec<LibraryKnowledgeEntry>, AppError> {
+    let mut sql = String::from(
+        "SELECT e.id, e.project_id, p.name, e.type_id, t.name, e.name, e.summary, e.updated_at
+         FROM knowledge_entries e
+         INNER JOIN projects p ON p.id = e.project_id
+         INNER JOIN knowledge_types t ON t.id = e.type_id
+         WHERE 1 = 1",
+    );
+    let mut bind: Vec<String> = Vec::new();
+
+    if let Some(project_id) = project_id {
+        sql.push_str(" AND e.project_id = ?");
+        bind.push(project_id.to_string());
+    }
+    if let Some(type_name) = type_name {
+        sql.push_str(" AND t.name = ?");
+        bind.push(type_name.to_string());
+    }
+    if let Some(query) = query {
+        let pattern = format!("%{}%", escape_like_pattern(query));
+        sql.push_str(
+            " AND (e.name LIKE ? ESCAPE '\\' OR e.summary LIKE ? ESCAPE '\\')",
+        );
+        bind.push(pattern.clone());
+        bind.push(pattern);
+    }
+
+    sql.push_str(" ORDER BY e.name ASC, p.name ASC, e.updated_at DESC");
+
+    let mut statement = connection.prepare(&sql)?;
+    let params_refs: Vec<&dyn rusqlite::types::ToSql> = bind
+        .iter()
+        .map(|value| value as &dyn rusqlite::types::ToSql)
+        .collect();
+    let rows = statement.query_map(params_refs.as_slice(), map_library)?;
+    let mut entries = Vec::new();
+    for row in rows {
+        entries.push(row?);
+    }
+    Ok(entries)
+}
+
+/// Distinct type display names across all projects (for Library filters).
+pub fn list_library_type_names(connection: &Connection) -> Result<Vec<String>, AppError> {
+    let mut statement = connection.prepare(
+        "SELECT DISTINCT t.name
+         FROM knowledge_types t
+         INNER JOIN projects p ON p.id = t.project_id
+         ORDER BY t.name ASC",
+    )?;
+    let rows = statement.query_map([], |row| row.get::<_, String>(0))?;
+    let mut names = Vec::new();
+    for row in rows {
+        names.push(row?);
+    }
+    Ok(names)
 }
 
 pub fn get_by_id(connection: &Connection, id: &str) -> Result<Option<KnowledgeEntry>, AppError> {
@@ -168,5 +234,18 @@ fn map_entry(row: &rusqlite::Row<'_>) -> rusqlite::Result<KnowledgeEntry> {
         custom_fields: row.get(6)?,
         created_at: row.get(7)?,
         updated_at: row.get(8)?,
+    })
+}
+
+fn map_library(row: &rusqlite::Row<'_>) -> rusqlite::Result<LibraryKnowledgeEntry> {
+    Ok(LibraryKnowledgeEntry {
+        id: row.get(0)?,
+        project_id: row.get(1)?,
+        project_name: row.get(2)?,
+        type_id: row.get(3)?,
+        type_name: row.get(4)?,
+        name: row.get(5)?,
+        summary: row.get(6)?,
+        updated_at: row.get(7)?,
     })
 }

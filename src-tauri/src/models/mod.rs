@@ -26,7 +26,7 @@ pub use import::{
 };
 pub use knowledge_entry::{
     CreateKnowledgeEntryInput, KnowledgeEntry, KnowledgeEntryDeletePreview, KnowledgeEntrySummary,
-    UpdateKnowledgeEntryInput,
+    LibraryKnowledgeEntry, ListLibraryKnowledgeEntriesInput, UpdateKnowledgeEntryInput,
 };
 pub use knowledge_type::{
     CreateCustomKnowledgeTypeInput, KnowledgeType, KnowledgeTypeDeletePreview,

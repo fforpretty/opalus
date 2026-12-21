@@ -7,11 +7,12 @@ import {
 } from "./appShellAgent";
 
 describe("appShellAgent (collapsible Global Agent + sidebar)", () => {
-  it("mounts Agent for Home, Writing, Knowledge, Statistics, and Settings", () => {
+  it("mounts Agent for Home, Writing, Knowledge, Simulation, Statistics, and Settings", () => {
     const pages: AppPage[] = [
       "home",
       "writing",
       "knowledge",
+      "simulation",
       "statistics",
       "settings",
     ];

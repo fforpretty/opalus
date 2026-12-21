@@ -12,6 +12,7 @@ describe("localized navigation", () => {
       "home",
       "writing",
       "knowledge",
+      "simulation",
       "statistics",
       "settings",
     ]);
@@ -23,6 +24,7 @@ describe("localized navigation", () => {
       "Home",
       "Writing",
       "Knowledge",
+      "Simulation",
       "Statistics",
       "Settings",
     ]);
@@ -41,6 +43,7 @@ describe("localized navigation", () => {
       "首页",
       "写作",
       "知识库",
+      "演绎",
       "统计",
       "设置",
     ]);

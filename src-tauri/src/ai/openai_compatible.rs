@@ -32,6 +32,8 @@ const AGENT_TURN_MAX_TOKENS: u32 = 16_384;
 pub enum ChatRole {
     System,
     User,
+    /// Multi-turn assistant turns (Ask remains system+user only).
+    Assistant,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -46,6 +48,10 @@ pub struct ChatCompletionRequest {
     pub model: String,
     pub api_key: String,
     pub messages: Vec<ChatMessage>,
+    /// When `None`, uses the adapter default temperature.
+    pub temperature: Option<f64>,
+    /// When `None`, uses the adapter default max_tokens.
+    pub max_tokens: Option<u32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -171,12 +177,14 @@ impl ChatCompletionsAdapter {
             ));
         }
 
+        let temperature = request.temperature.unwrap_or(DEFAULT_TEMPERATURE);
+        let max_tokens = request.max_tokens.unwrap_or(DEFAULT_MAX_TOKENS);
         let body = json!({
             "model": request.model,
             "messages": request.messages,
             "stream": false,
-            "temperature": DEFAULT_TEMPERATURE,
-            "max_tokens": DEFAULT_MAX_TOKENS,
+            "temperature": temperature,
+            "max_tokens": max_tokens,
         });
         let body_bytes = serde_json::to_vec(&body)
             .map_err(|_| AppError::Internal("failed to serialize chat request".to_string()))?;
@@ -693,6 +701,8 @@ mod tests {
                     content: "Hello?".to_string(),
                 },
             ],
+            temperature: None,
+            max_tokens: None,
         }
     }
 

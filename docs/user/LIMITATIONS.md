@@ -32,8 +32,17 @@ This document lists capabilities that are **out of scope or unfinished today**. 
 
 ## Knowledge
 
-- Knowledge entries are **scoped to a single project**. There is no cross-project shared library.
+- Knowledge entries are **owned by a single project**. The Knowledge **Library** view is a cross-project **read catalog**; create/edit/delete still happen in the source project. There is no separate global entry store or top-level Library module.
 - Built-in knowledge type names are **English only** in the UI (`Character`, `Location`, `Event`, `Object`, `Organization`, `World Rule`).
+
+## Story Simulation
+
+- Playable modes today: **Character RP** and **Multi RP** only. Scene / Interactive modes are reserved in schema, not productized.
+- Simulation is **independent of Agent**; it does not write chapter bodies or share Agent sessions.
+- **Regenerate / Continue / Edit & Resend** apply only to the **latest** complete assistant turn on an **active** (non-archived) session. Older turns are not editable; there is no multi-branch timeline UI.
+- Edit & Resend versions author input and turn director notes; it does **not** edit Scene Brief or Session Instructions from that control.
+- Cast cards are **snapshots** at add/refresh time. Regenerating a turn uses **current** session instructions and cast snapshots (historical prompt snapshots are not persisted).
+- Soft cancel discards the in-flight reply after the provider returns; it does **not** abort the network request mid-flight.
 
 ## Search
 

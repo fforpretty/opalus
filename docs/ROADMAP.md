@@ -432,6 +432,25 @@ OPALUS 1.0 — A usable open-source novel writing and knowledge workspace.
 
 ---
 
+## Story Simulation (Phase 1.x)
+
+**Status:** Delivered through **1.5.5** (Character RP / Multi RP playable path). Independent of Agent Runtime; uses Ask-style `complete()` only. Scene / Interactive modes remain schema-reserved, not playable.
+
+| Slice | Status | Notes |
+|---|---|---|
+| 1.1 Sessions / participants / messages | Done | Migrations `0018`; project-scoped sessions; cast snapshots |
+| 1.2–1.3 Send turn + context budgets | Done | Provider prompt assembly; TurnGuard; cancel/recovery |
+| 1.4–1.5.2 Cast + session/turn director notes | Done | Migration `0019` `session_instructions`; turn instructions as director rows |
+| 1.5.3 Archive UX | Done | Soft archive / unarchive; archived sessions read-only |
+| 1.5.4 Regenerate & response versions | Done | Migration `0020` `response_group_id` / `version_index` / `is_active_version` |
+| 1.5.5 Continue & Edit/Resend | Done | Migration `0021` active user/director uniqueness; Continue merges full readable versions; Edit & Resend versions inputs without mutating originals |
+
+**Not in this track (deferred):** history-turn edit; multi-branch timelines; chapter body write-back; Agent↔Simulation bridge; Scene/Interactive play; auto-summarize; persisted context snapshots for regenerate.
+
+Deliverable: writers can run Character/Multi RP sessions from Knowledge cast (including cross-project snapshot picks per ADR-036), regenerate/continue/edit the latest turn with recoverable versions, and archive sessions.
+
+---
+
 ## Future Development
 
 The following features are not part of the initial MVP:
@@ -442,7 +461,7 @@ The following features are not part of the initial MVP:
 - Plugin system.
 - Local AI model integration.
 - Semantic and vector search.
-- Cross-project knowledge sharing.
+- Cross-project **mutable** knowledge ownership (shared write store). Knowledge Library catalog view + Simulation cross-project cast are in-product (ADR-036).
 - macOS and Linux support.
 - Tabletop RPG campaign management.
 - Timeline or chronology modules.

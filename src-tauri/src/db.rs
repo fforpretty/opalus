@@ -80,6 +80,22 @@ const MIGRATIONS: &[(&str, &str)] = &[
         "0017_project_default_knowledge_types",
         include_str!("../migrations/0017_project_default_knowledge_types.sql"),
     ),
+    (
+        "0018_simulation_sessions",
+        include_str!("../migrations/0018_simulation_sessions.sql"),
+    ),
+    (
+        "0019_simulation_session_instructions",
+        include_str!("../migrations/0019_simulation_session_instructions.sql"),
+    ),
+    (
+        "0020_simulation_message_versions",
+        include_str!("../migrations/0020_simulation_message_versions.sql"),
+    ),
+    (
+        "0021_simulation_input_versions",
+        include_str!("../migrations/0021_simulation_input_versions.sql"),
+    ),
 ];
 
 /// Known migration version ids in apply order (derived from [`MIGRATIONS`], not a second list).

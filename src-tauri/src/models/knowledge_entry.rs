@@ -12,6 +12,32 @@ pub struct KnowledgeEntrySummary {
     pub updated_at: String,
 }
 
+/// Cross-project Library catalog row (ADR-036). No `content` body.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct LibraryKnowledgeEntry {
+    pub id: String,
+    pub project_id: String,
+    pub project_name: String,
+    pub type_id: String,
+    pub type_name: String,
+    pub name: String,
+    pub summary: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListLibraryKnowledgeEntriesInput {
+    #[serde(default)]
+    pub project_id: Option<String>,
+    /// Match knowledge type display name (types are per-project; ids differ).
+    #[serde(default)]
+    pub type_name: Option<String>,
+    /// Case-insensitive substring on name or summary.
+    #[serde(default)]
+    pub query: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct KnowledgeEntry {
     pub id: String,

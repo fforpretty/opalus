@@ -102,6 +102,8 @@ mod tests {
                 model: request.model.clone(),
                 api_key: request.api_key.clone(),
                 messages: request.messages.clone(),
+                temperature: request.temperature,
+                max_tokens: request.max_tokens,
             });
             if let Some(error) = self.fail.lock().expect("lock").take() {
                 return Err(error);

@@ -283,6 +283,7 @@ export function WritingPage({
 
       {view.kind === "list" ? (
         <ProjectList
+          note={translate("writing.page.note")}
           projects={projects}
           loading={loading}
           error={listError != null ? translate("errors.generic") : null}

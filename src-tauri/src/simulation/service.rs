@@ -1,0 +1,1452 @@
+use std::collections::HashMap;
+
+use rusqlite::Connection;
+use uuid::Uuid;
+
+use crate::error::AppError;
+use crate::models::KnowledgeEntry;
+use crate::services::{
+    knowledge_entry_service, knowledge_type_service, project_guard, project_service,
+};
+use crate::simulation::models::{
+    CreateSimulationMessageInput, CreateSimulationParticipantInput, CreateSimulationSessionInput,
+    ListSimulationCharacterCandidatesInput, ParticipantSnapshot, SimulationCharacterCandidate,
+    SimulationCharacterTypeOption, SimulationMessage, SimulationMessageStatus,
+    SimulationParticipant, SimulationParticipantRole, SimulationSession, SimulationSessionStatus,
+    SimulationSpeaker, UpdateSimulationMessageInput, UpdateSimulationSessionInput,
+};
+use crate::simulation::repository;
+use crate::time_util::utc_now_iso;
+
+/// Default recommended type display name for the character picker (not a stable system id).
+const PREFERRED_CHARACTER_TYPE_NAME: &str = "Character";
+
+/// Session-level director instructions (Unicode scalar count).
+pub const MAX_SESSION_INSTRUCTIONS_CHARS: usize = 4_000;
+/// Per-turn director instructions (Unicode scalar count).
+pub const MAX_TURN_INSTRUCTIONS_CHARS: usize = 2_000;
+
+pub fn create_session(
+    connection: &Connection,
+    input: CreateSimulationSessionInput,
+) -> Result<SimulationSession, AppError> {
+    project_guard::require_writable_project(connection, &input.project_id)?;
+    let title = normalize_required_text(&input.title, "session title")?;
+    let scene_brief = input.scene_brief.unwrap_or_default();
+    let session_instructions =
+        normalize_session_instructions(input.session_instructions.unwrap_or_default())?;
+    let provider_model = normalize_optional_model(input.provider_model)?;
+    let now = utc_now_iso();
+
+    let session = SimulationSession {
+        id: Uuid::new_v4().to_string(),
+        project_id: input.project_id,
+        mode: input.mode,
+        title,
+        status: SimulationSessionStatus::Active,
+        scene_brief,
+        session_instructions,
+        provider_model,
+        created_at: now.clone(),
+        updated_at: now,
+    };
+
+    let tx = connection.unchecked_transaction()?;
+    project_guard::require_writable_project(&tx, &session.project_id)?;
+    repository::insert_session(&tx, &session)?;
+    tx.commit()?;
+    Ok(session)
+}
+
+pub fn list_sessions(
+    connection: &Connection,
+    project_id: &str,
+    include_archived: bool,
+) -> Result<Vec<SimulationSession>, AppError> {
+    project_guard::require_existing_project(connection, project_id)?;
+    repository::list_sessions_by_project(connection, project_id, include_archived)
+}
+
+pub fn get_session(
+    connection: &Connection,
+    id: &str,
+) -> Result<SimulationSession, AppError> {
+    let session = require_session(connection, id)?;
+    project_guard::require_existing_project(connection, &session.project_id)?;
+    Ok(session)
+}
+
+pub fn update_session(
+    connection: &Connection,
+    input: UpdateSimulationSessionInput,
+) -> Result<SimulationSession, AppError> {
+    let existing = require_session(connection, &input.id)?;
+    project_guard::require_writable_project(connection, &existing.project_id)?;
+    require_active_session(&existing)?;
+    let title = normalize_required_text(&input.title, "session title")?;
+    let scene_brief = input.scene_brief.unwrap_or(existing.scene_brief);
+    let session_instructions = match input.session_instructions {
+        Some(value) => normalize_session_instructions(value)?,
+        None => existing.session_instructions,
+    };
+    let provider_model = match input.provider_model {
+        Some(value) => normalize_optional_model(Some(value))?,
+        None => existing.provider_model,
+    };
+
+    let session = SimulationSession {
+        title,
+        scene_brief,
+        session_instructions,
+        provider_model,
+        updated_at: utc_now_iso(),
+        ..existing
+    };
+
+    let tx = connection.unchecked_transaction()?;
+    let still = require_session(&tx, &session.id)?;
+    project_guard::require_writable_project(&tx, &still.project_id)?;
+    repository::update_session(&tx, &session)?;
+    tx.commit()?;
+    Ok(session)
+}
+
+pub fn archive_session(
+    connection: &Connection,
+    id: &str,
+) -> Result<SimulationSession, AppError> {
+    let existing = require_session(connection, id)?;
+    project_guard::require_writable_project(connection, &existing.project_id)?;
+
+    let session = SimulationSession {
+        status: SimulationSessionStatus::Archived,
+        updated_at: utc_now_iso(),
+        ..existing
+    };
+
+    let tx = connection.unchecked_transaction()?;
+    let still = require_session(&tx, id)?;
+    project_guard::require_writable_project(&tx, &still.project_id)?;
+    repository::update_session(&tx, &session)?;
+    tx.commit()?;
+    Ok(session)
+}
+
+pub fn unarchive_session(
+    connection: &Connection,
+    id: &str,
+) -> Result<SimulationSession, AppError> {
+    let existing = require_session(connection, id)?;
+    project_guard::require_writable_project(connection, &existing.project_id)?;
+
+    let session = SimulationSession {
+        status: SimulationSessionStatus::Active,
+        updated_at: utc_now_iso(),
+        ..existing
+    };
+
+    let tx = connection.unchecked_transaction()?;
+    let still = require_session(&tx, id)?;
+    project_guard::require_writable_project(&tx, &still.project_id)?;
+    repository::update_session(&tx, &session)?;
+    tx.commit()?;
+    Ok(session)
+}
+
+/// Content mutations (turns, cast, message edits) require an active session.
+pub fn require_active_session(session: &SimulationSession) -> Result<(), AppError> {
+    if session.status == SimulationSessionStatus::Archived {
+        return Err(AppError::Validation(
+            "SESSION_ARCHIVED: archived simulation sessions are read-only".to_string(),
+        ));
+    }
+    Ok(())
+}
+
+/// Switch the active assistant version within a response group.
+pub fn set_active_message_version(
+    connection: &Connection,
+    message_id: &str,
+) -> Result<SimulationMessage, AppError> {
+    let target = repository::get_message_by_id(connection, message_id)?.ok_or_else(|| {
+        AppError::NotFound(format!("simulation message not found: {message_id}"))
+    })?;
+    let session = require_session(connection, &target.session_id)?;
+    project_guard::require_writable_project(connection, &session.project_id)?;
+    require_active_session(&session)?;
+
+    if target.speaker != SimulationSpeaker::Assistant {
+        return Err(AppError::Validation(
+            "only assistant message versions can be activated".to_string(),
+        ));
+    }
+    if target.status != SimulationMessageStatus::Complete {
+        return Err(AppError::Validation(
+            "only complete assistant versions can be activated".to_string(),
+        ));
+    }
+    if target.is_active_version {
+        return Ok(target);
+    }
+
+    let now = utc_now_iso();
+    let tx = connection.unchecked_transaction()?;
+    let still = repository::get_message_by_id(&tx, message_id)?.ok_or_else(|| {
+        AppError::NotFound(format!("simulation message not found: {message_id}"))
+    })?;
+    let still_session = require_session(&tx, &still.session_id)?;
+    project_guard::require_writable_project(&tx, &still_session.project_id)?;
+    require_active_session(&still_session)?;
+    if still.speaker != SimulationSpeaker::Assistant
+        || still.status != SimulationMessageStatus::Complete
+    {
+        return Err(AppError::Validation(
+            "only complete assistant versions can be activated".to_string(),
+        ));
+    }
+    repository::set_active_assistant_version(
+        &tx,
+        &still.session_id,
+        &still.response_group_id,
+        &still.id,
+        &now,
+    )?;
+    repository::touch_session_updated_at(&tx, &still.session_id, &now)?;
+    tx.commit()?;
+
+    repository::get_message_by_id(connection, message_id)?.ok_or_else(|| {
+        AppError::NotFound(format!("simulation message not found: {message_id}"))
+    })
+}
+
+pub fn delete_session(connection: &Connection, id: &str) -> Result<(), AppError> {
+    let existing = require_session(connection, id)?;
+    project_guard::require_writable_project(connection, &existing.project_id)?;
+
+    let tx = connection.unchecked_transaction()?;
+    let still = require_session(&tx, id)?;
+    project_guard::require_writable_project(&tx, &still.project_id)?;
+    repository::delete_session(&tx, id)?;
+    tx.commit()?;
+    Ok(())
+}
+
+pub fn list_character_types(
+    connection: &Connection,
+    project_id: &str,
+) -> Result<Vec<SimulationCharacterTypeOption>, AppError> {
+    let types = knowledge_type_service::list_knowledge_types(connection, project_id)?;
+    Ok(types
+        .into_iter()
+        .map(|knowledge_type| SimulationCharacterTypeOption {
+            is_preferred: knowledge_type.name == PREFERRED_CHARACTER_TYPE_NAME,
+            id: knowledge_type.id,
+            name: knowledge_type.name,
+            description: knowledge_type.description,
+        })
+        .collect())
+}
+
+pub fn list_character_candidates(
+    connection: &Connection,
+    input: ListSimulationCharacterCandidatesInput,
+) -> Result<Vec<SimulationCharacterCandidate>, AppError> {
+    let query = input
+        .query
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| !v.is_empty())
+        .map(|v| v.to_lowercase());
+
+    if input.library {
+        let project_filter = input
+            .project_id
+            .as_deref()
+            .map(str::trim)
+            .filter(|v| !v.is_empty());
+        if let Some(project_id) = project_filter {
+            project_guard::require_existing_project(connection, project_id)?;
+        }
+        let type_name = input
+            .type_name
+            .as_deref()
+            .map(str::trim)
+            .filter(|v| !v.is_empty())
+            .unwrap_or(PREFERRED_CHARACTER_TYPE_NAME);
+        let rows = knowledge_entry_service::list_library_knowledge_entries(
+            connection,
+            crate::models::ListLibraryKnowledgeEntriesInput {
+                project_id: project_filter.map(|value| value.to_string()),
+                type_name: Some(type_name.to_string()),
+                query: None,
+            },
+        )?;
+        let mut candidates = Vec::new();
+        for row in rows {
+            if let Some(ref needle) = query {
+                if !row.name.to_lowercase().contains(needle) {
+                    continue;
+                }
+            }
+            candidates.push(SimulationCharacterCandidate {
+                entry_id: row.id,
+                project_id: row.project_id,
+                project_name: row.project_name,
+                name: row.name,
+                summary: row.summary,
+                type_id: row.type_id,
+                type_name: row.type_name,
+                updated_at: row.updated_at,
+            });
+        }
+        return Ok(candidates);
+    }
+
+    let project_id = input
+        .project_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| !v.is_empty())
+        .ok_or_else(|| {
+            AppError::Validation(
+                "project_id is required when listing project character candidates".to_string(),
+            )
+        })?;
+    project_guard::require_existing_project(connection, project_id)?;
+
+    let types = knowledge_type_service::list_knowledge_types(connection, project_id)?;
+    let type_names: HashMap<String, String> = types
+        .iter()
+        .map(|t| (t.id.clone(), t.name.clone()))
+        .collect();
+
+    let preferred_type_id = types
+        .iter()
+        .find(|t| t.name == PREFERRED_CHARACTER_TYPE_NAME)
+        .map(|t| t.id.clone());
+
+    let filter_type_id = match input.type_id.as_deref().map(str::trim).filter(|v| !v.is_empty()) {
+        Some(type_id) => {
+            knowledge_entry_service::resolve_usable_type(connection, project_id, type_id)?;
+            Some(type_id.to_string())
+        }
+        None => preferred_type_id,
+    };
+
+    let entries = knowledge_entry_service::list_knowledge_entries(
+        connection,
+        project_id,
+        filter_type_id.as_deref(),
+        None,
+    )?;
+
+    let project = project_service::get_project(connection, project_id)?;
+    let mut candidates = Vec::new();
+    for entry in entries {
+        if let Some(ref needle) = query {
+            if !entry.name.to_lowercase().contains(needle) {
+                continue;
+            }
+        }
+        let type_name = type_names
+            .get(&entry.type_id)
+            .cloned()
+            .unwrap_or_else(|| "Unknown".to_string());
+        candidates.push(SimulationCharacterCandidate {
+            entry_id: entry.id,
+            project_id: project_id.to_string(),
+            project_name: project.name.clone(),
+            name: entry.name,
+            summary: entry.summary,
+            type_id: entry.type_id,
+            type_name,
+            updated_at: entry.updated_at,
+        });
+    }
+    Ok(candidates)
+}
+
+pub fn list_participants(
+    connection: &Connection,
+    session_id: &str,
+) -> Result<Vec<SimulationParticipant>, AppError> {
+    let session = require_session(connection, session_id)?;
+    project_guard::require_existing_project(connection, &session.project_id)?;
+    repository::list_participants_by_session(connection, session_id)
+}
+
+pub fn create_participant(
+    connection: &Connection,
+    input: CreateSimulationParticipantInput,
+) -> Result<SimulationParticipant, AppError> {
+    let session = require_session(connection, &input.session_id)?;
+    project_guard::require_writable_project(connection, &session.project_id)?;
+    require_active_session(&session)?;
+
+    let entry_id = normalize_required_text(&input.knowledge_entry_id, "knowledge_entry_id")?;
+    let role = input.role.unwrap_or(SimulationParticipantRole::Npc);
+    let sort_order = input.sort_order.unwrap_or(0);
+    if sort_order < 0 {
+        return Err(AppError::Validation(
+            "participant sort_order must be >= 0".to_string(),
+        ));
+    }
+    let display_name_override = match input.display_name {
+        Some(raw) => Some(normalize_required_text(&raw, "participant display name")?),
+        None => None,
+    };
+
+    let tx = connection.unchecked_transaction()?;
+    let still = require_session(&tx, &session.id)?;
+    project_guard::require_writable_project(&tx, &still.project_id)?;
+    let snapshot = build_participant_snapshot(&tx, &entry_id)?;
+    let display_name = display_name_override.unwrap_or_else(|| snapshot.name.clone());
+    let participant = SimulationParticipant {
+        id: Uuid::new_v4().to_string(),
+        session_id: still.id.clone(),
+        knowledge_entry_id: Some(entry_id),
+        display_name,
+        snapshot_json: serialize_snapshot(&snapshot)?,
+        snapshot_entry_updated_at: Some(snapshot.updated_at),
+        role,
+        sort_order,
+        created_at: utc_now_iso(),
+    };
+    repository::insert_participant(&tx, &participant).map_err(map_participant_unique_error)?;
+    repository::touch_session_updated_at(&tx, &still.id, &utc_now_iso())?;
+    tx.commit()?;
+    Ok(participant)
+}
+
+/// Re-read the linked knowledge entry and replace the frozen snapshot.
+/// Fails if the entry was deleted; the previous snapshot is left unchanged.
+pub fn refresh_participant(
+    connection: &Connection,
+    id: &str,
+) -> Result<SimulationParticipant, AppError> {
+    let existing = repository::get_participant_by_id(connection, id)?.ok_or_else(|| {
+        AppError::NotFound(format!("simulation participant not found: {id}"))
+    })?;
+    let session = require_session(connection, &existing.session_id)?;
+    project_guard::require_writable_project(connection, &session.project_id)?;
+    require_active_session(&session)?;
+    if existing.knowledge_entry_id.is_none() {
+        return Err(AppError::Validation(
+            "participant has no linked knowledge entry to refresh".to_string(),
+        ));
+    }
+
+    let tx = connection.unchecked_transaction()?;
+    let still_participant = repository::get_participant_by_id(&tx, id)?.ok_or_else(|| {
+        AppError::NotFound(format!("simulation participant not found: {id}"))
+    })?;
+    let still_session = require_session(&tx, &still_participant.session_id)?;
+    project_guard::require_writable_project(&tx, &still_session.project_id)?;
+    let entry_id = still_participant.knowledge_entry_id.as_deref().ok_or_else(|| {
+        AppError::Validation(
+            "participant has no linked knowledge entry to refresh".to_string(),
+        )
+    })?;
+    let snapshot = build_participant_snapshot(&tx, entry_id)?;
+    let updated = SimulationParticipant {
+        display_name: snapshot.name.clone(),
+        snapshot_json: serialize_snapshot(&snapshot)?,
+        snapshot_entry_updated_at: Some(snapshot.updated_at),
+        ..still_participant
+    };
+    repository::update_participant_snapshot(&tx, &updated)?;
+    repository::touch_session_updated_at(&tx, &still_session.id, &utc_now_iso())?;
+    tx.commit()?;
+    Ok(updated)
+}
+
+pub fn delete_participant(connection: &Connection, id: &str) -> Result<(), AppError> {
+    let participant = repository::get_participant_by_id(connection, id)?.ok_or_else(|| {
+        AppError::NotFound(format!("simulation participant not found: {id}"))
+    })?;
+    let session = require_session(connection, &participant.session_id)?;
+    project_guard::require_writable_project(connection, &session.project_id)?;
+    require_active_session(&session)?;
+
+    let tx = connection.unchecked_transaction()?;
+    let still_participant = repository::get_participant_by_id(&tx, id)?.ok_or_else(|| {
+        AppError::NotFound(format!("simulation participant not found: {id}"))
+    })?;
+    let still_session = require_session(&tx, &still_participant.session_id)?;
+    project_guard::require_writable_project(&tx, &still_session.project_id)?;
+    repository::delete_participant(&tx, id)?;
+    repository::touch_session_updated_at(&tx, &still_session.id, &utc_now_iso())?;
+    tx.commit()?;
+    Ok(())
+}
+
+pub fn list_messages(
+    connection: &Connection,
+    session_id: &str,
+) -> Result<Vec<SimulationMessage>, AppError> {
+    let session = require_session(connection, session_id)?;
+    project_guard::require_existing_project(connection, &session.project_id)?;
+    repository::list_messages_by_session(connection, session_id)
+}
+
+pub fn create_message(
+    connection: &Connection,
+    input: CreateSimulationMessageInput,
+) -> Result<SimulationMessage, AppError> {
+    let session = require_session(connection, &input.session_id)?;
+    project_guard::require_writable_project(connection, &session.project_id)?;
+    require_active_session(&session)?;
+
+    // Director / system rows are owned by the turn engine — not the public message API.
+    match input.speaker {
+        SimulationSpeaker::User | SimulationSpeaker::Assistant => {}
+        SimulationSpeaker::Director | SimulationSpeaker::System => {
+            return Err(AppError::Validation(
+                "director and system messages cannot be created through the message API"
+                    .to_string(),
+            ));
+        }
+    }
+
+    if let Some(participant_id) = input.participant_id.as_deref() {
+        require_participant_in_session(connection, participant_id, &session.id)?;
+    }
+    if let Some(parent_id) = input.parent_message_id.as_deref() {
+        require_message_in_session(connection, parent_id, &session.id)?;
+    }
+
+    let content = input.content; // allow empty pending placeholders
+    let status = input.status.unwrap_or(SimulationMessageStatus::Complete);
+    let now = utc_now_iso();
+
+    let tx = connection.unchecked_transaction()?;
+    let still = require_session(&tx, &session.id)?;
+    project_guard::require_writable_project(&tx, &still.project_id)?;
+    if let Some(participant_id) = input.participant_id.as_deref() {
+        require_participant_in_session(&tx, participant_id, &still.id)?;
+    }
+    if let Some(parent_id) = input.parent_message_id.as_deref() {
+        require_message_in_session(&tx, parent_id, &still.id)?;
+    }
+
+    let seq = repository::next_message_seq(&tx, &still.id)?;
+    let id = Uuid::new_v4().to_string();
+    let message = SimulationMessage {
+        id: id.clone(),
+        session_id: still.id.clone(),
+        parent_message_id: input.parent_message_id,
+        seq,
+        speaker: input.speaker,
+        participant_id: input.participant_id,
+        content,
+        status,
+        response_group_id: id,
+        version_index: 1,
+        is_active_version: true,
+        created_at: now.clone(),
+        updated_at: now.clone(),
+    };
+    repository::insert_message(&tx, &message)?;
+    repository::touch_session_updated_at(&tx, &still.id, &now)?;
+    tx.commit()?;
+    Ok(message)
+}
+
+pub fn update_message(
+    connection: &Connection,
+    input: UpdateSimulationMessageInput,
+) -> Result<SimulationMessage, AppError> {
+    let existing = repository::get_message_by_id(connection, &input.id)?.ok_or_else(|| {
+        AppError::NotFound(format!("simulation message not found: {}", input.id))
+    })?;
+    let session = require_session(connection, &existing.session_id)?;
+    project_guard::require_writable_project(connection, &session.project_id)?;
+    require_active_session(&session)?;
+
+    let message = SimulationMessage {
+        content: input.content,
+        status: input.status,
+        updated_at: utc_now_iso(),
+        ..existing
+    };
+
+    let tx = connection.unchecked_transaction()?;
+    let still_message = repository::get_message_by_id(&tx, &message.id)?.ok_or_else(|| {
+        AppError::NotFound(format!("simulation message not found: {}", message.id))
+    })?;
+    let still_session = require_session(&tx, &still_message.session_id)?;
+    project_guard::require_writable_project(&tx, &still_session.project_id)?;
+    repository::update_message(&tx, &message)?;
+    repository::touch_session_updated_at(&tx, &still_session.id, &utc_now_iso())?;
+    tx.commit()?;
+    Ok(message)
+}
+
+pub fn delete_message(connection: &Connection, id: &str) -> Result<(), AppError> {
+    let existing = repository::get_message_by_id(connection, id)?.ok_or_else(|| {
+        AppError::NotFound(format!("simulation message not found: {id}"))
+    })?;
+    let session = require_session(connection, &existing.session_id)?;
+    project_guard::require_writable_project(connection, &session.project_id)?;
+    require_active_session(&session)?;
+
+    let tx = connection.unchecked_transaction()?;
+    let still_message = repository::get_message_by_id(&tx, id)?.ok_or_else(|| {
+        AppError::NotFound(format!("simulation message not found: {id}"))
+    })?;
+    let still_session = require_session(&tx, &still_message.session_id)?;
+    project_guard::require_writable_project(&tx, &still_session.project_id)?;
+    repository::delete_message(&tx, id)?;
+    repository::touch_session_updated_at(&tx, &still_session.id, &utc_now_iso())?;
+    tx.commit()?;
+    Ok(())
+}
+
+fn require_session(connection: &Connection, id: &str) -> Result<SimulationSession, AppError> {
+    repository::get_session_by_id(connection, id)?
+        .ok_or_else(|| AppError::NotFound(format!("simulation session not found: {id}")))
+}
+
+fn require_participant_in_session(
+    connection: &Connection,
+    participant_id: &str,
+    session_id: &str,
+) -> Result<(), AppError> {
+    let participant = repository::get_participant_by_id(connection, participant_id)?.ok_or_else(
+        || AppError::NotFound(format!("simulation participant not found: {participant_id}")),
+    )?;
+    if participant.session_id != session_id {
+        return Err(AppError::Validation(
+            "participant does not belong to this simulation session".to_string(),
+        ));
+    }
+    Ok(())
+}
+
+fn require_message_in_session(
+    connection: &Connection,
+    message_id: &str,
+    session_id: &str,
+) -> Result<(), AppError> {
+    let message = repository::get_message_by_id(connection, message_id)?.ok_or_else(|| {
+        AppError::NotFound(format!("simulation message not found: {message_id}"))
+    })?;
+    if message.session_id != session_id {
+        return Err(AppError::Validation(
+            "parent message does not belong to this simulation session".to_string(),
+        ));
+    }
+    Ok(())
+}
+
+fn normalize_required_text(value: &str, label: &str) -> Result<String, AppError> {
+    let trimmed = value.trim();
+    if trimmed.is_empty() {
+        return Err(AppError::Validation(format!("{label} is required")));
+    }
+    Ok(trimmed.to_string())
+}
+
+pub fn normalize_session_instructions(value: String) -> Result<String, AppError> {
+    let trimmed = value.trim().to_string();
+    if trimmed.chars().count() > MAX_SESSION_INSTRUCTIONS_CHARS {
+        return Err(AppError::Validation(format!(
+            "session instructions exceed {MAX_SESSION_INSTRUCTIONS_CHARS} characters"
+        )));
+    }
+    Ok(trimmed)
+}
+
+/// Empty / whitespace → `None`. Non-empty must be within the turn budget.
+pub fn normalize_turn_instructions(value: Option<String>) -> Result<Option<String>, AppError> {
+    let Some(raw) = value else {
+        return Ok(None);
+    };
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    if trimmed.chars().count() > MAX_TURN_INSTRUCTIONS_CHARS {
+        return Err(AppError::Validation(format!(
+            "turn instructions exceed {MAX_TURN_INSTRUCTIONS_CHARS} characters"
+        )));
+    }
+    Ok(Some(trimmed.to_string()))
+}
+
+fn normalize_optional_model(value: Option<String>) -> Result<Option<String>, AppError> {
+    match value {
+        None => Ok(None),
+        Some(raw) => {
+            let trimmed = raw.trim();
+            if trimmed.is_empty() {
+                Ok(None)
+            } else if trimmed.len() > 200 {
+                Err(AppError::Validation(
+                    "provider_model is too long".to_string(),
+                ))
+            } else {
+                Ok(Some(trimmed.to_string()))
+            }
+        }
+    }
+}
+
+/// Build snapshot from any existing knowledge entry (may be outside the session project).
+fn build_participant_snapshot(
+    connection: &Connection,
+    knowledge_entry_id: &str,
+) -> Result<ParticipantSnapshot, AppError> {
+    let entry = knowledge_entry_service::get_knowledge_entry(connection, knowledge_entry_id)?;
+    let knowledge_type = knowledge_entry_service::resolve_usable_type(
+        connection,
+        &entry.project_id,
+        &entry.type_id,
+    )?;
+    Ok(snapshot_from_entry(&entry, &knowledge_type.name))
+}
+
+fn snapshot_from_entry(entry: &KnowledgeEntry, type_name: &str) -> ParticipantSnapshot {
+    ParticipantSnapshot {
+        knowledge_entry_id: entry.id.clone(),
+        name: entry.name.clone(),
+        summary: entry.summary.clone(),
+        content: entry.content.clone(),
+        custom_fields: entry.custom_fields.clone(),
+        type_id: entry.type_id.clone(),
+        type_name: type_name.to_string(),
+        updated_at: entry.updated_at.clone(),
+    }
+}
+
+fn serialize_snapshot(snapshot: &ParticipantSnapshot) -> Result<String, AppError> {
+    serde_json::to_string(snapshot).map_err(|error| {
+        AppError::Internal(format!("failed to serialize participant snapshot: {error}"))
+    })
+}
+
+fn map_participant_unique_error(error: AppError) -> AppError {
+    match error {
+        AppError::Database(message)
+            if message.contains("UNIQUE")
+                || message.contains("unique")
+                || message.contains("constraint") =>
+        {
+            AppError::Validation(
+                "this knowledge entry is already a participant in the session".to_string(),
+            )
+        }
+        other => other,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db;
+    use crate::models::{
+        CreateKnowledgeEntryInput, CreateProjectInput, ProjectStatus, UpdateKnowledgeEntryInput,
+    };
+    use crate::services::{knowledge_entry_service, knowledge_type_service, project_service};
+    use crate::simulation::models::{
+        CreateSimulationMessageInput, CreateSimulationParticipantInput,
+        CreateSimulationSessionInput, ListSimulationCharacterCandidatesInput, SimulationMode,
+        SimulationSpeaker, UpdateSimulationMessageInput, UpdateSimulationSessionInput,
+    };
+
+    fn setup() -> rusqlite::Connection {
+        db::open_memory_migrated().expect("migrated db")
+    }
+
+    fn seed_project(connection: &rusqlite::Connection, name: &str) -> String {
+        project_service::create_project(
+            connection,
+            CreateProjectInput {
+                name: name.to_string(),
+                description: None,
+                status: Some(ProjectStatus::Active),
+            },
+        )
+        .expect("project")
+        .id
+    }
+
+    fn seed_character(
+        connection: &rusqlite::Connection,
+        project_id: &str,
+        name: &str,
+        summary: &str,
+        content: &str,
+    ) -> crate::models::KnowledgeEntry {
+        let type_id = knowledge_type_service::require_type_id_by_name(
+            connection,
+            project_id,
+            "Character",
+        )
+        .expect("character type");
+        knowledge_entry_service::create_knowledge_entry(
+            connection,
+            CreateKnowledgeEntryInput {
+                project_id: project_id.to_string(),
+                type_id,
+                name: name.to_string(),
+                summary: Some(summary.to_string()),
+                content: Some(content.to_string()),
+                custom_fields: Some(r#"{"age":"17"}"#.to_string()),
+            },
+        )
+        .expect("entry")
+    }
+
+    fn seed_session(
+        connection: &rusqlite::Connection,
+        project_id: &str,
+        title: &str,
+    ) -> SimulationSession {
+        create_session(
+            connection,
+            CreateSimulationSessionInput {
+                project_id: project_id.to_string(),
+                mode: SimulationMode::MultiRp,
+                title: title.to_string(),
+                scene_brief: None,
+                session_instructions: None,
+                provider_model: None,
+            },
+        )
+        .expect("session")
+    }
+
+    fn parse_snapshot(raw: &str) -> ParticipantSnapshot {
+        serde_json::from_str(raw).expect("snapshot json")
+    }
+
+    #[test]
+    fn session_crud_and_project_isolation() {
+        let connection = setup();
+        let project_a = seed_project(&connection, "A");
+        let project_b = seed_project(&connection, "B");
+
+        let session = create_session(
+            &connection,
+            CreateSimulationSessionInput {
+                project_id: project_a.clone(),
+                mode: SimulationMode::CharacterRp,
+                title: "Cast test".to_string(),
+                scene_brief: Some("tavern".to_string()),
+                session_instructions: Some("stay restrained".to_string()),
+                provider_model: None,
+            },
+        )
+        .expect("create");
+        assert_eq!(session.session_instructions, "stay restrained");
+        assert_eq!(session.scene_brief, "tavern");
+
+        let listed_a = list_sessions(&connection, &project_a, false).expect("list a");
+        assert_eq!(listed_a.len(), 1);
+        assert_eq!(listed_a[0].id, session.id);
+        assert_eq!(listed_a[0].session_instructions, "stay restrained");
+
+        let listed_b = list_sessions(&connection, &project_b, false).expect("list b");
+        assert!(listed_b.is_empty());
+
+        let updated = update_session(
+            &connection,
+            UpdateSimulationSessionInput {
+                id: session.id.clone(),
+                title: "Renamed".to_string(),
+                scene_brief: Some("updated brief".to_string()),
+                session_instructions: Some("keep voices distinct".to_string()),
+                provider_model: Some("gpt-test".to_string()),
+            },
+        )
+        .expect("update");
+        assert_eq!(updated.title, "Renamed");
+        assert_eq!(updated.session_instructions, "keep voices distinct");
+        assert_eq!(updated.provider_model.as_deref(), Some("gpt-test"));
+
+        let reloaded = get_session(&connection, &session.id).expect("reload");
+        assert_eq!(reloaded.session_instructions, "keep voices distinct");
+
+        let too_long = "x".repeat(MAX_SESSION_INSTRUCTIONS_CHARS + 1);
+        let over = update_session(
+            &connection,
+            UpdateSimulationSessionInput {
+                id: session.id.clone(),
+                title: "Renamed".to_string(),
+                scene_brief: None,
+                session_instructions: Some(too_long),
+                provider_model: None,
+            },
+        );
+        assert!(over.is_err());
+
+        let archived = archive_session(&connection, &session.id).expect("archive");
+        assert_eq!(archived.status, SimulationSessionStatus::Archived);
+
+        delete_session(&connection, &session.id).expect("delete");
+        assert!(get_session(&connection, &session.id).is_err());
+    }
+
+    #[test]
+    fn archive_hides_from_default_list_and_blocks_writes() {
+        let connection = setup();
+        let project_id = seed_project(&connection, "Archive");
+        let active = seed_session(&connection, &project_id, "Live");
+        let to_archive = seed_session(&connection, &project_id, "Archive me");
+        let ada = seed_character(&connection, &project_id, "Ada", "pilot", "bio a");
+        let bob = seed_character(&connection, &project_id, "Bob", "villain", "bio b");
+
+        create_participant(
+            &connection,
+            CreateSimulationParticipantInput {
+                session_id: to_archive.id.clone(),
+                knowledge_entry_id: ada.id.clone(),
+                display_name: None,
+                role: None,
+                sort_order: None,
+            },
+        )
+        .expect("cast");
+
+        let history = create_message(
+            &connection,
+            CreateSimulationMessageInput {
+                session_id: to_archive.id.clone(),
+                speaker: SimulationSpeaker::User,
+                content: "keep me".to_string(),
+                participant_id: None,
+                parent_message_id: None,
+                status: None,
+            },
+        )
+        .expect("history");
+
+        let archived = archive_session(&connection, &to_archive.id).expect("archive");
+        assert_eq!(archived.status, SimulationSessionStatus::Archived);
+
+        let default_list = list_sessions(&connection, &project_id, false).expect("default list");
+        assert_eq!(default_list.len(), 1);
+        assert_eq!(default_list[0].id, active.id);
+
+        let with_archived = list_sessions(&connection, &project_id, true).expect("all");
+        assert_eq!(with_archived.len(), 2);
+        assert!(with_archived.iter().any(|s| s.id == archived.id));
+
+        let messages = list_messages(&connection, &archived.id).expect("read history");
+        assert_eq!(messages.len(), 1);
+        assert_eq!(messages[0].id, history.id);
+        assert_eq!(messages[0].content, "keep me");
+
+        let write_err = create_message(
+            &connection,
+            CreateSimulationMessageInput {
+                session_id: archived.id.clone(),
+                speaker: SimulationSpeaker::User,
+                content: "blocked".to_string(),
+                participant_id: None,
+                parent_message_id: None,
+                status: None,
+            },
+        )
+        .expect_err("archived create_message");
+        assert!(
+            matches!(write_err, AppError::Validation(ref msg) if msg.contains("SESSION_ARCHIVED"))
+        );
+
+        let update_err = update_session(
+            &connection,
+            UpdateSimulationSessionInput {
+                id: archived.id.clone(),
+                title: "Nope".to_string(),
+                scene_brief: None,
+                session_instructions: None,
+                provider_model: None,
+            },
+        )
+        .expect_err("archived update_session");
+        assert!(
+            matches!(update_err, AppError::Validation(ref msg) if msg.contains("SESSION_ARCHIVED"))
+        );
+
+        let cast_err = create_participant(
+            &connection,
+            CreateSimulationParticipantInput {
+                session_id: archived.id.clone(),
+                knowledge_entry_id: bob.id,
+                display_name: None,
+                role: None,
+                sort_order: None,
+            },
+        )
+        .expect_err("archived cast");
+        assert!(
+            matches!(cast_err, AppError::Validation(ref msg) if msg.contains("SESSION_ARCHIVED"))
+        );
+
+        let restored = unarchive_session(&connection, &archived.id).expect("unarchive");
+        assert_eq!(restored.status, SimulationSessionStatus::Active);
+        let after = list_sessions(&connection, &project_id, false).expect("after unarchive");
+        assert_eq!(after.len(), 2);
+
+        create_message(
+            &connection,
+            CreateSimulationMessageInput {
+                session_id: active.id.clone(),
+                speaker: SimulationSpeaker::User,
+                content: "active still works".to_string(),
+                participant_id: None,
+                parent_message_id: None,
+                status: None,
+            },
+        )
+        .expect("active session unaffected");
+    }
+
+    #[test]
+    fn candidates_are_project_scoped_and_prefer_character_type() {
+        let connection = setup();
+        let project_a = seed_project(&connection, "A");
+        let project_b = seed_project(&connection, "B");
+        let ada = seed_character(&connection, &project_a, "Ada", "pilot", "bio a");
+        let _bob = seed_character(&connection, &project_b, "Bob", "villain", "bio b");
+
+        let types = list_character_types(&connection, &project_a).expect("types");
+        assert!(types.iter().any(|t| t.is_preferred && t.name == "Character"));
+
+        let candidates = list_character_candidates(
+            &connection,
+            ListSimulationCharacterCandidatesInput {
+                project_id: Some(project_a.clone()),
+                library: false,
+                type_id: None,
+                type_name: None,
+                query: Some("ad".to_string()),
+            },
+        )
+        .expect("candidates");
+        assert_eq!(candidates.len(), 1);
+        assert_eq!(candidates[0].entry_id, ada.id);
+        assert_eq!(candidates[0].type_name, "Character");
+        assert_eq!(candidates[0].project_id, project_a);
+
+        let foreign = list_character_candidates(
+            &connection,
+            ListSimulationCharacterCandidatesInput {
+                project_id: Some(project_a.clone()),
+                library: false,
+                type_id: None,
+                type_name: None,
+                query: Some("Bob".to_string()),
+            },
+        )
+        .expect("foreign filter");
+        assert!(foreign.is_empty());
+
+        let library = list_character_candidates(
+            &connection,
+            ListSimulationCharacterCandidatesInput {
+                project_id: None,
+                library: true,
+                type_id: None,
+                type_name: None,
+                query: Some("bo".to_string()),
+            },
+        )
+        .expect("library candidates");
+        assert_eq!(library.len(), 1);
+        assert_eq!(library[0].name, "Bob");
+        assert_eq!(library[0].project_id, project_b);
+        assert_eq!(library[0].project_name, "B");
+    }
+
+    #[test]
+    fn create_participant_builds_backend_snapshot_allows_cross_project_entry() {
+        let connection = setup();
+        let project_a = seed_project(&connection, "A");
+        let project_b = seed_project(&connection, "B");
+        let entry = seed_character(&connection, &project_a, "Ada", "pilot", "long bio");
+        let foreign = seed_character(&connection, &project_b, "Eve", "spy", "other");
+        let session = seed_session(&connection, &project_a, "Scene");
+
+        let participant = create_participant(
+            &connection,
+            CreateSimulationParticipantInput {
+                session_id: session.id.clone(),
+                knowledge_entry_id: entry.id.clone(),
+                display_name: None,
+                role: Some(SimulationParticipantRole::Npc),
+                sort_order: Some(0),
+            },
+        )
+        .expect("participant");
+
+        let snapshot = parse_snapshot(&participant.snapshot_json);
+        assert_eq!(snapshot.knowledge_entry_id, entry.id);
+        assert_eq!(snapshot.name, "Ada");
+        assert_eq!(snapshot.summary, "pilot");
+        assert_eq!(snapshot.content, "long bio");
+        assert_eq!(snapshot.custom_fields, r#"{"age":"17"}"#);
+        assert_eq!(snapshot.type_id, entry.type_id);
+        assert_eq!(snapshot.type_name, "Character");
+        assert_eq!(participant.display_name, "Ada");
+
+        let missing = create_participant(
+            &connection,
+            CreateSimulationParticipantInput {
+                session_id: session.id.clone(),
+                knowledge_entry_id: "missing-entry".to_string(),
+                display_name: None,
+                role: None,
+                sort_order: None,
+            },
+        );
+        assert!(matches!(missing, Err(AppError::NotFound(_))));
+
+        let cross = create_participant(
+            &connection,
+            CreateSimulationParticipantInput {
+                session_id: session.id.clone(),
+                knowledge_entry_id: foreign.id.clone(),
+                display_name: None,
+                role: None,
+                sort_order: None,
+            },
+        )
+        .expect("cross-project cast");
+        assert_eq!(cross.display_name, "Eve");
+        assert_eq!(
+            parse_snapshot(&cross.snapshot_json).knowledge_entry_id,
+            foreign.id
+        );
+
+        let dup = create_participant(
+            &connection,
+            CreateSimulationParticipantInput {
+                session_id: session.id.clone(),
+                knowledge_entry_id: entry.id,
+                display_name: Some("Ada again".to_string()),
+                role: None,
+                sort_order: None,
+            },
+        );
+        assert!(matches!(dup, Err(AppError::Validation(_))));
+    }
+
+    #[test]
+    fn snapshot_stays_frozen_after_entry_edit_and_delete() {
+        let connection = setup();
+        let project_id = seed_project(&connection, "Novel");
+        let entry = seed_character(&connection, &project_id, "Ada", "pilot", "original bio");
+        let session = seed_session(&connection, &project_id, "Scene");
+        let participant = create_participant(
+            &connection,
+            CreateSimulationParticipantInput {
+                session_id: session.id.clone(),
+                knowledge_entry_id: entry.id.clone(),
+                display_name: None,
+                role: None,
+                sort_order: None,
+            },
+        )
+        .expect("participant");
+        let frozen = participant.snapshot_json.clone();
+
+        knowledge_entry_service::update_knowledge_entry(
+            &connection,
+            UpdateKnowledgeEntryInput {
+                id: entry.id.clone(),
+                name: "Ada Renamed".to_string(),
+                summary: "changed".to_string(),
+                content: "new bio".to_string(),
+                custom_fields: r#"{"age":"18"}"#.to_string(),
+            },
+        )
+        .expect("update entry");
+
+        let listed = list_participants(&connection, &session.id).expect("list");
+        assert_eq!(listed[0].snapshot_json, frozen);
+        assert_eq!(parse_snapshot(&listed[0].snapshot_json).name, "Ada");
+
+        knowledge_entry_service::delete_knowledge_entry(&connection, &entry.id)
+            .expect("delete entry");
+        let after_delete = list_participants(&connection, &session.id).expect("list after delete");
+        assert_eq!(after_delete.len(), 1);
+        assert_eq!(after_delete[0].snapshot_json, frozen);
+        assert_eq!(
+            after_delete[0].knowledge_entry_id.as_deref(),
+            Some(entry.id.as_str())
+        );
+
+        let refresh_err = refresh_participant(&connection, &participant.id);
+        assert!(matches!(refresh_err, Err(AppError::NotFound(_))));
+        let still = list_participants(&connection, &session.id).expect("still frozen");
+        assert_eq!(still[0].snapshot_json, frozen);
+    }
+
+    #[test]
+    fn refresh_participant_reloads_live_knowledge_entry() {
+        let connection = setup();
+        let project_id = seed_project(&connection, "Novel");
+        let entry = seed_character(&connection, &project_id, "Ada", "pilot", "original");
+        let session = seed_session(&connection, &project_id, "Scene");
+        let participant = create_participant(
+            &connection,
+            CreateSimulationParticipantInput {
+                session_id: session.id.clone(),
+                knowledge_entry_id: entry.id.clone(),
+                display_name: Some("Cast Ada".to_string()),
+                role: None,
+                sort_order: None,
+            },
+        )
+        .expect("participant");
+        assert_eq!(participant.display_name, "Cast Ada");
+
+        knowledge_entry_service::update_knowledge_entry(
+            &connection,
+            UpdateKnowledgeEntryInput {
+                id: entry.id,
+                name: "Ada II".to_string(),
+                summary: "grown".to_string(),
+                content: "updated bio".to_string(),
+                custom_fields: "{}".to_string(),
+            },
+        )
+        .expect("update");
+
+        let refreshed = refresh_participant(&connection, &participant.id).expect("refresh");
+        let snapshot = parse_snapshot(&refreshed.snapshot_json);
+        assert_eq!(snapshot.name, "Ada II");
+        assert_eq!(snapshot.content, "updated bio");
+        assert_eq!(refreshed.display_name, "Ada II");
+    }
+
+    #[test]
+    fn message_rejects_cross_session_participant_and_touches_session_updated_at() {
+        let connection = setup();
+        let project_id = seed_project(&connection, "Novel");
+        let entry = seed_character(&connection, &project_id, "Ada", "pilot", "bio");
+        let session = seed_session(&connection, &project_id, "Chat");
+        let other = seed_session(&connection, &project_id, "Other");
+        let participant = create_participant(
+            &connection,
+            CreateSimulationParticipantInput {
+                session_id: other.id.clone(),
+                knowledge_entry_id: entry.id,
+                display_name: None,
+                role: None,
+                sort_order: None,
+            },
+        )
+        .expect("participant on other");
+
+        create_message(
+            &connection,
+            CreateSimulationMessageInput {
+                session_id: other.id.clone(),
+                speaker: SimulationSpeaker::User,
+                content: "keep me".to_string(),
+                participant_id: None,
+                parent_message_id: None,
+                status: None,
+            },
+        )
+        .expect("other message");
+
+        connection
+            .execute(
+                "UPDATE simulation_sessions SET updated_at = ?1 WHERE id = ?2",
+                ["2000-01-01T00:00:00Z", session.id.as_str()],
+            )
+            .expect("age session");
+        let before = get_session(&connection, &session.id).expect("before");
+        assert_eq!(before.updated_at, "2000-01-01T00:00:00Z");
+
+        let cross = create_message(
+            &connection,
+            CreateSimulationMessageInput {
+                session_id: session.id.clone(),
+                speaker: SimulationSpeaker::Assistant,
+                content: "hi".to_string(),
+                participant_id: Some(participant.id.clone()),
+                parent_message_id: None,
+                status: None,
+            },
+        );
+        assert!(matches!(cross, Err(AppError::Validation(_))));
+
+        let ok = create_message(
+            &connection,
+            CreateSimulationMessageInput {
+                session_id: session.id.clone(),
+                speaker: SimulationSpeaker::User,
+                content: "hello".to_string(),
+                participant_id: None,
+                parent_message_id: None,
+                status: None,
+            },
+        )
+        .expect("message");
+        assert_eq!(ok.seq, 0);
+
+        let after = get_session(&connection, &session.id).expect("after");
+        assert_ne!(after.updated_at, before.updated_at);
+        assert_eq!(after.updated_at, ok.created_at);
+
+        delete_participant(&connection, &participant.id).expect("delete cast");
+        assert_eq!(
+            list_messages(&connection, &other.id).expect("msgs").len(),
+            1,
+            "deleting last participant must not wipe messages"
+        );
+        assert!(list_participants(&connection, &other.id)
+            .expect("participants")
+            .is_empty());
+    }
+
+    #[test]
+    fn message_seq_unique_and_session_scoped() {
+        let connection = setup();
+        let project_id = seed_project(&connection, "Novel");
+        let session = seed_session(&connection, &project_id, "Chat");
+        let other = seed_session(&connection, &project_id, "Other");
+
+        let m0 = create_message(
+            &connection,
+            CreateSimulationMessageInput {
+                session_id: session.id.clone(),
+                speaker: SimulationSpeaker::User,
+                content: "hello".to_string(),
+                participant_id: None,
+                parent_message_id: None,
+                status: None,
+            },
+        )
+        .expect("m0");
+        let m1 = create_message(
+            &connection,
+            CreateSimulationMessageInput {
+                session_id: session.id.clone(),
+                speaker: SimulationSpeaker::Assistant,
+                content: "hi".to_string(),
+                participant_id: None,
+                parent_message_id: None,
+                status: None,
+            },
+        )
+        .expect("m1");
+        assert_eq!(m0.seq, 0);
+        assert_eq!(m1.seq, 1);
+
+        let o0 = create_message(
+            &connection,
+            CreateSimulationMessageInput {
+                session_id: other.id.clone(),
+                speaker: SimulationSpeaker::User,
+                content: "note".to_string(),
+                participant_id: None,
+                parent_message_id: None,
+                status: Some(SimulationMessageStatus::Complete),
+            },
+        )
+        .expect("o0");
+        assert_eq!(o0.seq, 0);
+
+        let director_blocked = create_message(
+            &connection,
+            CreateSimulationMessageInput {
+                session_id: session.id.clone(),
+                speaker: SimulationSpeaker::Director,
+                content: "should fail".to_string(),
+                participant_id: None,
+                parent_message_id: None,
+                status: None,
+            },
+        );
+        assert!(director_blocked.is_err());
+
+        let updated = update_message(
+            &connection,
+            UpdateSimulationMessageInput {
+                id: m1.id.clone(),
+                content: "hi again".to_string(),
+                status: SimulationMessageStatus::Complete,
+            },
+        )
+        .expect("update");
+        assert_eq!(updated.content, "hi again");
+
+        assert_eq!(list_messages(&connection, &session.id).expect("list").len(), 2);
+        assert_eq!(list_messages(&connection, &other.id).expect("other").len(), 1);
+
+        delete_message(&connection, &m0.id).expect("delete");
+        assert_eq!(list_messages(&connection, &session.id).expect("list").len(), 1);
+    }
+
+    #[test]
+    fn delete_project_cascades_simulation_data() {
+        let connection = setup();
+        let project_id = seed_project(&connection, "Doomed");
+        let entry = seed_character(&connection, &project_id, "Ghost", "npc", "bio");
+        let session = seed_session(&connection, &project_id, "Ephemeral");
+        create_participant(
+            &connection,
+            CreateSimulationParticipantInput {
+                session_id: session.id.clone(),
+                knowledge_entry_id: entry.id,
+                display_name: None,
+                role: None,
+                sort_order: None,
+            },
+        )
+        .expect("participant");
+        create_message(
+            &connection,
+            CreateSimulationMessageInput {
+                session_id: session.id.clone(),
+                speaker: SimulationSpeaker::User,
+                content: "begin".to_string(),
+                participant_id: None,
+                parent_message_id: None,
+                status: None,
+            },
+        )
+        .expect("message");
+
+        let session_count = |conn: &rusqlite::Connection, pid: &str| -> i64 {
+            conn.query_row(
+                "SELECT COUNT(*) FROM simulation_sessions WHERE project_id = ?1",
+                [pid],
+                |row| row.get(0),
+            )
+            .expect("count sessions")
+        };
+        let message_count = |conn: &rusqlite::Connection, sid: &str| -> i64 {
+            conn.query_row(
+                "SELECT COUNT(*) FROM simulation_messages WHERE session_id = ?1",
+                [sid],
+                |row| row.get(0),
+            )
+            .expect("count messages")
+        };
+        assert_eq!(session_count(&connection, &project_id), 1);
+        project_service::delete_project(&connection, &project_id).expect("delete project");
+        assert_eq!(session_count(&connection, &project_id), 0);
+        assert_eq!(message_count(&connection, &session.id), 0);
+    }
+
+    #[test]
+    fn foreign_keys_reject_orphan_session_row() {
+        let connection = setup();
+        let result = connection.execute(
+            "INSERT INTO simulation_sessions (
+                id, project_id, mode, title, status, scene_brief, provider_model, created_at, updated_at
+             ) VALUES (
+                's1', 'missing-project', 'character_rp', 'x', 'active', '', NULL, 't', 't'
+             )",
+            [],
+        );
+        assert!(result.is_err(), "FK must reject missing project_id");
+    }
+}

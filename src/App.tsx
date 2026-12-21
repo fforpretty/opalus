@@ -34,6 +34,7 @@ import { HomePage } from "./pages/HomePage";
 import { KnowledgePage } from "./pages/KnowledgePage";
 import { shouldBlockNavigateDuringRestore } from "./pages/settingsDataOps";
 import { SettingsPage } from "./pages/SettingsPage";
+import { SimulationPage } from "./pages/SimulationPage";
 import { StatisticsPage } from "./pages/StatisticsPage";
 import { WritingPage } from "./pages/WritingPage";
 
@@ -66,6 +67,12 @@ export function App() {
    * Same lifecycle as Writing restore memory.
    */
   const [lastKnowledgeWorkspaceProjectId, setLastKnowledgeWorkspaceProjectId] =
+    useState<string | null>(null);
+  /**
+   * Last Simulation workspace project while navigating away (session memory).
+   * Same lifecycle as Writing / Knowledge restore memory.
+   */
+  const [lastSimulationWorkspaceProjectId, setLastSimulationWorkspaceProjectId] =
     useState<string | null>(null);
   /** Bumps only on Restore success; AgentWorkspace listens without remounting. */
   const [restoreGeneration, setRestoreGeneration] = useState(0);
@@ -103,6 +110,7 @@ export function App() {
     setProjectContext((prev) => clearAfterRestoreSuccess(prev));
     setLastWritingWorkspaceProjectId(null);
     setLastKnowledgeWorkspaceProjectId(null);
+    setLastSimulationWorkspaceProjectId(null);
     setCurrentWritingChapter(null);
     setCurrentKnowledgeEntry(null);
     setRestoreGeneration((generation) => generation + 1);
@@ -138,6 +146,9 @@ export function App() {
     setLastKnowledgeWorkspaceProjectId((prev) =>
       prev === deletedProjectId ? null : prev,
     );
+    setLastSimulationWorkspaceProjectId((prev) =>
+      prev === deletedProjectId ? null : prev,
+    );
     setCurrentWritingChapter((prev) =>
       prev?.projectId === deletedProjectId ? null : prev,
     );
@@ -160,6 +171,9 @@ export function App() {
     setLastKnowledgeWorkspaceProjectId((prev) =>
       prev === failedProjectId ? null : prev,
     );
+    setLastSimulationWorkspaceProjectId((prev) =>
+      prev === failedProjectId ? null : prev,
+    );
     setCurrentWritingChapter((prev) =>
       prev?.projectId === failedProjectId ? null : prev,
     );
@@ -176,6 +190,11 @@ export function App() {
   /** Knowledge: remember open project; null = intentional leave to list. */
   function rememberKnowledgeWorkspaceProjectId(projectId: string | null) {
     setLastKnowledgeWorkspaceProjectId(projectId);
+  }
+
+  /** Simulation: remember open project; null = intentional leave to list. */
+  function rememberSimulationWorkspaceProjectId(projectId: string | null) {
+    setLastSimulationWorkspaceProjectId(projectId);
   }
 
   /**
@@ -333,6 +352,7 @@ export function App() {
           writingDeepLink,
           lastWritingWorkspaceProjectId,
           lastKnowledgeWorkspaceProjectId,
+          lastSimulationWorkspaceProjectId,
           onKnowledgeDeepLinkConsumed: handleKnowledgeDeepLinkConsumed,
           onWritingDeepLinkConsumed: handleWritingDeepLinkConsumed,
           onOpenKnowledgeEntry: openKnowledgeEntry,
@@ -343,6 +363,8 @@ export function App() {
             rememberWritingWorkspaceProjectId,
           onRememberKnowledgeWorkspaceProjectId:
             rememberKnowledgeWorkspaceProjectId,
+          onRememberSimulationWorkspaceProjectId:
+            rememberSimulationWorkspaceProjectId,
           onWritingChapterChange: setCurrentWritingChapter,
           onKnowledgeEntryChange: setCurrentKnowledgeEntry,
           onAddSelectionToChat: handleAddSelectionToChat,
@@ -362,6 +384,7 @@ type PageCallbacks = {
   writingDeepLink: WritingDeepLink | null;
   lastWritingWorkspaceProjectId: string | null;
   lastKnowledgeWorkspaceProjectId: string | null;
+  lastSimulationWorkspaceProjectId: string | null;
   onKnowledgeDeepLinkConsumed: () => void;
   onWritingDeepLinkConsumed: () => void;
   onOpenKnowledgeEntry: (projectId: string, entryId: string) => Promise<boolean>;
@@ -370,6 +393,7 @@ type PageCallbacks = {
   onWorkspaceProjectIdChange: (projectId: string | null) => void;
   onRememberWritingWorkspaceProjectId: (projectId: string | null) => void;
   onRememberKnowledgeWorkspaceProjectId: (projectId: string | null) => void;
+  onRememberSimulationWorkspaceProjectId: (projectId: string | null) => void;
   onWritingChapterChange: (chapter: AgentChapterAttach | null) => void;
   onKnowledgeEntryChange: (entry: AgentKnowledgeAttach | null) => void;
   onAddSelectionToChat: (input: {
@@ -430,6 +454,19 @@ function renderPage(page: AppPage, callbacks: PageCallbacks) {
           onProjectDeleted={callbacks.onProjectDeleted}
           onProjectNotFound={callbacks.onProjectNotFound}
           onKnowledgeEntryChange={callbacks.onKnowledgeEntryChange}
+        />
+      );
+    case "simulation":
+      return (
+        <SimulationPage
+          restoreProjectId={callbacks.lastSimulationWorkspaceProjectId}
+          onWorkspaceProjectIdChange={callbacks.onWorkspaceProjectIdChange}
+          onRememberWorkspaceProjectId={
+            callbacks.onRememberSimulationWorkspaceProjectId
+          }
+          onBindProjectToAgent={callbacks.onBindProjectToAgent}
+          onProjectDeleted={callbacks.onProjectDeleted}
+          onProjectNotFound={callbacks.onProjectNotFound}
         />
       );
     case "statistics":

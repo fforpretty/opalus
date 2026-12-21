@@ -1,7 +1,7 @@
 # OPALUS — Data Model
 
-**Version:** 0.3  
-**Status:** Aligned through Phase 5 AI metadata; Phase 7 Agent persistence stance (in-memory Global Session/Journal; no chat tables until 7-I; 7-C-B4)
+**Version:** 0.4  
+**Status:** Aligned through Phase 5 AI metadata; Phase 7 Agent persistence; Knowledge Library (ADR-036); Story Simulation sessions through 1.5.5 (migrations `0018`–`0021`)
 
 ## 1. Overview
 
@@ -16,7 +16,7 @@ Both domains belong to the same local workspace and can be connected through exp
 
 There is no in-memory or temporary substitute for these tables. Schema changes go through migrations. The database connection and migration runner exist from Phase 0. Business tables are created in the phase that ships the corresponding feature.
 
-The MVP does not include timeline, campaign, or cross-project knowledge entities.
+The MVP does not include timeline or campaign entities. Knowledge **entries remain project-owned**; Library is a cross-project **read catalog** inside Knowledge (ADR-036), not a separate entity store or module.
 
 ## 2. Core Entities
 
@@ -168,7 +168,7 @@ Schema lives in the existing `schema` TEXT column (ADR-016). Built-in field list
 
 ### 2.5 KnowledgeEntry
 
-Represents a structured knowledge record. **Every entry must have a `project_id`.** Entries are never global and are not shared across projects.
+Represents a structured knowledge record. **Every entry must have a `project_id`.** Entries are never stored without a project. The Knowledge Library view (ADR-036) exposes a cross-project **read catalog** of these same rows; it does not create a second ownership model.
 
 Fields:
 
@@ -347,6 +347,34 @@ Columns:
 
 IPC: `agent_list_sessions` / `agent_create_session` / `agent_delete_session` / `agent_get_session` / `agent_ensure_session`. Restore clears all rows and recreates a default chat.
 
+### 3.6 Story Simulation (`simulation_*`)
+
+**Status:** Migrations `0018`–`0021` (Story Simulation through Phase 1.5.5). Independent of `agent_chat_sessions`.
+
+#### `simulation_sessions`
+
+Project-scoped RP session. Modes: `character_rp` | `multi_rp` | `scene` | `interactive` (only Character/Multi are playable). Status: `active` | `archived`. Fields include `scene_brief`, `session_instructions` (session-level director notes; migration `0019`), optional `provider_model`.
+
+#### `simulation_participants`
+
+Cast rows for a session. Soft-link `knowledge_entry_id` (no FK so entry delete keeps history). `snapshot_json` freezes the card at add/refresh time. Role: `npc` | `user_avatar` | `narrator`. Cross-project entry ids are allowed (ADR-036); ownership of the source entry is unchanged.
+
+#### `simulation_messages`
+
+Ordered (`seq`) dialogue / audit rows. Speakers: `user` | `assistant` | `director` | `system`. Status: `pending` | `complete` | `cancelled` | `error`.
+
+Versioning (migrations `0020`–`0021`):
+
+| Column | Role |
+|---|---|
+| `response_group_id` | Groups sibling versions of one turn (assistant reply group, or user/director input group) |
+| `version_index` | 1-based index within the group |
+| `is_active_version` | Exactly one active complete row per speaker×group (unique indexes for assistant / user / director) |
+
+- **Regenerate / Continue:** new inactive-then-activated assistant siblings; Continue stores a full readable reply (prior + continuation).
+- **Edit & Resend:** new inactive user (± director) revisions linked to a new assistant version; originals stay complete and inactive; activation of edited inputs happens only on successful assistant completion.
+- Provider history injects **active** user/assistant rows only (inactive revisions never enter the prompt).
+
 ## 4. Entity Relationships
 
 ```text
@@ -361,7 +389,10 @@ Project
  ├── KnowledgeEntry (always project-scoped)
  ├── Tag
  ├── KnowledgeEntryTag (entry ↔ tag, same project)
- └── (no cross-project knowledge)
+ ├── Knowledge Library view reads these rows across projects (ADR-036; ownership unchanged)
+ └── SimulationSession
+      ├── SimulationParticipant (snapshot; optional soft-link to KnowledgeEntry, any project)
+      └── SimulationMessage (versioned by response_group_id)
 
 Chapter
    └── Relationship
@@ -395,11 +426,9 @@ KnowledgeEntry
 
 The initial version is project-oriented.
 
-Each project has its own writing content, custom types, tags, and knowledge entries.
+Each project has its own writing content, custom types, tags, knowledge entries, and Simulation sessions.
 
-Built-in knowledge types and application settings exist outside individual projects.
-
-Cross-project knowledge sharing is not supported in the MVP.
+Knowledge **ownership** stays project-scoped. Cross-project **read catalog** (Library view) and Simulation cast snapshots by entry id are allowed (ADR-036); there is no shared mutable lore store.
 
 ## 7. Persistence Timing
 
@@ -412,6 +441,7 @@ Cross-project knowledge sharing is not supported in the MVP.
 | Backup / restore; unified `LIKE` search | Phase 4 (complete; FTS5 deferred — ADR-017–022) |
 | AIProviderConfig metadata (`ai_provider_configs`) | Phase 5.2 (Migration `0007`; ADR-023/024) |
 | Agent chat sessions (`agent_chat_sessions`) | Multi-chat (Migration `0010`; ADR-029 amended) |
+| Story Simulation (`simulation_sessions` / participants / messages) | Story Simulation 1.1–1.5.5 (Migrations `0018`–`0021`) |
 | API keys | Phase 5.2 OS credential store (not SQLite plaintext — ADR-024) |
 | AI ask answers / chat history | Not persisted in MVP (ephemeral Global Agent UI state; `AIConversation` / `AIMessage` only if Phase 7-I + schema ADR) |
 | Agent Session / Task / Journal | In-memory Global Session (+ optional bound project) through Phase 7-H (ADR-029); not SQLite rows |

@@ -55,9 +55,20 @@ fn open_directory(path: &std::path::Path) -> Result<(), AppError> {
     }
 }
 
+/// Fixed GitHub Issues “new issue” URL for in-app feedback (no user-supplied URL).
+pub const FEEDBACK_URL: &str = "https://github.com/fforpretty/Opalus/issues/new";
+
+#[tauri::command]
+pub fn open_feedback_url() -> Result<(), CommandError> {
+    open::that(FEEDBACK_URL).map_err(|error| {
+        AppError::Internal(format!("Failed to open feedback page in the browser: {error}"))
+    })?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
-    use super::AppDataInfo;
+    use super::{AppDataInfo, FEEDBACK_URL};
 
     #[test]
     fn app_data_info_shape_is_non_empty_when_constructed() {
@@ -68,5 +79,11 @@ mod tests {
         };
         assert!(!info.app_data_dir.is_empty());
         assert!(info.database_path.ends_with("opalus.sqlite"));
+    }
+
+    #[test]
+    fn feedback_url_points_at_opalus_github_issues() {
+        assert!(FEEDBACK_URL.starts_with("https://github.com/fforpretty/Opalus/"));
+        assert!(FEEDBACK_URL.contains("/issues"));
     }
 }

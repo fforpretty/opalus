@@ -4,6 +4,7 @@ import { subscribeAgentDataChanged } from "../features/agent/agentDataChanged";
 import { notifyAppAfterProjectListAction } from "../features/agent/projectDeletedNotify";
 import { notifyAppAfterProjectNotFound } from "../features/agent/projectNotFoundNotify";
 import { KnowledgeWorkspace } from "../features/knowledge/KnowledgeWorkspace";
+import { LibraryCatalog } from "../features/knowledge/LibraryCatalog";
 import { useT } from "../i18n";
 import {
   ProjectFormDialog,
@@ -20,9 +21,12 @@ import {
 } from "../services/projects";
 import type { Project } from "../types/project";
 
+type EntranceMode = "list" | "library";
+
 type View =
   | { kind: "list" }
-  | { kind: "workspace"; projectId: string };
+  | { kind: "library" }
+  | { kind: "workspace"; projectId: string; returnTo: EntranceMode };
 
 type DialogState =
   | { kind: "closed" }
@@ -61,6 +65,10 @@ type KnowledgePageProps = {
   ) => void;
 };
 
+function entranceView(mode: EntranceMode): View {
+  return mode === "library" ? { kind: "library" } : { kind: "list" };
+}
+
 export function KnowledgePage({
   deepLink = null,
   restoreProjectId = null,
@@ -75,7 +83,11 @@ export function KnowledgePage({
   const translate = useT();
   const [view, setView] = useState<View>(() =>
     restoreProjectId
-      ? { kind: "workspace", projectId: restoreProjectId }
+      ? {
+          kind: "workspace",
+          projectId: restoreProjectId,
+          returnTo: "list",
+        }
       : { kind: "list" },
   );
   const [projects, setProjects] = useState<Project[]>([]);
@@ -103,7 +115,11 @@ export function KnowledgePage({
     if (!deepLink) {
       return;
     }
-    setView({ kind: "workspace", projectId: deepLink.projectId });
+    setView((prev) => ({
+      kind: "workspace",
+      projectId: deepLink.projectId,
+      returnTo: prev.kind === "workspace" ? prev.returnTo : prev.kind,
+    }));
     setPendingEntryId(deepLink.entryId);
     onDeepLinkConsumedRef.current?.();
   }, [deepLink]);
@@ -149,6 +165,7 @@ export function KnowledgePage({
         return;
       }
       const projectId = view.projectId;
+      const returnTo = view.returnTo;
       void getProject(projectId)
         .then((project) => {
           setWorkspaceProject(project);
@@ -156,7 +173,7 @@ export function KnowledgePage({
         })
         .catch((error) => {
           setActionError(error);
-          setView({ kind: "list" });
+          setView(entranceView(returnTo));
           onRememberWorkspaceProjectIdRef.current?.(null);
           notifyAppAfterProjectNotFound({
             error,
@@ -175,6 +192,7 @@ export function KnowledgePage({
 
     let cancelled = false;
     const tokenProjectId = view.projectId;
+    const returnTo = view.returnTo;
     void (async () => {
       try {
         const project = await getProject(tokenProjectId);
@@ -185,7 +203,7 @@ export function KnowledgePage({
       } catch (error) {
         if (!cancelled) {
           setActionError(error);
-          setView({ kind: "list" });
+          setView(entranceView(returnTo));
           onRememberWorkspaceProjectIdRef.current?.(null);
           notifyAppAfterProjectNotFound({
             error,
@@ -249,7 +267,7 @@ export function KnowledgePage({
         onProjectDeleted,
       });
       if (view.kind === "workspace" && view.projectId === project.id) {
-        setView({ kind: "list" });
+        setView(entranceView(view.returnTo));
         setPendingEntryId(null);
         onRememberWorkspaceProjectId?.(null);
       }
@@ -261,6 +279,13 @@ export function KnowledgePage({
     }
   }
 
+  function openWorkspace(projectId: string, returnTo: EntranceMode) {
+    setView({ kind: "workspace", projectId, returnTo });
+  }
+
+  const entranceMode: EntranceMode =
+    view.kind === "workspace" ? view.returnTo : view.kind;
+
   return (
     <>
       {actionError != null ? (
@@ -269,33 +294,75 @@ export function KnowledgePage({
         </p>
       ) : null}
 
-      {view.kind === "list" ? (
-        <ProjectList
-          note={translate("knowledge.page.note")}
-          projects={projects}
-          loading={loading}
-          error={listError != null ? translate("errors.generic") : null}
-          showArchived={showArchived}
-          onShowArchivedChange={setShowArchived}
-          onCreate={() => {
-            setDialogError(null);
-            setDialog({ kind: "create" });
-          }}
-          onOpen={(project) =>
-            setView({ kind: "workspace", projectId: project.id })
-          }
-          onBindToAgent={(project) => onBindProjectToAgent?.(project.id)}
-          onEdit={(project) => {
-            setDialogError(null);
-            setDialog({ kind: "edit", project });
-          }}
-          onArchive={(project) =>
-            setConfirm({ kind: "archive", project })
-          }
-          onDelete={(project) =>
-            setConfirm({ kind: "delete", project })
-          }
-        />
+      {view.kind === "list" || view.kind === "library" ? (
+        <div className="knowledge-entrance">
+          <div
+            className="knowledge-mode-tabs"
+            role="tablist"
+            aria-label={translate("knowledge.mode.aria")}
+          >
+            <button
+              type="button"
+              role="tab"
+              className={
+                entranceMode === "list"
+                  ? "knowledge-mode-tabs__btn is-active"
+                  : "knowledge-mode-tabs__btn"
+              }
+              aria-selected={entranceMode === "list"}
+              onClick={() => setView({ kind: "list" })}
+            >
+              {translate("knowledge.mode.projects")}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              className={
+                entranceMode === "library"
+                  ? "knowledge-mode-tabs__btn is-active"
+                  : "knowledge-mode-tabs__btn"
+              }
+              aria-selected={entranceMode === "library"}
+              onClick={() => setView({ kind: "library" })}
+            >
+              {translate("knowledge.mode.library")}
+            </button>
+          </div>
+
+          {view.kind === "list" ? (
+            <ProjectList
+              note={translate("knowledge.page.note")}
+              projects={projects}
+              loading={loading}
+              error={listError != null ? translate("errors.generic") : null}
+              showArchived={showArchived}
+              onShowArchivedChange={setShowArchived}
+              onCreate={() => {
+                setDialogError(null);
+                setDialog({ kind: "create" });
+              }}
+              onOpen={(project) => openWorkspace(project.id, "list")}
+              onBindToAgent={(project) => onBindProjectToAgent?.(project.id)}
+              onEdit={(project) => {
+                setDialogError(null);
+                setDialog({ kind: "edit", project });
+              }}
+              onArchive={(project) =>
+                setConfirm({ kind: "archive", project })
+              }
+              onDelete={(project) =>
+                setConfirm({ kind: "delete", project })
+              }
+            />
+          ) : (
+            <LibraryCatalog
+              onOpenEntry={(projectId, entryId) => {
+                setPendingEntryId(entryId);
+                openWorkspace(projectId, "library");
+              }}
+            />
+          )}
+        </div>
       ) : workspaceProject &&
         view.kind === "workspace" &&
         workspaceProject.id === view.projectId ? (
@@ -305,7 +372,7 @@ export function KnowledgePage({
           onInitialEntryApplied={() => setPendingEntryId(null)}
           onKnowledgeEntryChange={onKnowledgeEntryChange}
           onBack={() => {
-            setView({ kind: "list" });
+            setView(entranceView(view.returnTo));
             setPendingEntryId(null);
             onRememberWorkspaceProjectId?.(null);
             void refreshProjects();

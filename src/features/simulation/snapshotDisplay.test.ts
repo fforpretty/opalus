@@ -1,0 +1,45 @@
+import { describe, expect, it } from "vitest";
+import type { SimulationParticipant } from "../../types/simulation";
+import {
+  parseParticipantSnapshot,
+  participantSummaryLine,
+} from "./snapshotDisplay";
+
+function participant(snapshot_json: string): SimulationParticipant {
+  return {
+    id: "p1",
+    session_id: "s1",
+    knowledge_entry_id: "e1",
+    display_name: "Ava",
+    snapshot_json,
+    snapshot_entry_updated_at: null,
+    role: "npc",
+    sort_order: 0,
+    created_at: "2026-01-01T00:00:00Z",
+  };
+}
+
+describe("snapshotDisplay", () => {
+  it("reads summary from backend snapshot JSON without inventing fields", () => {
+    const row = participant(
+      JSON.stringify({
+        knowledge_entry_id: "e1",
+        name: "Ava",
+        summary: "Quiet observer",
+        content: "full",
+        custom_fields: "{}",
+        type_id: "t1",
+        type_name: "Character",
+        updated_at: "2026-01-01T00:00:00Z",
+      }),
+    );
+    expect(parseParticipantSnapshot(row)?.name).toBe("Ava");
+    expect(participantSummaryLine(row)).toBe("Quiet observer");
+  });
+
+  it("tolerates corrupt snapshot JSON", () => {
+    const row = participant("{not-json");
+    expect(parseParticipantSnapshot(row)).toBeNull();
+    expect(participantSummaryLine(row)).toBe("");
+  });
+});

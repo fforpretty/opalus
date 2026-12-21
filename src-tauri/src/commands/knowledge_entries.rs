@@ -5,9 +5,29 @@ use crate::db::Db;
 use crate::error::CommandError;
 use crate::models::{
     CreateKnowledgeEntryInput, KnowledgeEntry, KnowledgeEntryDeletePreview, KnowledgeEntrySummary,
-    UpdateKnowledgeEntryInput,
+    LibraryKnowledgeEntry, ListLibraryKnowledgeEntriesInput, UpdateKnowledgeEntryInput,
 };
 use crate::services::knowledge_entry_service;
+
+#[tauri::command]
+pub fn list_library_knowledge_entries(
+    db: State<'_, Db>,
+    input: ListLibraryKnowledgeEntriesInput,
+) -> Result<Vec<LibraryKnowledgeEntry>, CommandError> {
+    let connection = lock_db(&db)?;
+    Ok(knowledge_entry_service::list_library_knowledge_entries(
+        &connection,
+        input,
+    )?)
+}
+
+#[tauri::command]
+pub fn list_library_type_names(db: State<'_, Db>) -> Result<Vec<String>, CommandError> {
+    let connection = lock_db(&db)?;
+    Ok(knowledge_entry_service::list_library_type_names(
+        &connection,
+    )?)
+}
 
 #[tauri::command]
 pub fn list_knowledge_entries(

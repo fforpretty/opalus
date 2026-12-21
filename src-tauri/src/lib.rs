@@ -9,6 +9,7 @@ mod logging;
 mod models;
 mod repositories;
 mod services;
+mod simulation;
 mod time_util;
 
 #[cfg(test)]
@@ -71,6 +72,7 @@ pub fn run() {
             commands::health::db_health,
             commands::app_data::get_app_data_info,
             commands::app_data::open_app_data_dir,
+            commands::app_data::open_feedback_url,
             commands::import::import_parse_path,
             commands::import::import_parse_text,
             commands::import::import_preview_plan,
@@ -141,6 +143,8 @@ pub fn run() {
             commands::knowledge_types::update_custom_knowledge_type,
             commands::knowledge_types::preview_delete_custom_knowledge_type,
             commands::knowledge_types::delete_custom_knowledge_type,
+            commands::knowledge_entries::list_library_knowledge_entries,
+            commands::knowledge_entries::list_library_type_names,
             commands::knowledge_entries::list_knowledge_entries,
             commands::knowledge_entries::get_knowledge_entry,
             commands::knowledge_entries::create_knowledge_entry,
@@ -180,7 +184,30 @@ pub fn run() {
             commands::chapters::delete_chapter,
             commands::chapters::move_chapter,
             commands::chapters::reorder_chapter,
-            commands::chapters::relocate_chapter
+            commands::chapters::relocate_chapter,
+            commands::simulation::list_simulation_sessions,
+            commands::simulation::get_simulation_session,
+            commands::simulation::create_simulation_session,
+            commands::simulation::update_simulation_session,
+            commands::simulation::archive_simulation_session,
+            commands::simulation::unarchive_simulation_session,
+            commands::simulation::delete_simulation_session,
+            commands::simulation::list_simulation_character_types,
+            commands::simulation::list_simulation_character_candidates,
+            commands::simulation::list_simulation_participants,
+            commands::simulation::create_simulation_participant,
+            commands::simulation::refresh_simulation_participant,
+            commands::simulation::delete_simulation_participant,
+            commands::simulation::list_simulation_messages,
+            commands::simulation::create_simulation_message,
+            commands::simulation::update_simulation_message,
+            commands::simulation::delete_simulation_message,
+            commands::simulation::simulation_send_turn,
+            commands::simulation::simulation_cancel_turn,
+            commands::simulation::simulation_regenerate_turn,
+            commands::simulation::simulation_continue_turn,
+            commands::simulation::simulation_edit_resend_turn,
+            commands::simulation::simulation_set_active_version
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
