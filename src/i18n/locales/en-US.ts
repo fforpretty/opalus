@@ -420,11 +420,13 @@ export const enUS = {
   "settings.general.description": "Theme and interface language.",
 
   "settings.workspace.title": "Workspace",
-  "settings.workspace.description": "Default panes when you open Writing or Knowledge.",
+  "settings.workspace.description":
+    "Default panes when you open Writing, Knowledge, or Simulation.",
   "settings.workspace.note":
     "Stored on this computer only. Reset also clears remembered split widths.",
   "settings.workspace.writingGroup": "Writing",
   "settings.workspace.knowledgeGroup": "Knowledge",
+  "settings.workspace.simulationGroup": "Story Simulation",
   "settings.workspace.writingOutline": "Outline",
   "settings.workspace.writingProperties": "Properties",
   "settings.workspace.focusRing": "Focus ring",
@@ -439,6 +441,9 @@ export const enUS = {
   "settings.workspace.knowledgeEntries": "Entry list",
   "settings.workspace.knowledgeDetail": "Entry detail",
   "settings.workspace.knowledgeGraph": "Relationship graph",
+  "settings.workspace.simulationSessions": "Sessions",
+  "settings.workspace.simulationThread": "Thread",
+  "settings.workspace.simulationSettings": "Settings",
   "settings.workspace.reset": "Reset layout",
   "settings.workspace.resetDone": "Workspace layout reset to defaults.",
 
@@ -1419,7 +1424,17 @@ export const enUS = {
   "simulation.workspace.back": "Back to projects",
   "simulation.workspace.title": "Story Simulation",
   "simulation.split.resizeSessions": "Resize sessions pane",
-  "simulation.split.resizeCast": "Resize cast pane",
+  "simulation.split.resizeSide": "Resize side pane",
+  "simulation.workspace.showSessions": "Show sessions",
+  "simulation.workspace.hideSessions": "Hide sessions",
+  "simulation.workspace.showThread": "Show thread",
+  "simulation.workspace.hideThread": "Hide thread",
+  "simulation.workspace.showSettings": "Show settings",
+  "simulation.workspace.hideSettings": "Hide settings",
+  "simulation.settings.title": "Settings",
+  "simulation.settings.aria": "Session settings",
+  "simulation.settings.emptySession.description":
+    "Select or create a session to edit director notes, scene settings, and memory.",
   "simulation.sessions.title": "Sessions",
   "simulation.sessions.empty": "No sessions yet. Create one to begin.",
   "simulation.sessions.new": "New session",
@@ -1523,11 +1538,15 @@ export const enUS = {
   "simulation.messages.interrupted": "Interrupted",
   "simulation.input.userLine": "Your line",
   "simulation.input.placeholder": "Write the next line…",
+  "simulation.input.writerIntervention": "Your intervention",
+  "simulation.input.writerInterventionPlaceholder":
+    "What should happen this beat — or send with director notes alone…",
+  "simulation.input.sceneAdvanceCue": "(Advance per turn director notes)",
   "simulation.input.turnInstructions": "Turn director notes",
   "simulation.input.turnInstructionsPlaceholder":
     "e.g. Have A challenge B; do not reveal the secret this beat…",
   "simulation.input.turnInstructionsHint":
-    "Applies only to this send. Not spoken as dialogue.",
+    "Applies only to this send. Not spoken as dialogue. In Scene Simulation you can send with this field alone.",
   "simulation.input.send": "Send",
   "simulation.input.sending": "Sending…",
   "simulation.input.cancel": "Stop",
@@ -1633,6 +1652,8 @@ export const enUS = {
   "simulation.memory.onTimeline": "On active timeline",
   "simulation.memory.offTimeline": "Other timeline",
   "simulation.memory.create": "Add memory",
+  "simulation.memory.showCreate": "Add memory manually",
+  "simulation.memory.hideCreate": "Hide add form",
   "simulation.memory.createHint":
     "Needs a complete active assistant reply to attach as source.",
   "simulation.memory.edit": "Edit",

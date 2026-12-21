@@ -370,23 +370,22 @@ export function ProjectWorkspace({
             <Icon name="arrowLeft" size={14} />
             {translate("writing.workspace.back")}
           </button>
-          <h2
-            className="project-workspace__title"
-            title={project.description || project.name}
-          >
-            {project.name}
-          </h2>
-          <span className="status-chip" data-status={project.status}>
-            {formatProjectStatus(project.status)}
-          </span>
-          {project.description ? (
-            <span
-              className="project-workspace__meta"
-              title={project.description}
-            >
-              {project.description}
-            </span>
-          ) : null}
+          <div className="project-workspace__heading">
+            <div className="project-workspace__heading-row">
+              <h2 className="project-workspace__title">{project.name}</h2>
+              <span className="status-chip" data-status={project.status}>
+                {formatProjectStatus(project.status)}
+              </span>
+            </div>
+            {project.description ? (
+              <p
+                className="project-workspace__meta"
+                title={project.description}
+              >
+                {project.description}
+              </p>
+            ) : null}
+          </div>
         </div>
         <div className="project-workspace__toolbar-end">
           <FocusScoreRing />

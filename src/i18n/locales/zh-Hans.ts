@@ -378,11 +378,12 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.general.description": "主题与界面语言。",
 
   "settings.workspace.title": "工作区",
-  "settings.workspace.description": "打开写作 / 知识库时默认显示的栏目。",
+  "settings.workspace.description": "打开写作 / 知识库 / 演绎时默认显示的栏目。",
   "settings.workspace.note":
     "只保存在本机。重置还会清除已记住的分栏宽度。",
   "settings.workspace.writingGroup": "写作",
   "settings.workspace.knowledgeGroup": "知识库",
+  "settings.workspace.simulationGroup": "故事演绎",
   "settings.workspace.writingOutline": "大纲",
   "settings.workspace.writingProperties": "属性",
   "settings.workspace.focusRing": "专注度圆环",
@@ -397,6 +398,9 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.workspace.knowledgeEntries": "条目列表",
   "settings.workspace.knowledgeDetail": "条目详情",
   "settings.workspace.knowledgeGraph": "关系图",
+  "settings.workspace.simulationSessions": "会话列表",
+  "settings.workspace.simulationThread": "演绎对话",
+  "settings.workspace.simulationSettings": "设定",
   "settings.workspace.reset": "重置布局",
   "settings.workspace.resetDone": "已将工作区布局重置为默认。",
 
@@ -1335,7 +1339,17 @@ export const zhHans: Record<MessageKey, string> = {
   "simulation.workspace.back": "返回项目列表",
   "simulation.workspace.title": "故事演绎",
   "simulation.split.resizeSessions": "调整会话栏宽度",
-  "simulation.split.resizeCast": "调整阵容栏宽度",
+  "simulation.split.resizeSide": "调整侧栏宽度",
+  "simulation.workspace.showSessions": "显示会话",
+  "simulation.workspace.hideSessions": "隐藏会话",
+  "simulation.workspace.showThread": "显示对话",
+  "simulation.workspace.hideThread": "隐藏对话",
+  "simulation.workspace.showSettings": "显示设定",
+  "simulation.workspace.hideSettings": "隐藏设定",
+  "simulation.settings.title": "设定",
+  "simulation.settings.aria": "会话设定",
+  "simulation.settings.emptySession.description":
+    "选择或创建会话后，可在此编辑导演指令、场景设定与记忆。",
   "simulation.sessions.title": "会话",
   "simulation.sessions.empty": "还没有会话。创建一个开始吧。",
   "simulation.sessions.new": "新建会话",
@@ -1436,11 +1450,15 @@ export const zhHans: Record<MessageKey, string> = {
   "simulation.messages.interrupted": "已中断",
   "simulation.input.userLine": "你的台词",
   "simulation.input.placeholder": "写下下一句…",
+  "simulation.input.writerIntervention": "你的介入",
+  "simulation.input.writerInterventionPlaceholder":
+    "写下本拍要发生什么，或只填上方导演指令…",
+  "simulation.input.sceneAdvanceCue": "（按本轮导演指令推进）",
   "simulation.input.turnInstructions": "本轮导演指令",
   "simulation.input.turnInstructionsPlaceholder":
     "例如：让艾琳主动质疑凯尔；本轮不要揭露秘密…",
   "simulation.input.turnInstructionsHint":
-    "仅作用于本次发送，不会当作对白。",
+    "仅作用于本次发送，不会当作对白。场景演绎可只填此项后发送。",
   "simulation.input.send": "发送",
   "simulation.input.sending": "发送中…",
   "simulation.input.cancel": "停止",
@@ -1544,6 +1562,8 @@ export const zhHans: Record<MessageKey, string> = {
   "simulation.memory.onTimeline": "当前时间线",
   "simulation.memory.offTimeline": "其他时间线",
   "simulation.memory.create": "添加记忆",
+  "simulation.memory.showCreate": "手动添加记忆",
+  "simulation.memory.hideCreate": "收起添加表单",
   "simulation.memory.createHint":
     "需要一条已完成的当前助手回复作为来源。",
   "simulation.memory.edit": "编辑",

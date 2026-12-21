@@ -11,6 +11,11 @@ export const KNOWLEDGE_GRAPH_OPEN_KEY = "opalus.knowledge.graph-open.v1";
 export const KNOWLEDGE_SPLIT_WIDTHS_KEY = "opalus.knowledge.split-widths.v1";
 export const KNOWLEDGE_ENTRY_PANE_HEIGHTS_KEY =
   "opalus.knowledge.entry-pane-heights.v1";
+export const SIMULATION_SESSIONS_OPEN_KEY =
+  "opalus.simulation.sessions-open.v1";
+export const SIMULATION_THREAD_OPEN_KEY = "opalus.simulation.thread-open.v1";
+export const SIMULATION_SETTINGS_OPEN_KEY =
+  "opalus.simulation.settings-open.v1";
 export const SIMULATION_SPLIT_WIDTHS_KEY =
   "opalus.simulation.split-widths.v1";
 
@@ -24,6 +29,9 @@ export type WorkspacePaneDefaults = {
   knowledgeEntriesOpen: boolean;
   knowledgeDetailOpen: boolean;
   knowledgeGraphOpen: boolean;
+  simulationSessionsOpen: boolean;
+  simulationThreadOpen: boolean;
+  simulationSettingsOpen: boolean;
 };
 
 export const DEFAULT_WORKSPACE_PANE_DEFAULTS: WorkspacePaneDefaults = {
@@ -33,6 +41,9 @@ export const DEFAULT_WORKSPACE_PANE_DEFAULTS: WorkspacePaneDefaults = {
   knowledgeEntriesOpen: true,
   knowledgeDetailOpen: true,
   knowledgeGraphOpen: false,
+  simulationSessionsOpen: true,
+  simulationThreadOpen: true,
+  simulationSettingsOpen: true,
 };
 
 type FlagStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -113,6 +124,21 @@ export function readWorkspacePaneDefaults(
       d.knowledgeGraphOpen,
       storage,
     ),
+    simulationSessionsOpen: readWorkspaceFlag(
+      SIMULATION_SESSIONS_OPEN_KEY,
+      d.simulationSessionsOpen,
+      storage,
+    ),
+    simulationThreadOpen: readWorkspaceFlag(
+      SIMULATION_THREAD_OPEN_KEY,
+      d.simulationThreadOpen,
+      storage,
+    ),
+    simulationSettingsOpen: readWorkspaceFlag(
+      SIMULATION_SETTINGS_OPEN_KEY,
+      d.simulationSettingsOpen,
+      storage,
+    ),
   };
 }
 
@@ -145,6 +171,21 @@ export function writeWorkspacePaneDefaults(
   writeWorkspaceFlag(
     KNOWLEDGE_GRAPH_OPEN_KEY,
     next.knowledgeGraphOpen,
+    storage,
+  );
+  writeWorkspaceFlag(
+    SIMULATION_SESSIONS_OPEN_KEY,
+    next.simulationSessionsOpen,
+    storage,
+  );
+  writeWorkspaceFlag(
+    SIMULATION_THREAD_OPEN_KEY,
+    next.simulationThreadOpen,
+    storage,
+  );
+  writeWorkspaceFlag(
+    SIMULATION_SETTINGS_OPEN_KEY,
+    next.simulationSettingsOpen,
     storage,
   );
   if (options.notify !== false) {

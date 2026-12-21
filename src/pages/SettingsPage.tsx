@@ -76,6 +76,9 @@ import {
   KNOWLEDGE_ENTRIES_OPEN_KEY,
   KNOWLEDGE_FILTERS_OPEN_KEY,
   KNOWLEDGE_GRAPH_OPEN_KEY,
+  SIMULATION_SESSIONS_OPEN_KEY,
+  SIMULATION_SETTINGS_OPEN_KEY,
+  SIMULATION_THREAD_OPEN_KEY,
   WRITING_OUTLINE_OPEN_KEY,
   WRITING_PROPERTIES_OPEN_KEY,
   readWorkspacePaneDefaults,
@@ -828,6 +831,46 @@ export function SettingsPage({
                       updatePaneDefault(
                         KNOWLEDGE_GRAPH_OPEN_KEY,
                         "knowledgeGraphOpen",
+                        value,
+                      )
+                    }
+                  />
+                </div>
+              </div>
+              <div className="settings-subsection">
+                <h3 className="settings-subsection__title">
+                  {t("settings.workspace.simulationGroup")}
+                </h3>
+                <div className="settings-stack">
+                  <SettingsToggleRow
+                    label={t("settings.workspace.simulationSessions")}
+                    checked={paneDefaults.simulationSessionsOpen}
+                    onCheckedChange={(value) =>
+                      updatePaneDefault(
+                        SIMULATION_SESSIONS_OPEN_KEY,
+                        "simulationSessionsOpen",
+                        value,
+                      )
+                    }
+                  />
+                  <SettingsToggleRow
+                    label={t("settings.workspace.simulationThread")}
+                    checked={paneDefaults.simulationThreadOpen}
+                    onCheckedChange={(value) =>
+                      updatePaneDefault(
+                        SIMULATION_THREAD_OPEN_KEY,
+                        "simulationThreadOpen",
+                        value,
+                      )
+                    }
+                  />
+                  <SettingsToggleRow
+                    label={t("settings.workspace.simulationSettings")}
+                    checked={paneDefaults.simulationSettingsOpen}
+                    onCheckedChange={(value) =>
+                      updatePaneDefault(
+                        SIMULATION_SETTINGS_OPEN_KEY,
+                        "simulationSettingsOpen",
                         value,
                       )
                     }

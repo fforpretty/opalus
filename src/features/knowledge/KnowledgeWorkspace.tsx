@@ -1975,18 +1975,22 @@ export function KnowledgeWorkspace({
             <Icon name="arrowLeft" size={14} />
             {translate("knowledge.workspace.back")}
           </button>
-          <h2 className="knowledge-workspace__title">{project.name}</h2>
-          <span className="status-chip" data-status={project.status}>
-            {formatProjectStatus(project.status)}
-          </span>
-          {project.description ? (
-            <span
-              className="knowledge-workspace__meta"
-              title={project.description}
-            >
-              {project.description}
-            </span>
-          ) : null}
+          <div className="knowledge-workspace__heading">
+            <div className="knowledge-workspace__heading-row">
+              <h2 className="knowledge-workspace__title">{project.name}</h2>
+              <span className="status-chip" data-status={project.status}>
+                {formatProjectStatus(project.status)}
+              </span>
+            </div>
+            {project.description ? (
+              <p
+                className="knowledge-workspace__meta"
+                title={project.description}
+              >
+                {project.description}
+              </p>
+            ) : null}
+          </div>
         </div>
         <div className="knowledge-workspace__toolbar-end">
           <FocusScoreRing />
