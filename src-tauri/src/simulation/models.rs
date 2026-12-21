@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
-/// Story Simulation mode. New sessions use `roleplay`; legacy `character_rp` /
-/// `multi_rp` remain readable. `scene` / `interactive` are schema-reserved.
+/// Story Simulation mode. Playable: `roleplay` (+ legacy RP) and `scene`.
+/// `interactive` remains schema-reserved.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SimulationMode {
@@ -37,6 +37,37 @@ impl SimulationMode {
     /// Unified Roleplay family (new + legacy cast modes).
     pub fn is_roleplay_family(self) -> bool {
         matches!(self, Self::Roleplay | Self::CharacterRp | Self::MultiRp)
+    }
+
+    /// Modes that can run turns in Phase 2.0.
+    pub fn is_playable(self) -> bool {
+        self.is_roleplay_family() || matches!(self, Self::Scene)
+    }
+}
+
+/// Scene Simulation V1 configuration (JSON on `simulation_sessions.scene_config_json`).
+/// Missing keys deserialize as empty; Roleplay sessions keep the default empty config.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(default)]
+pub struct SceneConfig {
+    pub location: String,
+    pub time: String,
+    pub atmosphere: String,
+    pub background: String,
+    pub objective: String,
+    pub conflict: String,
+    pub constraints: String,
+}
+
+impl SceneConfig {
+    pub fn is_empty(&self) -> bool {
+        self.location.trim().is_empty()
+            && self.time.trim().is_empty()
+            && self.atmosphere.trim().is_empty()
+            && self.background.trim().is_empty()
+            && self.objective.trim().is_empty()
+            && self.conflict.trim().is_empty()
+            && self.constraints.trim().is_empty()
     }
 }
 
@@ -161,6 +192,8 @@ pub struct SimulationSession {
     pub scene_brief: String,
     /// Author director notes for the whole session (not scene material).
     pub session_instructions: String,
+    /// Scene Simulation settings. Empty for Roleplay / legacy sessions.
+    pub scene_config: SceneConfig,
     pub provider_model: Option<String>,
     pub created_at: String,
     pub updated_at: String,
@@ -230,6 +263,12 @@ pub struct CreateSimulationSessionInput {
     #[serde(default)]
     pub session_instructions: Option<String>,
     #[serde(default)]
+    pub scene_config: Option<SceneConfig>,
+    /// Knowledge entry ids to snapshot as participants at create time.
+    /// Required (non-empty) for `scene` mode.
+    #[serde(default)]
+    pub participant_entry_ids: Option<Vec<String>>,
+    #[serde(default)]
     pub provider_model: Option<String>,
 }
 
@@ -242,6 +281,9 @@ pub struct UpdateSimulationSessionInput {
     pub scene_brief: Option<String>,
     #[serde(default)]
     pub session_instructions: Option<String>,
+    /// When set, replaces the whole SceneConfig (affects subsequent turns only).
+    #[serde(default)]
+    pub scene_config: Option<SceneConfig>,
     #[serde(default)]
     pub provider_model: Option<String>,
 }

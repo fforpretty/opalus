@@ -8,12 +8,12 @@ import {
 } from "./castConstraints";
 
 describe("simulation castConstraints", () => {
-  it("only exposes roleplay as a creatable mode", () => {
-    expect([...SUPPORTED_SIMULATION_MODES]).toEqual(["roleplay"]);
+  it("exposes roleplay and scene as creatable modes", () => {
+    expect([...SUPPORTED_SIMULATION_MODES]).toEqual(["roleplay", "scene"]);
     expect(isSupportedSimulationMode("roleplay")).toBe(true);
     expect(isSupportedSimulationMode("character_rp")).toBe(true);
     expect(isSupportedSimulationMode("multi_rp")).toBe(true);
-    expect(isSupportedSimulationMode("scene")).toBe(false);
+    expect(isSupportedSimulationMode("scene")).toBe(true);
     expect(isSupportedSimulationMode("interactive")).toBe(false);
   });
 
@@ -26,8 +26,13 @@ describe("simulation castConstraints", () => {
     expect(simulationModeLabelKey("scene")).toBe("simulation.mode.scene");
   });
 
-  it("roleplay family needs at least one cast member and allows adding more", () => {
-    for (const mode of ["roleplay", "character_rp", "multi_rp"] as const) {
+  it("playable modes need at least one cast member and allow adding more", () => {
+    for (const mode of [
+      "roleplay",
+      "character_rp",
+      "multi_rp",
+      "scene",
+    ] as const) {
       expect(canSendSimulationTurn(mode, 0)).toBe(false);
       expect(canSendSimulationTurn(mode, 1)).toBe(true);
       expect(canSendSimulationTurn(mode, 2)).toBe(true);

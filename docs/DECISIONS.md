@@ -923,3 +923,19 @@ A Proposal is a **user-visible intent to mutate**, not a mutation — used for D
 
 **Why:** Writers should not pick different product modes solely because cast size differs; one Roleplay path covers both.
 
+---
+
+## ADR-039 — Scene Simulation V1
+
+**Status:** Accepted (Phase 2.0).
+
+**Decision:**
+
+1. Mode `scene` is playable. Scene sessions store `SceneConfig` as JSON (`scene_config_json`); Roleplay / legacy sessions keep `{}`.
+2. Scene create requires ≥1 participant (snapshots built from knowledge entry ids on the Rust side). Config fields are optional with Unicode length limits validated in service.
+3. Scene uses an independent system prompt (narration + full cast control; user as director/observer intervention). Assistant `participant_id` is always null for scene replies.
+4. SceneConfig updates affect subsequent turns only; they do not rewrite messages, versions, or snapshots. Session Instructions remain separate from SceneConfig.
+5. Interactive Story stays unsupported.
+
+**Why:** Scene Simulation needs scene-centric semantics without a world-state engine or Interactive Story.
+

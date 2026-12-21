@@ -1,4 +1,4 @@
-//! Story Simulation (Phases 1.1–1.5.5).
+//! Story Simulation (Phases 1.x–2.0 Scene V1).
 //!
 //! Independent of Agent Runtime. Generation uses Ask-style `complete()` only.
 

@@ -25,15 +25,16 @@ import {
 } from "../../services/simulation";
 import type { Project } from "../../types/project";
 import type {
+  SceneConfig,
   SimulationContextUsage,
   SimulationMessage,
-  SimulationMode,
   SimulationParticipant,
   SimulationSession,
 } from "../../types/simulation";
 import {
   canAddSimulationParticipant,
   canSendSimulationTurn,
+  emptySceneConfig,
   simulationModeLabelKey,
 } from "./castConstraints";
 import { CharacterPickerDialog } from "./CharacterPickerDialog";
@@ -106,6 +107,11 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
   const [sessionInstructionsError, setSessionInstructionsError] = useState<
     string | null
   >(null);
+  const [sceneConfigDraft, setSceneConfigDraft] = useState<SceneConfig>(
+    emptySceneConfig,
+  );
+  const [sceneConfigBusy, setSceneConfigBusy] = useState(false);
+  const [sceneConfigError, setSceneConfigError] = useState<string | null>(null);
   /** Ephemeral: ContextUsage keyed by assistant message id (session-local only). */
   const [contextUsageByAssistantId, setContextUsageByAssistantId] = useState<
     Record<string, SimulationContextUsage>
@@ -287,6 +293,8 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
     setTurnInstructionsDraft("");
     setSessionInstructionsDraft("");
     setSessionInstructionsError(null);
+    setSceneConfigDraft(emptySceneConfig());
+    setSceneConfigError(null);
     setContextUsageByAssistantId({});
     setListError(null);
     setWorkspaceError(null);
@@ -322,6 +330,8 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
       syncedInstructionsSessionIdRef.current = null;
       setSessionInstructionsDraft("");
       setSessionInstructionsError(null);
+      setSceneConfigDraft(emptySceneConfig());
+      setSceneConfigError(null);
       setTurnInstructionsDraft("");
       return;
     }
@@ -334,6 +344,8 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
     }
     setSessionInstructionsDraft(listed.session_instructions);
     setSessionInstructionsError(null);
+    setSceneConfigDraft(listed.scene_config ?? emptySceneConfig());
+    setSceneConfigError(null);
     setTurnInstructionsDraft("");
     syncedInstructionsSessionIdRef.current = activeSessionId;
   }, [activeSessionId, sessions]);
@@ -376,9 +388,11 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
 
   async function handleCreateSession(input: {
     title: string;
-    mode: SimulationMode;
+    mode: "roleplay" | "scene";
     sceneBrief: string;
     sessionInstructions: string;
+    sceneConfig: SceneConfig;
+    participantEntryIds: string[];
   }) {
     setCreateBusy(true);
     setCreateError(null);
@@ -387,8 +401,11 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
         projectId: project.id,
         mode: input.mode,
         title: input.title,
-        sceneBrief: input.sceneBrief || null,
+        sceneBrief: input.mode === "roleplay" ? input.sceneBrief || null : null,
         sessionInstructions: input.sessionInstructions || null,
+        sceneConfig: input.mode === "scene" ? input.sceneConfig : null,
+        participantEntryIds:
+          input.mode === "scene" ? input.participantEntryIds : null,
       });
       if (projectIdRef.current !== project.id) {
         return;
@@ -461,6 +478,7 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
         title: renameValue.trim(),
         sceneBrief: target.scene_brief,
         sessionInstructions: target.session_instructions,
+        sceneConfig: target.scene_config,
         providerModel: target.provider_model,
       });
       if (projectIdRef.current !== project.id) {
@@ -574,6 +592,7 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
         title: activeSession.title,
         sceneBrief: activeSession.scene_brief,
         sessionInstructions: sessionInstructionsDraft,
+        sceneConfig: activeSession.scene_config,
         providerModel: activeSession.provider_model,
       });
       if (projectIdRef.current !== project.id) {
@@ -587,6 +606,46 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
       setSessionInstructionsError(t(simulationErrorMessageKey(error)));
     } finally {
       setSessionInstructionsBusy(false);
+    }
+  }
+
+  async function handleSaveSceneConfig() {
+    if (!activeSession || sceneConfigBusy || !sessionWritable) {
+      return;
+    }
+    if (activeSession.mode !== "scene") {
+      return;
+    }
+    setSceneConfigBusy(true);
+    setSceneConfigError(null);
+    try {
+      const updated = await updateSimulationSession({
+        id: activeSession.id,
+        title: activeSession.title,
+        sceneBrief: activeSession.scene_brief,
+        sessionInstructions: activeSession.session_instructions,
+        sceneConfig: {
+          location: sceneConfigDraft.location.trim(),
+          time: sceneConfigDraft.time.trim(),
+          atmosphere: sceneConfigDraft.atmosphere.trim(),
+          background: sceneConfigDraft.background.trim(),
+          objective: sceneConfigDraft.objective.trim(),
+          conflict: sceneConfigDraft.conflict.trim(),
+          constraints: sceneConfigDraft.constraints.trim(),
+        },
+        providerModel: activeSession.provider_model,
+      });
+      if (projectIdRef.current !== project.id) {
+        return;
+      }
+      setSessions((prev) =>
+        prev.map((item) => (item.id === updated.id ? updated : item)),
+      );
+      setSceneConfigDraft(updated.scene_config);
+    } catch (error) {
+      setSceneConfigError(t(simulationErrorMessageKey(error)));
+    } finally {
+      setSceneConfigBusy(false);
     }
   }
 
@@ -1500,7 +1559,61 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
               ) : null}
             </div>
           ) : null}
-          {activeSession?.scene_brief.trim() ? (
+          {activeSession?.mode === "scene" ? (
+            <div className="simulation-scene-config">
+              <h3>{t("simulation.sceneConfig.title")}</h3>
+              <p className="settings-note">
+                {t("simulation.sceneConfig.editHint")}
+              </p>
+              {(
+                [
+                  ["location", "simulation.sceneConfig.location"],
+                  ["time", "simulation.sceneConfig.time"],
+                  ["atmosphere", "simulation.sceneConfig.atmosphere"],
+                  ["background", "simulation.sceneConfig.background"],
+                  ["objective", "simulation.sceneConfig.objective"],
+                  ["conflict", "simulation.sceneConfig.conflict"],
+                  ["constraints", "simulation.sceneConfig.constraints"],
+                ] as const
+              ).map(([key, labelKey]) => (
+                <label key={key} className="field">
+                  <span>{t(labelKey)}</span>
+                  <textarea
+                    rows={key === "location" || key === "time" ? 1 : 2}
+                    value={sceneConfigDraft[key]}
+                    disabled={sceneConfigBusy || !sessionWritable}
+                    readOnly={!sessionWritable}
+                    placeholder={t(`${labelKey}Placeholder`)}
+                    onChange={(event) =>
+                      setSceneConfigDraft((prev) => ({
+                        ...prev,
+                        [key]: event.target.value,
+                      }))
+                    }
+                  />
+                </label>
+              ))}
+              {sceneConfigError ? (
+                <p className="status status--error">{sceneConfigError}</p>
+              ) : null}
+              {sessionWritable ? (
+                <button
+                  type="button"
+                  className="button--primary"
+                  disabled={
+                    sceneConfigBusy ||
+                    JSON.stringify(sceneConfigDraft) ===
+                      JSON.stringify(activeSession.scene_config)
+                  }
+                  onClick={() => void handleSaveSceneConfig()}
+                >
+                  {sceneConfigBusy
+                    ? t("common.saving")
+                    : t("simulation.sceneConfig.save")}
+                </button>
+              ) : null}
+            </div>
+          ) : activeSession?.scene_brief.trim() ? (
             <div className="simulation-scene-brief">
               <h3>{t("simulation.create.sceneBrief")}</h3>
               <p>{activeSession.scene_brief}</p>
@@ -1511,6 +1624,7 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
 
       {createOpen ? (
         <CreateSessionDialog
+          projectId={project.id}
           busy={createBusy}
           error={createError}
           onCancel={() => setCreateOpen(false)}
@@ -1524,7 +1638,9 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
           busy={pickerBusy}
           excludeEntryIds={excludeEntryIds}
           onCancel={() => setPickerOpen(false)}
-          onSelect={(entryId) => void handleAddParticipant(entryId)}
+          onSelect={(candidate) =>
+            void handleAddParticipant(candidate.entry_id)
+          }
         />
       ) : null}
 

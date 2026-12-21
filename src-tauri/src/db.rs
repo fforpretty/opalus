@@ -104,6 +104,10 @@ const MIGRATIONS: &[(&str, &str)] = &[
         "0023_simulation_roleplay_mode",
         include_str!("../migrations/0023_simulation_roleplay_mode.sql"),
     ),
+    (
+        "0024_simulation_scene_config",
+        include_str!("../migrations/0024_simulation_scene_config.sql"),
+    ),
 ];
 
 /// Known migration version ids in apply order (derived from [`MIGRATIONS`], not a second list).

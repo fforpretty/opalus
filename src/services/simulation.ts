@@ -1,4 +1,5 @@
 import type {
+  SceneConfig,
   SimulationCharacterCandidate,
   SimulationCharacterTypeOption,
   SimulationContinueTurnResult,
@@ -35,6 +36,8 @@ export function createSimulationSession(input: {
   title: string;
   sceneBrief?: string | null;
   sessionInstructions?: string | null;
+  sceneConfig?: SceneConfig | null;
+  participantEntryIds?: string[] | null;
   providerModel?: string | null;
 }): Promise<SimulationSession> {
   return invokeCommand<SimulationSession>("create_simulation_session", {
@@ -44,6 +47,8 @@ export function createSimulationSession(input: {
       title: input.title,
       sceneBrief: input.sceneBrief ?? null,
       sessionInstructions: input.sessionInstructions ?? null,
+      sceneConfig: input.sceneConfig ?? null,
+      participantEntryIds: input.participantEntryIds ?? null,
       providerModel: input.providerModel ?? null,
     },
   });
@@ -54,6 +59,7 @@ export function updateSimulationSession(input: {
   title: string;
   sceneBrief?: string | null;
   sessionInstructions?: string | null;
+  sceneConfig?: SceneConfig | null;
   providerModel?: string | null;
 }): Promise<SimulationSession> {
   return invokeCommand<SimulationSession>("update_simulation_session", {
@@ -62,6 +68,7 @@ export function updateSimulationSession(input: {
       title: input.title,
       sceneBrief: input.sceneBrief ?? null,
       sessionInstructions: input.sessionInstructions ?? null,
+      sceneConfig: input.sceneConfig ?? null,
       providerModel: input.providerModel ?? null,
     },
   });

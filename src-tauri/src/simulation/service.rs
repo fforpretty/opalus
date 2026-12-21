@@ -10,10 +10,11 @@ use crate::services::{
 };
 use crate::simulation::models::{
     CreateSimulationMessageInput, CreateSimulationParticipantInput, CreateSimulationSessionInput,
-    ListSimulationCharacterCandidatesInput, ParticipantSnapshot, SimulationCharacterCandidate,
-    SimulationCharacterTypeOption, SimulationMessage, SimulationMessageStatus,
-    SimulationParticipant, SimulationParticipantRole, SimulationSession, SimulationSessionStatus,
-    SimulationSpeaker, UpdateSimulationMessageInput, UpdateSimulationSessionInput,
+    ListSimulationCharacterCandidatesInput, ParticipantSnapshot, SceneConfig,
+    SimulationCharacterCandidate, SimulationCharacterTypeOption, SimulationMessage,
+    SimulationMessageStatus, SimulationMode, SimulationParticipant, SimulationParticipantRole,
+    SimulationSession, SimulationSessionStatus, SimulationSpeaker, UpdateSimulationMessageInput,
+    UpdateSimulationSessionInput,
 };
 use crate::simulation::repository;
 use crate::time_util::utc_now_iso;
@@ -26,16 +27,36 @@ pub const MAX_SESSION_INSTRUCTIONS_CHARS: usize = 4_000;
 /// Per-turn director instructions (Unicode scalar count).
 pub const MAX_TURN_INSTRUCTIONS_CHARS: usize = 2_000;
 
+pub const MAX_SCENE_LOCATION_CHARS: usize = 200;
+pub const MAX_SCENE_TIME_CHARS: usize = 200;
+pub const MAX_SCENE_ATMOSPHERE_CHARS: usize = 500;
+pub const MAX_SCENE_BACKGROUND_CHARS: usize = 4_000;
+pub const MAX_SCENE_OBJECTIVE_CHARS: usize = 2_000;
+pub const MAX_SCENE_CONFLICT_CHARS: usize = 2_000;
+pub const MAX_SCENE_CONSTRAINTS_CHARS: usize = 2_000;
+
 pub fn create_session(
     connection: &Connection,
     input: CreateSimulationSessionInput,
 ) -> Result<SimulationSession, AppError> {
     project_guard::require_writable_project(connection, &input.project_id)?;
+    if input.mode == SimulationMode::Interactive {
+        return Err(AppError::Validation(
+            "UNSUPPORTED_MODE: interactive simulation is not available yet".to_string(),
+        ));
+    }
     let title = normalize_required_text(&input.title, "session title")?;
     let scene_brief = input.scene_brief.unwrap_or_default();
     let session_instructions =
         normalize_session_instructions(input.session_instructions.unwrap_or_default())?;
+    let scene_config = normalize_scene_config(input.scene_config.unwrap_or_default())?;
     let provider_model = normalize_optional_model(input.provider_model)?;
+    let entry_ids = normalize_participant_entry_ids(input.participant_entry_ids)?;
+    if input.mode == SimulationMode::Scene && entry_ids.is_empty() {
+        return Err(AppError::Validation(
+            "scene requires at least one participant".to_string(),
+        ));
+    }
     let now = utc_now_iso();
 
     let session = SimulationSession {
@@ -46,14 +67,30 @@ pub fn create_session(
         status: SimulationSessionStatus::Active,
         scene_brief,
         session_instructions,
+        scene_config,
         provider_model,
         created_at: now.clone(),
-        updated_at: now,
+        updated_at: now.clone(),
     };
 
     let tx = connection.unchecked_transaction()?;
     project_guard::require_writable_project(&tx, &session.project_id)?;
     repository::insert_session(&tx, &session)?;
+    for (index, entry_id) in entry_ids.iter().enumerate() {
+        let snapshot = build_participant_snapshot(&tx, entry_id)?;
+        let participant = SimulationParticipant {
+            id: Uuid::new_v4().to_string(),
+            session_id: session.id.clone(),
+            knowledge_entry_id: Some(entry_id.clone()),
+            display_name: snapshot.name.clone(),
+            snapshot_json: serialize_snapshot(&snapshot)?,
+            snapshot_entry_updated_at: Some(snapshot.updated_at),
+            role: SimulationParticipantRole::Npc,
+            sort_order: index as i64,
+            created_at: now.clone(),
+        };
+        repository::insert_participant(&tx, &participant).map_err(map_participant_unique_error)?;
+    }
     tx.commit()?;
     Ok(session)
 }
@@ -89,6 +126,10 @@ pub fn update_session(
         Some(value) => normalize_session_instructions(value)?,
         None => existing.session_instructions,
     };
+    let scene_config = match input.scene_config {
+        Some(value) => normalize_scene_config(value)?,
+        None => existing.scene_config.clone(),
+    };
     let provider_model = match input.provider_model {
         Some(value) => normalize_optional_model(Some(value))?,
         None => existing.provider_model,
@@ -98,6 +139,7 @@ pub fn update_session(
         title,
         scene_brief,
         session_instructions,
+        scene_config,
         provider_model,
         updated_at: utc_now_iso(),
         ..existing
@@ -659,6 +701,64 @@ pub fn normalize_session_instructions(value: String) -> Result<String, AppError>
     Ok(trimmed)
 }
 
+pub fn normalize_scene_config(raw: SceneConfig) -> Result<SceneConfig, AppError> {
+    Ok(SceneConfig {
+        location: normalize_scene_field(raw.location, "location", MAX_SCENE_LOCATION_CHARS)?,
+        time: normalize_scene_field(raw.time, "time", MAX_SCENE_TIME_CHARS)?,
+        atmosphere: normalize_scene_field(
+            raw.atmosphere,
+            "atmosphere",
+            MAX_SCENE_ATMOSPHERE_CHARS,
+        )?,
+        background: normalize_scene_field(
+            raw.background,
+            "background",
+            MAX_SCENE_BACKGROUND_CHARS,
+        )?,
+        objective: normalize_scene_field(raw.objective, "objective", MAX_SCENE_OBJECTIVE_CHARS)?,
+        conflict: normalize_scene_field(raw.conflict, "conflict", MAX_SCENE_CONFLICT_CHARS)?,
+        constraints: normalize_scene_field(
+            raw.constraints,
+            "constraints",
+            MAX_SCENE_CONSTRAINTS_CHARS,
+        )?,
+    })
+}
+
+fn normalize_scene_field(
+    value: String,
+    label: &str,
+    max_chars: usize,
+) -> Result<String, AppError> {
+    let trimmed = value.trim().to_string();
+    if trimmed.chars().count() > max_chars {
+        return Err(AppError::Validation(format!(
+            "scene {label} exceeds {max_chars} characters"
+        )));
+    }
+    Ok(trimmed)
+}
+
+fn normalize_participant_entry_ids(
+    raw: Option<Vec<String>>,
+) -> Result<Vec<String>, AppError> {
+    let Some(values) = raw else {
+        return Ok(Vec::new());
+    };
+    let mut out = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    for value in values {
+        let id = normalize_required_text(&value, "knowledge_entry_id")?;
+        if !seen.insert(id.clone()) {
+            return Err(AppError::Validation(
+                "duplicate participant knowledge_entry_id".to_string(),
+            ));
+        }
+        out.push(id);
+    }
+    Ok(out)
+}
+
 /// Empty / whitespace → `None`. Non-empty must be within the turn budget.
 pub fn normalize_turn_instructions(value: Option<String>) -> Result<Option<String>, AppError> {
     let Some(raw) = value else {
@@ -824,6 +924,8 @@ mod tests {
                 title: title.to_string(),
                 scene_brief: None,
                 session_instructions: None,
+                scene_config: None,
+                participant_entry_ids: None,
                 provider_model: None,
             },
         )
@@ -848,17 +950,21 @@ mod tests {
                 title: "Cast test".to_string(),
                 scene_brief: Some("tavern".to_string()),
                 session_instructions: Some("stay restrained".to_string()),
+                scene_config: None,
+                participant_entry_ids: None,
                 provider_model: None,
             },
         )
         .expect("create");
         assert_eq!(session.session_instructions, "stay restrained");
         assert_eq!(session.scene_brief, "tavern");
+        assert!(session.scene_config.is_empty());
 
         let listed_a = list_sessions(&connection, &project_a, false).expect("list a");
         assert_eq!(listed_a.len(), 1);
         assert_eq!(listed_a[0].id, session.id);
         assert_eq!(listed_a[0].session_instructions, "stay restrained");
+        assert!(listed_a[0].scene_config.is_empty());
 
         let listed_b = list_sessions(&connection, &project_b, false).expect("list b");
         assert!(listed_b.is_empty());
@@ -870,6 +976,7 @@ mod tests {
                 title: "Renamed".to_string(),
                 scene_brief: Some("updated brief".to_string()),
                 session_instructions: Some("keep voices distinct".to_string()),
+                scene_config: None,
                 provider_model: Some("gpt-test".to_string()),
             },
         )
@@ -889,6 +996,7 @@ mod tests {
                 title: "Renamed".to_string(),
                 scene_brief: None,
                 session_instructions: Some(too_long),
+                scene_config: None,
                 provider_model: None,
             },
         );
@@ -899,6 +1007,93 @@ mod tests {
 
         delete_session(&connection, &session.id).expect("delete");
         assert!(get_session(&connection, &session.id).is_err());
+    }
+
+    #[test]
+    fn scene_config_normalize_and_update() {
+        let connection = setup();
+        let project_id = seed_project(&connection, "Scene");
+        let ada = seed_character(&connection, &project_id, "Ada", "pilot", "bio");
+        let session = create_session(
+            &connection,
+            CreateSimulationSessionInput {
+                project_id: project_id.clone(),
+                mode: SimulationMode::Scene,
+                title: "Night Raid".to_string(),
+                scene_brief: None,
+                session_instructions: None,
+                scene_config: Some(SceneConfig {
+                    location: "docks".to_string(),
+                    time: "dusk".to_string(),
+                    atmosphere: String::new(),
+                    background: "war begins".to_string(),
+                    objective: "steal the map".to_string(),
+                    conflict: String::new(),
+                    constraints: String::new(),
+                }),
+                participant_entry_ids: Some(vec![ada.id.clone()]),
+                provider_model: None,
+            },
+        )
+        .expect("create scene");
+        assert_eq!(session.mode, SimulationMode::Scene);
+        assert_eq!(session.scene_config.location, "docks");
+        let cast = list_participants(&connection, &session.id).expect("cast");
+        assert_eq!(cast.len(), 1);
+
+        let updated = update_session(
+            &connection,
+            UpdateSimulationSessionInput {
+                id: session.id.clone(),
+                title: session.title.clone(),
+                scene_brief: None,
+                session_instructions: None,
+                scene_config: Some(SceneConfig {
+                    location: "warehouse".to_string(),
+                    time: "midnight".to_string(),
+                    atmosphere: "cold".to_string(),
+                    background: "war begins".to_string(),
+                    objective: "steal the map".to_string(),
+                    conflict: "patrols".to_string(),
+                    constraints: "no magic".to_string(),
+                }),
+                provider_model: None,
+            },
+        )
+        .expect("update scene config");
+        assert_eq!(updated.scene_config.location, "warehouse");
+        assert_eq!(updated.scene_config.conflict, "patrols");
+
+        let too_long = update_session(
+            &connection,
+            UpdateSimulationSessionInput {
+                id: session.id.clone(),
+                title: session.title.clone(),
+                scene_brief: None,
+                session_instructions: None,
+                scene_config: Some(SceneConfig {
+                    location: "x".repeat(MAX_SCENE_LOCATION_CHARS + 1),
+                    ..SceneConfig::default()
+                }),
+                provider_model: None,
+            },
+        );
+        assert!(too_long.is_err());
+
+        let empty = create_session(
+            &connection,
+            CreateSimulationSessionInput {
+                project_id,
+                mode: SimulationMode::Scene,
+                title: "No cast".to_string(),
+                scene_brief: None,
+                session_instructions: None,
+                scene_config: None,
+                participant_entry_ids: Some(vec![]),
+                provider_model: None,
+            },
+        );
+        assert!(empty.is_err());
     }
 
     #[test]
@@ -974,6 +1169,7 @@ mod tests {
                 title: "Nope".to_string(),
                 scene_brief: None,
                 session_instructions: None,
+                scene_config: None,
                 provider_model: None,
             },
         )

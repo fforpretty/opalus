@@ -32,6 +32,9 @@ export function simulationErrorMessageKey(error: unknown): MessageKey {
       ) {
         return "simulation.cast.needAtLeastOne";
       }
+      if (message.includes("scene ") && message.includes("exceeds")) {
+        return "simulation.error.send";
+      }
       return "simulation.error.send";
     }
     case "CREDENTIAL_UNAVAILABLE":

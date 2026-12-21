@@ -3,14 +3,16 @@ import type { SimulationMode } from "../../types/simulation";
 /** Modes that the create dialog offers. Legacy modes remain playable but are not listed. */
 export const SUPPORTED_SIMULATION_MODES: readonly SimulationMode[] = [
   "roleplay",
+  "scene",
 ] as const;
 
-/** New + legacy Roleplay family — playable without Scene/Interactive. */
+/** New + legacy Roleplay family and Scene — playable without Interactive. */
 export function isSupportedSimulationMode(mode: SimulationMode): boolean {
   return (
     mode === "roleplay" ||
     mode === "character_rp" ||
-    mode === "multi_rp"
+    mode === "multi_rp" ||
+    mode === "scene"
   );
 }
 
@@ -42,4 +44,24 @@ export function canSendSimulationTurn(
   participantCount: number,
 ): boolean {
   return isSupportedSimulationMode(mode) && participantCount >= 1;
+}
+
+export function emptySceneConfig(): {
+  location: string;
+  time: string;
+  atmosphere: string;
+  background: string;
+  objective: string;
+  conflict: string;
+  constraints: string;
+} {
+  return {
+    location: "",
+    time: "",
+    atmosphere: "",
+    background: "",
+    objective: "",
+    conflict: "",
+    constraints: "",
+  };
 }

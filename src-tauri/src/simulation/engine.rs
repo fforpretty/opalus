@@ -382,6 +382,7 @@ pub fn send_turn_with_limits(
                     title: prepared.session.title.clone(),
                     scene_brief: Some(prepared.session.scene_brief.clone()),
                     session_instructions: Some(prepared.session_instructions.clone()),
+                    scene_config: Some(prepared.session.scene_config.clone()),
                     provider_model: Some(prepared.model.clone()),
                 },
             );
@@ -485,6 +486,7 @@ pub fn regenerate_turn_with_limits(
                     title: prepared.session.title.clone(),
                     scene_brief: Some(prepared.session.scene_brief.clone()),
                     session_instructions: Some(prepared.session_instructions.clone()),
+                    scene_config: Some(prepared.session.scene_config.clone()),
                     provider_model: Some(prepared.model.clone()),
                 },
             );
@@ -605,6 +607,7 @@ pub fn continue_turn_with_limits(
                     title: prepared.session.title.clone(),
                     scene_brief: Some(prepared.session.scene_brief.clone()),
                     session_instructions: Some(prepared.session_instructions.clone()),
+                    scene_config: Some(prepared.session.scene_config.clone()),
                     provider_model: Some(prepared.model.clone()),
                 },
             );
@@ -730,6 +733,7 @@ pub fn edit_resend_turn_with_limits(
                     title: prepared.session.title.clone(),
                     scene_brief: Some(prepared.session.scene_brief.clone()),
                     session_instructions: Some(prepared.session_instructions.clone()),
+                    scene_config: Some(prepared.session.scene_config.clone()),
                     provider_model: Some(prepared.model.clone()),
                 },
             );
@@ -773,10 +777,14 @@ pub fn edit_resend_turn_with_limits(
     result
 }
 
-/// Single-cast replies attach the sole participant; multi-cast leaves it unset.
+/// Scene replies never attach a participant. Roleplay attaches the sole cast member.
 fn assistant_participant_id_for_cast(
+    mode: crate::simulation::models::SimulationMode,
     participants: &[crate::simulation::models::SimulationParticipant],
 ) -> Option<String> {
+    if mode == crate::simulation::models::SimulationMode::Scene {
+        return None;
+    }
     if participants.len() == 1 {
         participants.first().map(|p| p.id.clone())
     } else {
@@ -862,6 +870,7 @@ fn prepare_regenerate(
     } = context::build_chat_messages(
         session.mode,
         &session.scene_brief,
+        &session.scene_config,
         &session_instructions,
         turn_instructions.as_deref(),
         &participants,
@@ -870,7 +879,8 @@ fn prepare_regenerate(
         limits,
     )?;
 
-    let assistant_participant_id = assistant_participant_id_for_cast(&participants);
+    let assistant_participant_id =
+        assistant_participant_id_for_cast(session.mode, &participants);
 
     let turn = PreparedTurn {
         session: session.clone(),
@@ -1020,6 +1030,7 @@ fn prepare_continue(
     } = context::build_chat_messages(
         session.mode,
         &session.scene_brief,
+        &session.scene_config,
         &session_instructions,
         turn_instructions.as_deref(),
         &participants,
@@ -1028,7 +1039,8 @@ fn prepare_continue(
         limits,
     )?;
 
-    let assistant_participant_id = assistant_participant_id_for_cast(&participants);
+    let assistant_participant_id =
+        assistant_participant_id_for_cast(session.mode, &participants);
 
     let turn = PreparedTurn {
         session: session.clone(),
@@ -1266,6 +1278,7 @@ fn prepare_edit_resend(
     } = context::build_chat_messages(
         session.mode,
         &session.scene_brief,
+        &session.scene_config,
         &session_instructions,
         turn_instructions.as_deref(),
         &participants,
@@ -1274,7 +1287,8 @@ fn prepare_edit_resend(
         limits,
     )?;
 
-    let assistant_participant_id = assistant_participant_id_for_cast(&participants);
+    let assistant_participant_id =
+        assistant_participant_id_for_cast(session.mode, &participants);
 
     let turn = PreparedTurn {
         session: session.clone(),
@@ -1532,6 +1546,7 @@ fn prepare_turn(
     } = context::build_chat_messages(
         session.mode,
         &session.scene_brief,
+        &session.scene_config,
         &session_instructions,
         turn_instructions.as_deref(),
         &participants,
@@ -1540,7 +1555,8 @@ fn prepare_turn(
         limits,
     )?;
 
-    let assistant_participant_id = assistant_participant_id_for_cast(&participants);
+    let assistant_participant_id =
+        assistant_participant_id_for_cast(session.mode, &participants);
 
     Ok(PreparedTurn {
         session,
@@ -1923,6 +1939,8 @@ mod tests {
                 title: "RP".to_string(),
                 scene_brief: Some("night market".to_string()),
                 session_instructions: None,
+                scene_config: None,
+                participant_entry_ids: None,
                 provider_model: None,
             },
         )
@@ -2061,7 +2079,25 @@ mod tests {
         let credentials = MemoryCredentialStore::default();
         let project_id = seed_project_with_provider(&db, &credentials);
         let a = seed_character(&db, &project_id, "Ada");
-        let session = seed_session(&db, &project_id, SimulationMode::Scene);
+        let session = {
+            let connection = db_lock::lock_db(&db).expect("lock");
+            let now = crate::time_util::utc_now_iso();
+            let session = SimulationSession {
+                id: uuid::Uuid::new_v4().to_string(),
+                project_id: project_id.clone(),
+                mode: SimulationMode::Interactive,
+                title: "Interactive reserved".to_string(),
+                status: crate::simulation::models::SimulationSessionStatus::Active,
+                scene_brief: String::new(),
+                session_instructions: String::new(),
+                scene_config: crate::simulation::models::SceneConfig::default(),
+                provider_model: None,
+                created_at: now.clone(),
+                updated_at: now,
+            };
+            repository::insert_session(&connection, &session).expect("insert reserved mode");
+            session
+        };
         add_participant(&db, &session.id, &a);
         let chat = FixedChat::ok("ok");
         let err = send_turn(
@@ -2078,6 +2114,98 @@ mod tests {
         .expect_err("mode");
         let msg = err.to_string();
         assert!(msg.contains("UNSUPPORTED_MODE"));
+    }
+
+    #[test]
+    fn scene_session_turn_injects_config_and_null_participant() {
+        let db = setup_db();
+        let credentials = MemoryCredentialStore::default();
+        let project_id = seed_project_with_provider(&db, &credentials);
+        let a = seed_character(&db, &project_id, "Ada");
+        let b = seed_character(&db, &project_id, "Bob");
+        let session = {
+            let connection = db_lock::lock_db(&db).expect("lock");
+            service::create_session(
+                &connection,
+                CreateSimulationSessionInput {
+                    project_id: project_id.clone(),
+                    mode: SimulationMode::Scene,
+                    title: "Harbor".to_string(),
+                    scene_brief: None,
+                    session_instructions: Some("keep tension".to_string()),
+                    scene_config: Some(crate::simulation::models::SceneConfig {
+                        location: "foggy harbor".to_string(),
+                        time: "midnight".to_string(),
+                        atmosphere: "tense".to_string(),
+                        background: "smugglers waiting".to_string(),
+                        objective: "escape the raid".to_string(),
+                        conflict: "guards closing in".to_string(),
+                        constraints: "no modern weapons".to_string(),
+                    }),
+                    participant_entry_ids: Some(vec![a.clone(), b.clone()]),
+                    provider_model: None,
+                },
+            )
+            .expect("scene session")
+        };
+        let chat = FixedChat::ok("The fog thickens.\n\nAda：\nWe move.");
+        let result = send_turn(
+            &db,
+            &credentials,
+            &chat,
+            SimulationSendTurnInput {
+                session_id: session.id.clone(),
+                user_text: "Have Ada signal Bob.".to_string(),
+                turn_instructions: Some("slow burn".to_string()),
+                model: None,
+            },
+        )
+        .expect("scene turn");
+        assert!(result.assistant_message.participant_id.is_none());
+        assert_eq!(result.assistant_message.content, "The fog thickens.\n\nAda：\nWe move.");
+        let request = chat.last.lock().expect("lock").clone().expect("req");
+        let system = &request.messages[0].content;
+        assert!(system.contains("Mode: scene"));
+        assert!(!system.contains("Mode: roleplay"));
+        let joined = request
+            .messages
+            .iter()
+            .map(|m| m.content.as_str())
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(joined.contains("foggy harbor"));
+        assert!(joined.contains("escape the raid"));
+        assert!(joined.contains("Ada private bio"));
+        assert!(joined.contains("Bob private bio"));
+        assert!(joined.contains("Writer intervention"));
+        assert!(joined.contains("Have Ada signal Bob."));
+        assert!(joined.contains("exclusive portrayal basis"));
+        assert!(result.context_usage.scene_config_chars > 0);
+        assert!(system.contains("Writer intervention"));
+        assert!(system.contains("Do not merely echo"));
+    }
+
+    #[test]
+    fn scene_create_requires_participants() {
+        let db = setup_db();
+        let credentials = MemoryCredentialStore::default();
+        let project_id = seed_project_with_provider(&db, &credentials);
+        let connection = db_lock::lock_db(&db).expect("lock");
+        let err = service::create_session(
+            &connection,
+            CreateSimulationSessionInput {
+                project_id,
+                mode: SimulationMode::Scene,
+                title: "Empty".to_string(),
+                scene_brief: None,
+                session_instructions: None,
+                scene_config: None,
+                participant_entry_ids: None,
+                provider_model: None,
+            },
+        )
+        .expect_err("empty cast");
+        assert!(err.to_string().contains("at least one participant"));
     }
 
     #[test]
@@ -2573,7 +2701,9 @@ mod tests {
                     title: "RP".to_string(),
                     scene_brief: Some("night market".to_string()),
                     session_instructions: Some("stay restrained".to_string()),
-                    provider_model: None,
+                    scene_config: None,
+                participant_entry_ids: None,
+                provider_model: None,
                 },
             )
             .expect("session")

@@ -17,6 +17,16 @@ export type SimulationMessageStatus =
   | "cancelled"
   | "error";
 
+export type SceneConfig = {
+  location: string;
+  time: string;
+  atmosphere: string;
+  background: string;
+  objective: string;
+  conflict: string;
+  constraints: string;
+};
+
 export type SimulationSession = {
   id: string;
   project_id: string;
@@ -25,6 +35,7 @@ export type SimulationSession = {
   status: SimulationSessionStatus;
   scene_brief: string;
   session_instructions: string;
+  scene_config: SceneConfig;
   provider_model: string | null;
   created_at: string;
   updated_at: string;
@@ -140,6 +151,9 @@ export type SimulationContextUsage = {
   scene_brief_chars: number;
   scene_brief_budget: number;
   scene_brief_truncated: boolean;
+  scene_config_chars: number;
+  scene_config_budget: number;
+  scene_config_truncated: boolean;
   user_text_chars: number;
   user_text_budget: number;
   cards: SimulationCardsUsage;

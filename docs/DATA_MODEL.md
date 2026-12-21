@@ -349,11 +349,13 @@ IPC: `agent_list_sessions` / `agent_create_session` / `agent_delete_session` / `
 
 ### 3.6 Story Simulation (`simulation_*`)
 
-**Status:** Migrations `0018`–`0023` (Story Simulation through Phase 1.8). Independent of `agent_chat_sessions`.
+**Status:** Migrations `0018`–`0024` (Story Simulation through Phase 2.0 Scene V1). Independent of `agent_chat_sessions`.
 
 #### `simulation_sessions`
 
-Project-scoped RP session. Modes: `roleplay` | `character_rp` | `multi_rp` | `scene` | `interactive`. New sessions use `roleplay` (≥1 participant; prompt branches by cast size). Legacy `character_rp` / `multi_rp` rows stay readable without forced rewrite (migration `0023` extends CHECK only). `scene` / `interactive` remain schema-reserved. Status: `active` | `archived`. Fields include `scene_brief`, `session_instructions` (session-level director notes; migration `0019`), optional `provider_model`.
+Project-scoped RP session. Modes: `roleplay` | `character_rp` | `multi_rp` | `scene` | `interactive`. Playable: `roleplay` (+ legacy RP) and `scene`. `interactive` remains schema-reserved. Status: `active` | `archived`. Fields include `scene_brief` (Roleplay optional brief), `session_instructions` (director notes; migration `0019`), `scene_config_json` (SceneConfig JSON; migration `0024`; `{}` for non-scene), optional `provider_model`.
+
+**SceneConfig** (JSON): `location`, `time`, `atmosphere`, `background`, `objective`, `conflict`, `constraints` — validated Unicode length limits in service; missing keys deserialize empty.
 
 #### `simulation_participants`
 

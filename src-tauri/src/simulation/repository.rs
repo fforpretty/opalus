@@ -2,16 +2,18 @@ use rusqlite::{params, Connection, OptionalExtension};
 
 use crate::error::AppError;
 use crate::simulation::models::{
-    SimulationMessage, SimulationMessageStatus, SimulationMode, SimulationParticipant,
-    SimulationParticipantRole, SimulationSession, SimulationSessionStatus, SimulationSpeaker,
+    SceneConfig, SimulationMessage, SimulationMessageStatus, SimulationMode,
+    SimulationParticipant, SimulationParticipantRole, SimulationSession, SimulationSessionStatus,
+    SimulationSpeaker,
 };
 
 pub fn insert_session(connection: &Connection, session: &SimulationSession) -> Result<(), AppError> {
+    let scene_config_json = serialize_scene_config(&session.scene_config)?;
     connection.execute(
         "INSERT INTO simulation_sessions (
             id, project_id, mode, title, status, scene_brief, session_instructions,
-            provider_model, created_at, updated_at
-         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+            provider_model, created_at, updated_at, scene_config_json
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
         params![
             session.id,
             session.project_id,
@@ -23,6 +25,7 @@ pub fn insert_session(connection: &Connection, session: &SimulationSession) -> R
             session.provider_model,
             session.created_at,
             session.updated_at,
+            scene_config_json,
         ],
     )?;
     Ok(())
@@ -35,7 +38,7 @@ pub fn list_sessions_by_project(
 ) -> Result<Vec<SimulationSession>, AppError> {
     let mut statement = connection.prepare(
         "SELECT id, project_id, mode, title, status, scene_brief, session_instructions,
-                provider_model, created_at, updated_at
+                provider_model, created_at, updated_at, scene_config_json
          FROM simulation_sessions
          WHERE project_id = ?1
            AND (?2 OR status = 'active')
@@ -56,7 +59,7 @@ pub fn get_session_by_id(
     connection
         .query_row(
             "SELECT id, project_id, mode, title, status, scene_brief, session_instructions,
-                    provider_model, created_at, updated_at
+                    provider_model, created_at, updated_at, scene_config_json
              FROM simulation_sessions
              WHERE id = ?1",
             [id],
@@ -70,10 +73,11 @@ pub fn update_session(
     connection: &Connection,
     session: &SimulationSession,
 ) -> Result<(), AppError> {
+    let scene_config_json = serialize_scene_config(&session.scene_config)?;
     let changed = connection.execute(
         "UPDATE simulation_sessions
          SET title = ?2, status = ?3, scene_brief = ?4, session_instructions = ?5,
-             provider_model = ?6, updated_at = ?7
+             provider_model = ?6, updated_at = ?7, scene_config_json = ?8
          WHERE id = ?1",
         params![
             session.id,
@@ -83,6 +87,7 @@ pub fn update_session(
             session.session_instructions,
             session.provider_model,
             session.updated_at,
+            scene_config_json,
         ],
     )?;
     if changed == 0 {
@@ -608,6 +613,30 @@ fn map_session(row: &rusqlite::Row<'_>) -> Result<SimulationSession, rusqlite::E
         provider_model: row.get(7)?,
         created_at: row.get(8)?,
         updated_at: row.get(9)?,
+        scene_config: parse_scene_config_json(&row.get::<_, String>(10)?)?,
+    })
+}
+
+fn serialize_scene_config(config: &SceneConfig) -> Result<String, AppError> {
+    serde_json::to_string(config).map_err(|error| {
+        AppError::Internal(format!("failed to serialize scene_config: {error}"))
+    })
+}
+
+fn parse_scene_config_json(raw: &str) -> Result<SceneConfig, rusqlite::Error> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(SceneConfig::default());
+    }
+    serde_json::from_str(trimmed).map_err(|error| {
+        rusqlite::Error::FromSqlConversionFailure(
+            10,
+            rusqlite::types::Type::Text,
+            Box::new(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                format!("invalid scene_config_json: {error}"),
+            )),
+        )
     })
 }
 

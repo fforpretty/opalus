@@ -17,7 +17,7 @@ type CharacterPickerDialogProps = {
   busy: boolean;
   excludeEntryIds: Set<string>;
   onCancel: () => void;
-  onSelect: (entryId: string) => void;
+  onSelect: (candidate: SimulationCharacterCandidate) => void;
 };
 
 type CastScope = "project" | "library";
@@ -219,7 +219,7 @@ export function CharacterPickerDialog({
                     type="button"
                     className="simulation-candidate"
                     disabled={busy}
-                    onClick={() => onSelect(item.entry_id)}
+                    onClick={() => onSelect(item)}
                   >
                     <span className="simulation-candidate__name">
                       {item.name}

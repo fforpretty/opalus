@@ -72,6 +72,13 @@ export function ContextUsagePanel({ usage }: ContextUsagePanelProps) {
               : ""}
           </li>
           <li>
+            {t("simulation.context.sceneConfig")}: {usage.scene_config_chars} /{" "}
+            {usage.scene_config_budget}
+            {usage.scene_config_truncated
+              ? ` (${t("simulation.context.truncated")})`
+              : ""}
+          </li>
+          <li>
             {t("simulation.context.userText")}: {usage.user_text_chars} /{" "}
             {usage.user_text_budget}
           </li>
