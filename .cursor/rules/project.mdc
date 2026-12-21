@@ -14,7 +14,7 @@ application for individual writers.
 
 # Product Principles
 - Core writing and knowledge work without requiring network or an account.
-- Open-source and user-owned data.
+- Proprietary product; user-owned local data.
 - AI providers must be replaceable.
 - User content changes must be visible; Agent WRITE changes are undoable.
   Destructive deletes (DANGER) require confirmation before execution.

@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-**v0.5.6 Early Access** — 面向小说与长文作者的桌面写作与知识工作台。
+**v0.5.6 Early Access** — 面向小说与长文作者的**专有闭源**桌面写作与知识工作台。
 
 OPALUS 帮你在同一处管理项目、章节与世界观设定。需要时，可在设置中接入你自己的 OpenAI 兼容模型服务，用可收起的 **Agent** 侧栏协助检索、提问与确认后的写入。
 
@@ -87,7 +87,7 @@ OPALUS 帮你在同一处管理项目、章节与世界观设定。需要时，�
 - 未保存的编辑器草稿默认不会进入模型上下文
 - **API Key** 存放在 **Windows 凭据管理器**（服务名 `com.opalus.app.ai-provider`）
 
-请勿在公开 Issue 中粘贴 API Key、完整书稿或在线数据库文件。
+请勿在公开反馈渠道中粘贴 API Key、完整书稿或在线数据库文件。
 
 ## 已知限制（摘要）
 
@@ -113,7 +113,9 @@ OPALUS 帮你在同一处管理项目、章节与世界观设定。需要时，�
 | [`docs/user/TROUBLESHOOTING.md`](docs/user/TROUBLESHOOTING.md) | 安装、WebView2、SmartScreen、数据库、AI、备份/恢复 |
 | [`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md) | 明确的非目标与未完成项 |
 
-## 从源码构建（开发者）
+## 从源码构建（仅授权维护者）
+
+OPALUS 为**专有闭源**软件。源码构建仅面向有仓库访问权限的授权维护者，不是公开分发途径。
 
 **技术栈：** React + TypeScript（Vite）· Tauri 2 + Rust + SQLite。
 
@@ -143,12 +145,12 @@ npm run tauri build
 
 Rust 测试：在 `src-tauri/` 下执行 `cargo test --lib`。
 
-## 缺陷反馈与贡献
+## 缺陷与反馈
 
-- **缺陷 / 反馈：** 在本仓库提交 GitHub Issue。请写明 OPALUS 版本、Windows 版本与可复现步骤（脱敏）。**不要**附带 API Key 或私密书稿。
-- **安全相关：** 如有私密渠道请优先使用；切勿公开真实凭据。
-- **贡献：** 欢迎尊重用户数据安全与 [`LIMITATIONS.md`](docs/user/LIMITATIONS.md) 的 PR。产品行为以用户文档为准；改动系统时参考 `docs/` 下的 ADR / 路线图。
+- **缺陷 / Early Access 反馈：** 请使用 **[OPALUS-Releases Issues](https://github.com/fforpretty/OPALUS-Releases/issues)**。请写明 OPALUS 版本、Windows 版本与可复现步骤（脱敏）。**不要**附带 API Key 或私密书稿。
+- **安全相关：** 请私下联系维护者；切勿公开真实凭据。
+- **贡献：** 不接受外部 PR 与社区源码贡献。OPALUS 为闭源项目。
 
 ## 许可证
 
-[MIT](LICENSE)
+专有软件 — 见 [LICENSE](LICENSE)。保留所有权利。

@@ -13,7 +13,7 @@ export function openAppDataDir(): Promise<void> {
   return invokeCommand<void>("open_app_data_dir");
 }
 
-/** Opens the fixed GitHub Issues “new issue” page in the system browser. */
+/** Opens the fixed public Releases Issues “new issue” page in the system browser. */
 export function openFeedbackUrl(): Promise<void> {
   return invokeCommand<void>("open_feedback_url");
 }

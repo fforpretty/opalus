@@ -518,10 +518,10 @@ export const enUS = {
     "Novel writing and knowledge workspace",
   "settings.about.feedback.title": "Feedback",
   "settings.about.feedback.hint":
-    "Report bugs or suggest improvements on GitHub. Do not paste API keys or private manuscript text.",
-  "settings.about.feedback.action": "Open GitHub Issues",
+    "Report Early Access bugs via OPALUS-Releases. Do not paste API keys or private manuscript text.",
+  "settings.about.feedback.action": "Open feedback",
   "settings.about.feedback.error":
-    "Could not open the browser. Visit github.com/fforpretty/Opalus/issues manually.",
+    "Could not open the browser. Visit github.com/fforpretty/OPALUS-Releases/issues manually.",
   "nav.home": "Home",
   "nav.home.description": "Workspace overview",
   "nav.writing": "Writing",

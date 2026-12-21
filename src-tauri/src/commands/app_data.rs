@@ -55,8 +55,9 @@ fn open_directory(path: &std::path::Path) -> Result<(), AppError> {
     }
 }
 
-/// Fixed GitHub Issues “new issue” URL for in-app feedback (no user-supplied URL).
-pub const FEEDBACK_URL: &str = "https://github.com/fforpretty/Opalus/issues/new";
+/// Fixed public Releases Issues “new issue” URL for in-app feedback (no user-supplied URL).
+/// Points at OPALUS-Releases so Early Access users never need the private source repo.
+pub const FEEDBACK_URL: &str = "https://github.com/fforpretty/OPALUS-Releases/issues/new";
 
 #[tauri::command]
 pub fn open_feedback_url() -> Result<(), CommandError> {
@@ -82,8 +83,8 @@ mod tests {
     }
 
     #[test]
-    fn feedback_url_points_at_opalus_github_issues() {
-        assert!(FEEDBACK_URL.starts_with("https://github.com/fforpretty/Opalus/"));
+    fn feedback_url_points_at_opalus_releases_issues() {
+        assert!(FEEDBACK_URL.starts_with("https://github.com/fforpretty/OPALUS-Releases/"));
         assert!(FEEDBACK_URL.contains("/issues"));
     }
 }

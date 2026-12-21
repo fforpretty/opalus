@@ -1,7 +1,7 @@
 # OPALUS — Architecture Decisions
 
 **Version:** 0.4  
-**Status:** Through Phase 5.4 (AI MVP Q&A); Phase 7 Agent ADRs (028–031); ADR-028/029 revised 7-C-B4 (Global Agent); UI contract ADR-027; ADR-033 chapter attach
+**Status:** Through Phase 5.4 (AI MVP Q&A); Phase 7 Agent ADRs (028–031); ADR-028/029 revised 7-C-B4 (Global Agent); UI contract ADR-027; ADR-033 chapter attach; proprietary product ADR-040
 
 This file records choices that other documents depend on. Update it when a decision changes. Do not treat it as a backlog of features.
 
@@ -938,4 +938,20 @@ A Proposal is a **user-visible intent to mutate**, not a mutation — used for D
 5. Interactive Story stays unsupported.
 
 **Why:** Scene Simulation needs scene-centric semantics without a world-state engine or Interactive Story.
+
+---
+
+## ADR-040 — Proprietary (closed-source) product
+
+**Status:** Accepted.
+
+**Decision:**
+
+1. OPALUS is a **proprietary** desktop product. Source code is not open-source and is not licensed under MIT or any OSI-approved license.
+2. Public distribution is limited to installers and release notes via **OPALUS-Releases** (or equivalent). The application source repository is private and access-controlled.
+3. In-app Early Access feedback links to the public Releases Issues channel—not the private source repository.
+4. External pull requests and community source contributions are not accepted.
+5. Product, README, and user docs must not claim open-source status or invite public code contributions.
+
+**Why:** Closed-source ownership and safety require removing MIT/contribution language and avoiding public pointers to the private source repo.
 

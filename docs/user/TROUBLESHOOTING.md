@@ -1,6 +1,6 @@
 # OPALUS —Troubleshooting
 
-**Audience:** Early Access users and contributors.
+**Audience:** Early Access users and authorized maintainers.
 
 Prefer fixing issues with backups, logs (after review), and the steps below—*do not** invent manual SQLite repairs or delete live database files.
 

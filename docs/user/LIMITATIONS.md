@@ -1,8 +1,8 @@
 # OPALUS —Current Limitations
 
-**Audience:** Early Access users and contributors.
+**Audience:** Early Access users and authorized maintainers.
 
-OPALUS **v0.5.6 Early Access** is a **desktop writing and project knowledge application** for Windows. A Windows x64 installer (`OPALUS_0.5.6_x64-setup.exe`) is distributed from **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)**. This is **not** a finished commercial product: there is **no code signing**, **no automatic updater**, and **no promise of production-grade support**. Optional Google Drive backup uploads encrypted `.opbackup` packages only—it is **not** full bidirectional cloud sync.
+OPALUS **v0.5.6 Early Access** is a **proprietary desktop writing and project knowledge application** for Windows. A Windows x64 installer (`OPALUS_0.5.6_x64-setup.exe`) is distributed from **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)**. This is **not** a finished commercial product: there is **no code signing**, **no automatic updater**, and **no promise of production-grade support**. Optional Google Drive backup uploads encrypted `.opbackup` packages only—it is **not** full bidirectional cloud sync. Source code is not publicly licensed or distributed.
 
 This document lists capabilities that are **out of scope or unfinished today**. Do not treat roadmap ideas elsewhere in the repository as shipped features.
 
@@ -13,7 +13,7 @@ This document lists capabilities that are **out of scope or unfinished today**. 
 - **Unsigned installers.** Windows SmartScreen may warn on first run.
 - **No MSI / MSIX** packages and **no automatic updater**.
 - **No macOS or Linux** distribution packages in this release stage.
-- Building from source remains supported for contributors.
+- Building from source is limited to authorized maintainers with repository access; it is not a public distribution path.
 
 ## Cloud, accounts, and collaboration
 

@@ -297,7 +297,7 @@ Tasks:
 
 Deliverable:
 
-OPALUS 1.0 — A usable open-source novel writing and knowledge workspace.
+OPALUS 1.0 — A usable proprietary novel writing and knowledge workspace.
 
 ## Phase 7 — Global Agent Workspace & Agent
 

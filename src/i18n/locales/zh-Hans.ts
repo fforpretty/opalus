@@ -473,10 +473,10 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.about.focusValue": "小说写作与知识工作区",
   "settings.about.feedback.title": "问题反馈",
   "settings.about.feedback.hint":
-    "在 GitHub 上报告问题或提出改进建议。请勿粘贴 API 密钥或未公开的正文内容。",
-  "settings.about.feedback.action": "打开 GitHub Issues",
+    "通过 OPALUS-Releases 报告 Early Access 问题。请勿粘贴 API 密钥或未公开的正文内容。",
+  "settings.about.feedback.action": "打开反馈入口",
   "settings.about.feedback.error":
-    "无法打开浏览器。请手动访问 github.com/fforpretty/Opalus/issues。",
+    "无法打开浏览器。请手动访问 github.com/fforpretty/OPALUS-Releases/issues。",
 
   "nav.home": "首页",
   "nav.home.description": "工作区概览",

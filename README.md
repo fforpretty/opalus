@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-**v0.5.6 Early Access** — a desktop writing and knowledge workspace for novelists and long-form writers.
+**v0.5.6 Early Access** — a **proprietary** desktop writing and knowledge workspace for novelists and long-form writers.
 
 OPALUS helps you manage projects, chapters, and worldbuilding in one place. When you want help, configure your own OpenAI-compatible model provider and use the docked **Agent** rail to search, ask, and propose changes that apply only after you confirm.
 
@@ -87,7 +87,7 @@ Known gaps: [`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md).
 - Unsaved editor drafts are not included in model context by default
 - **API keys** live in the **Windows Credential Manager** (`com.opalus.app.ai-provider`)
 
-Do not paste API keys, full manuscripts, or live databases into public issues.
+Do not paste API keys, full manuscripts, or live databases into public feedback channels.
 
 ## Known limitations (summary)
 
@@ -113,7 +113,9 @@ Settings UI polish (Data / AI / Account), account forms, email-confirm returns t
 | [`docs/user/TROUBLESHOOTING.md`](docs/user/TROUBLESHOOTING.md) | Install, WebView2, SmartScreen, database, AI, backup/restore |
 | [`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md) | Explicit non-goals and unfinished areas |
 
-## Build from source (developers)
+## Build from source (authorized maintainers only)
+
+OPALUS is **proprietary**. Source builds are for authorized maintainers with repository access—not a public distribution path.
 
 **Stack:** React + TypeScript (Vite) · Tauri 2 + Rust + SQLite.
 
@@ -143,12 +145,12 @@ Typical artifacts:
 
 Rust tests: `cargo test --lib` from `src-tauri/`.
 
-## Bug reports, feedback, contributing
+## Bug reports and feedback
 
-- **Bugs / feedback:** open a GitHub Issue on this repository. Include OPALUS version, Windows version, and redacted steps. Do **not** attach API keys or private manuscripts.
-- **Security-sensitive reports:** prefer a private channel to the maintainers when available; never post live credentials.
-- **Contributions:** PRs that respect user data safety and [`LIMITATIONS.md`](docs/user/LIMITATIONS.md) are welcome. Prefer user docs for product behavior; prefer ADRs/roadmap under `docs/` when changing the system.
+- **Bugs / Early Access feedback:** use **[OPALUS-Releases Issues](https://github.com/fforpretty/OPALUS-Releases/issues)**. Include OPALUS version, Windows version, and redacted steps. Do **not** attach API keys or private manuscripts.
+- **Security-sensitive reports:** contact the maintainers privately; never post live credentials.
+- **Contributions:** external pull requests and community source contributions are **not** accepted. OPALUS is closed-source.
 
 ## License
 
-[MIT](LICENSE)
+Proprietary — see [LICENSE](LICENSE). All rights reserved.
