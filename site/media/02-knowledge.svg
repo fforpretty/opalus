@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" role="img" aria-labelledby="t2">
+  <title id="t2">OPALUS Knowledge workspace preview</title>
+  <rect width="960" height="560" fill="#F3EBE0"/>
+  <rect x="0" y="0" width="56" height="560" fill="#EBE2D4"/>
+  <rect x="56" y="0" width="200" height="560" fill="#F7F0E6" stroke="#E0D4C4"/>
+  <rect x="256" y="0" width="280" height="560" fill="#F7F0E6"/>
+  <rect x="536" y="0" width="424" height="560" fill="#FFFAF3"/>
+  <text x="72" y="40" fill="#1C1917" font-family="Segoe UI,sans-serif" font-size="13" font-weight="600">åÆ{‹</text>
+  <text x="72" y="76" fill="#1C1917" font-family="Segoe UI,sans-serif" font-size="12">ºi</text>
+  <text x="72" y="104" fill="#7A7164" font-family="Segoe UI,sans-serif" font-size="12">0¹</text>
+  <text x="72" y="132" fill="#7A7164" font-family="Segoe UI,sans-serif" font-size="12">ÄÇ</text>
+  <text x="72" y="160" fill="#7A7164" font-family="Segoe UI,sans-serif" font-size="12">¾š</text>
+  <text x="276" y="40" fill="#1C1917" font-family="Segoe UI,sans-serif" font-size="13" font-weight="600">ºi · 12</text>
+  <rect x="276" y="60" width="240" height="52" rx="8" fill="#FFFAF3" stroke="#E0D4C4"/>
+  <text x="292" y="88" fill="#1C1917" font-family="Segoe UI,sans-serif" font-size="14">—Z</text>
+  <text x="292" y="106" fill="#7A7164" font-family="Segoe UI,sans-serif" font-size="11">;Ò · /ãåX</text>
+  <rect x="276" y="124" width="240" height="52" rx="8" fill="#F3EBE0" stroke="#E0D4C4"/>
+  <text x="292" y="152" fill="#1C1917" font-family="Segoe UI,sans-serif" font-size="14">h„</text>
+  <text x="292" y="170" fill="#7A7164" font-family="Segoe UI,sans-serif" font-size="11">MÒ · cHX</text>
+  <text x="556" y="44" fill="#1C1917" font-family="Segoe UI,sans-serif" font-size="20" font-weight="600">—Z</text>
+  <text x="556" y="72" fill="#7A7164" font-family="Segoe UI,sans-serif" font-size="12">{‹ºi · ~;Òè</text>
+  <rect x="556" y="96" width="380" height="1" fill="#E0D4C4"/>
+  <text x="556" y="128" fill="#1C1917" font-family="Segoe UI,sans-serif" font-size="13" font-weight="600">‚</text>
+  <text x="556" y="154" fill="#57534E" font-family="Segoe UI,sans-serif" font-size="13">·Y°'}`ïŠ¿"™(ç°,
+</text>
+  <text x="556" y="190" fill="#1C1917" font-family="Segoe UI,sans-serif" font-size="13" font-weight="600">sû</text>
+  <text x="556" y="216" fill="#57534E" font-family="Segoe UI,sans-serif" font-size="13">¤Æ ’ h„ · 8» ’ ç/:</text>
+  <circle cx="620" cy="340" r="36" fill="#EBE2D4" stroke="#A67C52"/>
+  <text x="602" y="346" fill="#1C1917" font-family="Segoe UI,sans-serif" font-size="12">—Z</text>
+  <circle cx="760" cy="300" r="28" fill="#F3EBE0" stroke="#E0D4C4"/>
+  <text x="742" y="305" fill="#7A7164" font-family="Segoe UI,sans-serif" font-size="11">h„</text>
+  <circle cx="740" cy="400" r="28" fill="#F3EBE0" stroke="#E0D4C4"/>
+  <text x="718" y="405" fill="#7A7164" font-family="Segoe UI,sans-serif" font-size="11">ç/:</text>
+  <line x1="656" y1="330" x2="732" y2="310" stroke="#C4B8A4"/>
+  <line x1="648" y1="368" x2="716" y2="388" stroke="#C4B8A4"/>
+</svg>

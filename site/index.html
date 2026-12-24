@@ -3,57 +3,144 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>OPALUS · 桌面写作与知识工作台</title>
+    <title>OPALUS · 长篇写作与知识工作台</title>
     <meta
       name="description"
-      content="OPALUS：面向小说与长文作者的 Windows 桌面写作与知识工作台。本地优先，可选账号与加密云备份。"
+      content="OPALUS：把长篇写作、世界观知识管理与 AI 故事演绎放在同一张 Windows 工作台上。本地优先；可选加密备份到你自己的 Google Drive——不做实时云同步。"
     />
+    <link rel="icon" href="/media/opalus-mark.png" type="image/png" />
     <style>
       :root {
         color-scheme: light;
-        --bg: #f3eee4;
+        --bg: #f3ebe0;
+        --surface: #f7f0e6;
+        --raised: #fffaf3;
+        --rail: #ebe2d4;
         --ink: #1c1917;
-        --muted: #57534e;
-        --line: #d6d0c4;
+        --muted: #7a7164;
+        --line: #e0d4c4;
         --accent: #a67c52;
-        --card: #faf7f1;
+        --ease: cubic-bezier(0.22, 1, 0.36, 1);
       }
 
       * {
         box-sizing: border-box;
       }
 
+      html {
+        scroll-behavior: smooth;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+
       body {
         margin: 0;
-        min-height: 100vh;
-        display: grid;
-        place-items: center;
-        padding: 2rem 1.25rem;
         font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
         color: var(--ink);
         background:
-          radial-gradient(ellipse at top, #faf6ee 0%, transparent 55%),
+          radial-gradient(ellipse 90% 50% at 50% -10%, #faf6ee 0%, transparent 58%),
           var(--bg);
+        line-height: 1.55;
       }
 
-      main {
-        width: min(34rem, 100%);
+      a {
+        color: #6b4f33;
       }
 
-      .brand {
-        margin: 0 0 1rem;
-        font-size: 0.8rem;
+      a:focus-visible,
+      .btn:focus-visible,
+      summary:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 3px;
+      }
+
+      .wrap {
+        width: min(68rem, calc(100% - 2.5rem));
+        margin: 0 auto;
+      }
+
+      .site-nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1.1rem 0 0.4rem;
+      }
+
+      .site-nav__brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        text-decoration: none;
+        color: var(--ink);
+        font-weight: 650;
+        letter-spacing: 0.12em;
+        font-size: 0.82rem;
+        text-transform: uppercase;
+      }
+
+      .site-nav__brand img {
+        width: 1.55rem;
+        height: 1.55rem;
+      }
+
+      .site-nav__links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.85rem 1.1rem;
+        font-size: 0.9rem;
+      }
+
+      .site-nav__links a {
+        text-decoration: none;
+        color: var(--muted);
+      }
+
+      .site-nav__links a:hover {
+        color: var(--ink);
+      }
+
+      .hero {
+        padding: 2.4rem 0 2.8rem;
+      }
+
+      .hero__grid {
+        display: grid;
+        gap: 2rem;
+        align-items: end;
+      }
+
+      @media (min-width: 900px) {
+        .hero__grid {
+          grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
+          gap: 2.5rem;
+        }
+      }
+
+      .eyebrow {
+        margin: 0 0 0.75rem;
+        font-size: 0.78rem;
         letter-spacing: 0.16em;
         text-transform: uppercase;
         color: var(--accent);
       }
 
       h1 {
-        margin: 0 0 0.85rem;
-        font-size: clamp(1.85rem, 4.6vw, 2.45rem);
+        margin: 0 0 0.9rem;
+        font-size: clamp(2rem, 4.8vw, 2.85rem);
         font-weight: 650;
         letter-spacing: -0.02em;
-        line-height: 1.2;
+        line-height: 1.18;
         text-wrap: balance;
         word-break: keep-all;
       }
@@ -63,10 +150,20 @@
       }
 
       .lead {
-        margin: 0 0 1.5rem;
-        max-width: 28rem;
+        margin: 0 0 1.35rem;
+        max-width: 34rem;
         color: var(--muted);
-        font-size: 1.05rem;
+        font-size: 1.08rem;
+        line-height: 1.7;
+      }
+
+      .diff {
+        margin: 0 0 1.6rem;
+        max-width: 36rem;
+        padding: 0.85rem 0 0.85rem 0.95rem;
+        border-left: 2px solid var(--accent);
+        color: var(--ink);
+        font-size: 0.98rem;
         line-height: 1.65;
       }
 
@@ -75,25 +172,29 @@
         flex-wrap: wrap;
         gap: 0.65rem 0.85rem;
         align-items: center;
-        margin-bottom: 2rem;
       }
 
       .btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        min-height: 2.5rem;
-        padding: 0.55rem 1.1rem;
+        min-height: 2.55rem;
+        padding: 0.55rem 1.15rem;
         border-radius: 8px;
         font-size: 0.95rem;
         font-weight: 600;
         text-decoration: none;
         border: 1px solid transparent;
+        cursor: pointer;
+        transition:
+          background 180ms var(--ease),
+          color 180ms var(--ease),
+          border-color 180ms var(--ease);
       }
 
       .btn--primary {
         background: var(--ink);
-        color: #faf7f1;
+        color: var(--raised);
       }
 
       .btn--primary:hover {
@@ -111,44 +212,527 @@
         border-color: #c4b8a4;
       }
 
-      footer {
-        padding-top: 1.1rem;
-        border-top: 1px solid var(--line);
-        font-size: 0.84rem;
+      .hero__shot {
+        margin: 0;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        overflow: hidden;
+        background: var(--raised);
+        box-shadow: 0 18px 40px color-mix(in srgb, #1c1917 6%, transparent);
+      }
+
+      .hero__shot img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      .hero__shot figcaption {
+        padding: 0.55rem 0.85rem 0.7rem;
+        font-size: 0.78rem;
         color: var(--muted);
+        background: var(--surface);
+        border-top: 1px solid var(--line);
+      }
+
+      section {
+        padding: 2.4rem 0;
+      }
+
+      .section-title {
+        margin: 0 0 0.45rem;
+        font-size: clamp(1.35rem, 2.6vw, 1.7rem);
+        font-weight: 650;
+        letter-spacing: -0.015em;
+      }
+
+      .section-lead {
+        margin: 0 0 1.5rem;
+        max-width: 40rem;
+        color: var(--muted);
+        font-size: 0.98rem;
+        line-height: 1.65;
+      }
+
+      .features {
+        display: grid;
+        gap: 0.9rem;
+      }
+
+      @media (min-width: 720px) {
+        .features {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (min-width: 1100px) {
+        .features {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+
+      .feature {
+        padding: 1.15rem 1.2rem 1.25rem;
+        background: color-mix(in srgb, var(--raised) 70%, transparent);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .feature h3 {
+        margin: 0 0 0.4rem;
+        font-size: 1.02rem;
+        font-weight: 650;
+      }
+
+      .feature p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.92rem;
         line-height: 1.6;
       }
 
-      footer a {
-        color: #6b4f33;
+      .gallery {
+        display: grid;
+        gap: 1rem;
+      }
+
+      @media (min-width: 800px) {
+        .gallery {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      .gallery figure {
+        margin: 0;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        overflow: hidden;
+        background: var(--raised);
+      }
+
+      .gallery img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      .gallery figcaption {
+        padding: 0.55rem 0.8rem 0.7rem;
+        font-size: 0.8rem;
+        color: var(--muted);
+        background: var(--surface);
+        border-top: 1px solid var(--line);
+      }
+
+      .steps {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 0.85rem;
+        counter-reset: step;
+      }
+
+      @media (min-width: 860px) {
+        .steps {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+      }
+
+      .steps li {
+        position: relative;
+        padding: 1rem 1rem 1.1rem 1rem;
+        border-top: 1px solid var(--line);
+        counter-increment: step;
+      }
+
+      .steps li::before {
+        content: counter(step, decimal-leading-zero);
+        display: block;
+        margin-bottom: 0.45rem;
+        font-size: 0.78rem;
+        letter-spacing: 0.08em;
+        color: var(--accent);
+        font-weight: 650;
+      }
+
+      .steps strong {
+        display: block;
+        margin-bottom: 0.3rem;
+        font-size: 0.98rem;
+      }
+
+      .steps span {
+        color: var(--muted);
+        font-size: 0.9rem;
+        line-height: 1.55;
+      }
+
+      .download-panel {
+        display: grid;
+        gap: 1.25rem;
+        padding: 1.35rem 1.4rem 1.5rem;
+        background: var(--raised);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+      }
+
+      @media (min-width: 800px) {
+        .download-panel {
+          grid-template-columns: 1.2fr 1fr;
+          align-items: start;
+        }
+      }
+
+      .download-panel h2 {
+        margin: 0 0 0.45rem;
+        font-size: 1.35rem;
+      }
+
+      .download-panel p {
+        margin: 0 0 1rem;
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+
+      .reqs {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .reqs li {
+        margin: 0.35rem 0;
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+
+      .reqs strong {
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      .faq details {
+        border-bottom: 1px solid var(--line);
+        padding: 0.85rem 0;
+      }
+
+      .faq summary {
+        cursor: pointer;
+        font-weight: 600;
+        list-style: none;
+      }
+
+      .faq summary::-webkit-details-marker {
+        display: none;
+      }
+
+      .faq summary::after {
+        content: "+";
+        float: right;
+        color: var(--muted);
+        font-weight: 500;
+      }
+
+      .faq details[open] summary::after {
+        content: "–";
+      }
+
+      .faq p {
+        margin: 0.65rem 0 0.15rem;
+        color: var(--muted);
+        font-size: 0.92rem;
+        line-height: 1.65;
+        max-width: 46rem;
+      }
+
+      .feedback {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem 1rem;
+        align-items: center;
+      }
+
+      .site-footer {
+        margin-top: 1rem;
+        padding: 1.4rem 0 2.4rem;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.84rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1rem;
+        justify-content: space-between;
+      }
+
+      .site-footer a {
+        text-decoration: none;
       }
     </style>
   </head>
   <body>
-    <main>
-      <p class="brand">OPALUS</p>
-      <h1>写长文，管设定，一个<span class="nowrap">工作台。</span></h1>
-      <p class="lead">
-        面向小说与长文作者的 Windows 桌面应用。写作与知识库可用；账号与加密云备份均为可选。
-      </p>
-      <div class="actions">
-        <a
-          class="btn btn--primary"
-          href="https://github.com/fforpretty/OPALUS-Releases/releases"
-          rel="noopener noreferrer"
-          >下载 Early Access</a
-        >
-        <a
-          class="btn btn--ghost"
-          href="https://github.com/fforpretty/OPALUS-Releases"
-          rel="noopener noreferrer"
-          >GitHub</a
-        >
-      </div>
-      <footer>
-        <a href="/privacy.html">隐私权政策</a>
-        · Windows x64 · 未签名安装包可能触发 SmartScreen
+    <div class="wrap">
+      <nav class="site-nav" aria-label="主导航">
+        <a class="site-nav__brand" href="/">
+          <img src="/media/opalus-mark.png" width="24" height="24" alt="" />
+          OPALUS
+        </a>
+        <div class="site-nav__links">
+          <a href="#features">功能</a>
+          <a href="#gallery">界面</a>
+          <a href="#flow">流程</a>
+          <a href="#download">下载</a>
+          <a href="#faq">FAQ</a>
+          <a href="/privacy.html">隐私</a>
+        </div>
+      </nav>
+
+      <header class="hero">
+        <div class="hero__grid">
+          <div>
+            <p class="eyebrow">OPALUS · Windows Early Access</p>
+            <h1>写长文，管设定，一个<span class="nowrap">工作台。</span></h1>
+            <p class="lead">
+              面向小说与长文作者的桌面应用：项目与章节、世界观知识库、可确认的
+              AI 助手，以及基于角色的故事演绎，都在同一处完成。
+            </p>
+            <p class="diff">
+              它不只是 Markdown 编辑器，而是把<strong>长篇写作、世界观知识管理</strong>与<strong>AI
+              故事演绎</strong>整合在一起的工作台——数据默认留在你的电脑上。
+            </p>
+            <div class="actions">
+              <a
+                class="btn btn--primary"
+                href="https://github.com/fforpretty/OPALUS-Releases/releases/latest"
+                rel="noopener noreferrer"
+                >下载最新版 v0.6.1</a
+              >
+              <a
+                class="btn btn--ghost"
+                href="https://github.com/fforpretty/OPALUS-Releases/issues"
+                rel="noopener noreferrer"
+                >反馈 Issues</a
+              >
+            </div>
+          </div>
+          <figure class="hero__shot">
+            <img
+              src="/media/01-writing.svg"
+              width="960"
+              height="560"
+              alt="OPALUS 写作工作区：卷章节目录与 Markdown 正文"
+            />
+            <figcaption>写作工作区示意 · 项目 / 卷 / 章节与本地 Markdown</figcaption>
+          </figure>
+        </div>
+      </header>
+
+      <section id="features" aria-labelledby="features-title">
+        <h2 class="section-title" id="features-title">核心功能</h2>
+        <p class="section-lead">
+          以下均为 v0.6.1 Early Access 已可用能力。写作与知识库可离线使用；Agent
+          与演绎需配置你自己的 AI 服务。
+        </p>
+        <div class="features">
+          <article class="feature">
+            <h3>Writing · 写作</h3>
+            <p>
+              项目、卷、嵌套章节与 Markdown 编辑器；自动保存、字数统计、查找替换、拖拽排序，以及
+              txt / md / docx / pdf 导入与 PDF 导出。
+            </p>
+          </article>
+          <article class="feature">
+            <h3>Knowledge · 知识库</h3>
+            <p>
+              人物、地点、设定等类型与自定义类型；条目、标签、关系图，以及章节与知识条目的关联——跨项目也可引用。
+            </p>
+          </article>
+          <article class="feature">
+            <h3>Agent · AI 助手</h3>
+            <p>
+              侧栏多会话；按项目检索已保存内容、提问、打开条目。写入需你确认；危险操作需强确认，并可撤销 WRITE。
+            </p>
+          </article>
+          <article class="feature">
+            <h3>Simulation · 故事演绎</h3>
+            <p>
+              Beta：基于知识库选角的角色扮演与多角色互动；会话记忆、重新生成 / 续写 /
+              编辑并重发。用你的模型推进对话，而不是另开一套工具。
+            </p>
+          </article>
+          <article class="feature">
+            <h3>Backup · 备份</h3>
+            <p>
+              本机备份与恢复；密码保护的加密
+              <code>.opbackup</code>；可选上传到你自己的 Google Drive。没有实时云同步。
+            </p>
+          </article>
+          <article class="feature">
+            <h3>Updates · 应用内更新</h3>
+            <p>
+              可在启动或设置中检查更新；下载前确认；安装包经 ed25519
+              签名校验（OPALUS-Releases 的 <code>latest.json</code>）。
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section id="gallery" aria-labelledby="gallery-title">
+        <h2 class="section-title" id="gallery-title">界面一览</h2>
+        <p class="section-lead">
+          产品界面示意（Cream Gallery 视觉）。安装后即可在真实窗口中看到完整交互。
+        </p>
+        <div class="gallery">
+          <figure>
+            <img src="/media/01-writing.svg" width="960" height="560" alt="写作工作区示意" />
+            <figcaption>Writing — 卷章节大纲与正文</figcaption>
+          </figure>
+          <figure>
+            <img src="/media/02-knowledge.svg" width="960" height="560" alt="知识库工作区示意" />
+            <figcaption>Knowledge — 类型、条目与关系</figcaption>
+          </figure>
+          <figure>
+            <img src="/media/03-agent.svg" width="960" height="560" alt="Agent 侧栏示意" />
+            <figcaption>Agent — 基于项目内容的辅助侧栏</figcaption>
+          </figure>
+          <figure>
+            <img src="/media/04-simulation.svg" width="960" height="560" alt="故事演绎示意" />
+            <figcaption>Simulation — 角色扮演与互动（Beta）</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="flow" aria-labelledby="flow-title">
+        <h2 class="section-title" id="flow-title">典型使用流程</h2>
+        <p class="section-lead">从空白项目到可维护的长篇与设定库，大致四步。</p>
+        <ol class="steps">
+          <li>
+            <strong>创建项目</strong>
+            <span>新建写作项目，按卷与章节搭大纲，开始 Markdown 正文。</span>
+          </li>
+          <li>
+            <strong>沉淀设定</strong>
+            <span>在知识库建立人物、地点与设定，并与章节关联。</span>
+          </li>
+          <li>
+            <strong>需要时问 Agent</strong>
+            <span>检索已保存内容、核对设定、确认后再应用写入建议。</span>
+          </li>
+          <li>
+            <strong>演绎与备份</strong>
+            <span>用知识库角色做扮演互动；定期本地或加密 Drive 备份。</span>
+          </li>
+        </ol>
+      </section>
+
+      <section id="download" aria-labelledby="download-title">
+        <div class="download-panel">
+          <div>
+            <h2 id="download-title">下载 Early Access</h2>
+            <p>
+              当前版本 <strong>v0.6.1</strong>（Windows x64）。安装包未做 Authenticode
+              签名，首次运行可能出现 SmartScreen——请仅从官方 Release 下载。
+            </p>
+            <div class="actions">
+              <a
+                class="btn btn--primary"
+                href="https://github.com/fforpretty/OPALUS-Releases/releases/latest"
+                rel="noopener noreferrer"
+                >打开最新 Release</a
+              >
+              <a
+                class="btn btn--ghost"
+                href="https://github.com/fforpretty/OPALUS-Releases/releases/download/v0.6.1/OPALUS_0.6.1_x64-setup.exe"
+                rel="noopener noreferrer"
+                >直接下载安装包</a
+              >
+            </div>
+          </div>
+          <div>
+            <p style="margin: 0 0 0.55rem; font-weight: 650">系统要求</p>
+            <ul class="reqs">
+              <li><strong>系统</strong>：Windows x64</li>
+              <li><strong>运行时</strong>：Microsoft Edge WebView2（缺失时安装程序可能联网下载）</li>
+              <li><strong>网络</strong>：本地写作可不联网；远程 AI、更新与 Drive 备份需要网络</li>
+              <li><strong>账号</strong>：可选；不登录也能写作用知识库</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="faq" class="faq" aria-labelledby="faq-title">
+        <h2 class="section-title" id="faq-title">常见问题</h2>
+        <p class="section-lead">十几秒读完也能抓住重点；细节见隐私政策与 GitHub 文档。</p>
+
+        <details>
+          <summary>数据存在哪里？会不会上传稿件？</summary>
+          <p>
+            写作与知识库默认保存在本机 SQLite（例如
+            <code>%APPDATA%\com.opalus.app\opalus.sqlite</code>）。OPALUS
+            不会自动把正文上传到运营方服务器。
+          </p>
+        </details>
+        <details>
+          <summary>有没有云同步？Google Drive 是做什么的？</summary>
+          <p>
+            <strong>OPALUS 不提供实时云同步。</strong>你可以选择将加密备份包（<code>.opbackup</code>）保存到自己的
+            Google Drive，并在需要时恢复。这不会在多台设备之间自动同步。
+          </p>
+        </details>
+        <details>
+          <summary>AI 用谁的模型？要不要账号？</summary>
+          <p>
+            Agent / 演绎使用<strong>你在设置里配置的</strong>
+            OpenAI 兼容服务与 API Key。账号身份可选，本地写作不强制登录。密钥存放在
+            Windows 凭据管理器。
+          </p>
+        </details>
+        <details>
+          <summary>怎么更新？</summary>
+          <p>
+            v0.6.1
+            起支持应用内检查更新（可确认后再下载），安装包经 ed25519
+            校验。也可随时从 GitHub Releases 手动安装新版本。
+          </p>
+        </details>
+        <details>
+          <summary>SmartScreen 提示「Windows 已保护你的电脑」？</summary>
+          <p>
+            Early Access 安装包尚未 Authenticode 签名，属预期现象。仅在确认文件来自
+            <a href="https://github.com/fforpretty/OPALUS-Releases/releases" rel="noopener noreferrer"
+              >官方 OPALUS-Releases</a
+            >
+            时，选择「更多信息 → 仍要运行」。
+          </p>
+        </details>
+      </section>
+
+      <section id="feedback" aria-labelledby="feedback-title">
+        <h2 class="section-title" id="feedback-title">反馈渠道</h2>
+        <p class="section-lead">
+          Early Access 欢迎缺陷报告与体验反馈。请写明版本、Windows 版本与可复现步骤；不要附带
+          API Key 或私密书稿。
+        </p>
+        <div class="feedback">
+          <a
+            class="btn btn--primary"
+            href="https://github.com/fforpretty/OPALUS-Releases/issues"
+            rel="noopener noreferrer"
+            >GitHub Issues</a
+          >
+          <a class="btn btn--ghost" href="/privacy.html">隐私权政策</a>
+        </div>
+      </section>
+
+      <footer class="site-footer">
+        <span>© OPALUS · 专有桌面软件 · Windows x64 Early Access</span>
+        <span>
+          <a href="/privacy.html">隐私</a>
+          ·
+          <a href="https://github.com/fforpretty/OPALUS-Releases" rel="noopener noreferrer"
+            >Releases</a
+          >
+        </span>
       </footer>
-    </main>
+    </div>
   </body>
 </html>

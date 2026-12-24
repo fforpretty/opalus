@@ -4,85 +4,114 @@
 
 **v0.6.1 Early Access** — a **proprietary** desktop writing and knowledge workspace for novelists and long-form writers.
 
-OPALUS helps you manage projects, chapters, and worldbuilding in one place. When you want help, configure your own OpenAI-compatible model provider and use the docked **Agent** rail to search, ask, and propose changes that apply only after you confirm.
+OPALUS is **not just a Markdown editor**. It brings **long-form writing**, **worldbuilding knowledge**, and **AI-assisted story play** into one Windows workbench—with your data local by default.
 
 <p align="center">
   <img src="assets/brand/opalus-mark.png" alt="OPALUS mark" width="128" />
 </p>
 
+**Site:** [opalus.ink](https://opalus.ink) · **Downloads:** [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases/latest)
+
+## What you get (v0.6.1)
+
+| Area | What it does |
+|------|----------------|
+| **Writing** | Projects, volumes, nested chapters, Markdown editor, autosave, import/export |
+| **Knowledge** | Characters, places, lore types, tags, relationships, chapter links, cross-project picks |
+| **Agent** | Docked multi-chat rail over your saved project content; proposes writes you confirm |
+| **Simulation** | Beta Roleplay with Knowledge cast (single / multi-character interaction) |
+| **Backup** | Local backup/restore, encrypted `.opbackup`, optional upload to **your** Google Drive |
+
+**Cloud sync:** OPALUS does **not** provide real-time cloud sync. You may save encrypted backup packages to your own Google Drive and restore them when you need to. Devices do **not** stay in sync automatically.
+
+## Product previews
+
+Illustrative UI layouts (Cream Gallery). Real window chrome may differ slightly; replace with live captures under [`docs/marketing/screenshots/`](docs/marketing/screenshots/) when available.
+
+| Writing | Knowledge |
+|:--:|:--:|
+| ![Writing](docs/marketing/screenshots/01-writing.svg) | ![Knowledge](docs/marketing/screenshots/02-knowledge.svg) |
+| **Agent** | **Simulation (Roleplay)** |
+| ![Agent](docs/marketing/screenshots/03-agent.svg) | ![Simulation](docs/marketing/screenshots/04-simulation.svg) |
+
+<p align="center">
+  <img src="docs/marketing/screenshots/05-backup.svg" alt="Backup messaging" width="720" />
+</p>
+
 ## Status (Early Access)
 
 - **OPALUS v0.6.1 Early Access** for **Windows x64**
-- Windows installer: **`OPALUS_0.6.1_x64-setup.exe`** (distributed from **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)**)
+- Installer: **`OPALUS_0.6.1_x64-setup.exe`** from **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)**
 - **No Authenticode code signing** yet — Windows SmartScreen may warn on first run
-- **In-app updates** via OPALUS-Releases (ed25519-verified); optional encrypted backups to your own Google Drive; **no** full cloud sync
+- **In-app updates** via OPALUS-Releases (`latest.json`, ed25519-verified)
 - **Optional** account identity in Settings (not required for local writing)
 - Core **Writing** and **Knowledge** work **offline**
-- **Agent** model features need a configured AI provider (and network when that provider is remote)
+- **Agent** / Simulation need a configured AI provider (and network when that provider is remote)
 
 Known gaps: [`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md).
 
-## Features
+## Features (detail)
 
 ### Writing
 
 - Projects, volumes, and nested chapters with a Markdown editor and autosave
 - Character counts in the chapter editor; saved counts feed the Statistics page
-- Find & replace (**Ctrl+F** / **Ctrl+H**), undo/redo, and in-app context menus (cut/copy/paste, add selection to Agent, open matching knowledge entries)
+- Find & replace (**Ctrl+F** / **Ctrl+H**), undo/redo, and in-app context menus
 - Outline rail with drag-and-drop reorder (including moving chapters across volumes)
-- Import drafts from one or more **.txt**, **.md**, **.docx**, **.pdf** files, or paste (Word/PDF → plain text)
+- Import from **.txt**, **.md**, **.docx**, **.pdf**, or paste (Word/PDF → plain text)
 - Export a project or a single chapter to **PDF** (plain-text oriented; system CJK fonts when available)
 
 ### Knowledge
 
 - Built-in and custom knowledge types, entries, tags, and relationships
 - Seeded structured fields on built-in types; collapsible entry detail sections
-- Project **relationship graph** column; chapter ↔ knowledge links from the writing workspace
+- Project **relationship graph**; chapter ↔ knowledge links from the writing workspace
 - Destructive deletes confirm in the app UI before running
 
 ### Statistics
 
-- Local progress board: workspace totals, writing activity (today / week / month + 7/30/90-day chart), per-project writing/knowledge breakdowns, and recent edits
-- Chapter character counts and save deltas from the local database only (no cloud analytics)
+- Local progress board: workspace totals, writing activity, per-project breakdowns, recent edits
+- Counts from the local database only (no cloud analytics)
 
 ### Story Simulation (Beta)
 
-- **Roleplay** and **Scene Simulation** sessions with Knowledge cast, director notes, and archive/unarchive
+- **Roleplay** sessions with Knowledge cast, director notes, and archive/unarchive
 - Regenerate / Continue / Edit & Resend on the latest turn, with recoverable reply versions
-- Session memory (manual or Auto/Hybrid extraction); Scene story-length caps including Unlimited
+- Session memory (manual or Auto/Hybrid extraction)
 - Optional Roleplay **My identity** card; Stop aborts the in-flight model request
 
 ### Agent (docked rail)
 
-- Multi-chat sessions stored in local SQLite (create / switch / delete)
-- Ask about any project by name, and search saved chapters and knowledge inside a project
-- Can **open** a project, chapter, or knowledge entry in the matching workspace view
+- Multi-chat sessions in local SQLite (create / switch / delete)
+- Ask about any project by name; search saved chapters and knowledge
+- Can **open** a project, chapter, or knowledge entry in the matching workspace
 - Attach a file or paste a long block; Agent can propose imports and other writes
 - **WRITE** applies with an undo review strip; **DANGER** still requires strong confirmation
 
 ### Data
 
-- Manual **backup / restore** of the local database from Settings (restore confirms in-app)
-- Password-protected **encrypted `.opbackup`** export/import; optional **Google Drive** upload of those packages when signed in
+- Manual **backup / restore** of the local database from Settings
+- Password-protected **encrypted `.opbackup`** export/import
+- Optional **Google Drive** upload of those encrypted packages when signed in — **not** real-time sync
 - API keys in **Windows Credential Manager** (not plaintext in SQLite)
 
 ## Install (Windows x64)
 
-1. Open **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)** and select the **v0.6.1** Release.
+1. Open **[OPALUS-Releases latest](https://github.com/fforpretty/OPALUS-Releases/releases/latest)** (or the **v0.6.1** Release).
 2. Download **`OPALUS_0.6.1_x64-setup.exe`**.
-3. Run the installer. If **SmartScreen** appears (“Windows protected your PC”), choose **More info** → **Run anyway** only if you trust this Release from the official repository.
+3. Run the installer. If **SmartScreen** appears, choose **More info** → **Run anyway** only if you trust this official Release.
 4. First launch creates the local database under `%APPDATA%\com.opalus.app\`.
 
 ### System requirements
 
 - Windows **x64**
-- **WebView2** runtime (Edge WebView2). Installers use Tauri’s **download bootstrapper**: if WebView2 is missing, the first install may need **network access** to obtain it.
-- Optional: network access for remote AI providers
+- **WebView2** runtime (Edge WebView2). If missing, first install may need **network** to obtain it.
+- Optional: network for remote AI providers, in-app updates, and Drive backup
 
 ### Uninstall
 
 - Default uninstall **keeps** application data (including the database).
-- Choosing **delete application data** typically removes Roaming/LocalAppData for `com.opalus.app` (database and usual logs) — treat that as destructive.
+- Choosing **delete application data** typically removes Roaming/LocalAppData for `com.opalus.app` — treat that as destructive.
 - **API keys in Credential Manager are not reliably removed** by uninstall. Clear keys in Settings first when possible.
 
 ## Privacy & security
@@ -90,17 +119,19 @@ Known gaps: [`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md).
 - **Database:** `%APPDATA%\com.opalus.app\opalus.sqlite`
 - **Logs (typical):** `%LOCALAPPDATA%\com.opalus.app\logs\`
 - Writing and knowledge stay in the local SQLite file
-- **Agent** sends only materials that enter the prompt (saved project content and staged imports you attached) to **the provider URL you configure**
+- **Agent** sends only materials that enter the prompt to **the provider URL you configure**
 - Unsaved editor drafts are not included in model context by default
 - **API keys** live in the **Windows Credential Manager** (`com.opalus.app.ai-provider`)
 
 Do not paste API keys, full manuscripts, or live databases into public feedback channels.
 
+Privacy policy (site): [opalus.ink/privacy.html](https://opalus.ink/privacy.html)
+
 ## Known limitations (summary)
 
 - Unsigned installer (no Authenticode); SmartScreen warnings are expected
 - No macOS/Linux packages in this release
-- No cloud sync or collaboration; optional account identity and in-app updates
+- No real-time cloud sync or collaboration; optional account identity and encrypted Drive backup
 - Agent project lookup is keyword/`LIKE`, not semantic search
 - PDF import/export is lossy / plain-text oriented
 - Agent mutations apply only after your confirmation

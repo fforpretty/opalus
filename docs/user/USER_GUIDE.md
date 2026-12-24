@@ -19,7 +19,7 @@ OPALUS helps you:
 - Toggle the **navigation** and **Agent** rails from the page header or Writing/Knowledge toolbars (same icon-button pattern as outline/properties).
 - **Back up and restore** your local database from Settings (restore asks for confirmation in the app UI).
 
-Your writing and knowledge live in a **local SQLite database** on your machine. An **optional OPALUS account** (Settings → Account) is available for future cloud features; it is **not required** for writing, knowledge, or Agent. There is **no** built-in cloud sync yet.
+Your writing and knowledge live in a **local SQLite database** on your machine. An **optional OPALUS account** (Settings → Account) is available for identity and optional Drive backup; it is **not required** for writing, knowledge, or Agent. **OPALUS does not provide real-time cloud sync**—you may save encrypted backups to your own Google Drive and restore them when needed.
 
 OPALUS is **not** an AI novel generator and **not** a cloud collaboration product. There is **no** separate Ask AI header dialog; Q&A and search live in the **Agent** panel.
 
