@@ -180,39 +180,52 @@ export function StatisticsPage({
 
         <div className="statistics-chrome__actions">
           {scope === "project" ? (
-            <label className="statistics-toolbar__field">
-              <span className="statistics-toolbar__label">
+            <div className="statistics-toolbar__field">
+              <span className="statistics-toolbar__label" id="statistics-project-filter-label">
                 {t("statistics.projectFilter")}
               </span>
-              <select
-                value={projectId ?? ""}
-                disabled={loading && !initialized}
-                onChange={(event) => {
-                  const value = event.target.value;
-                  if (value) {
-                    setProjectId(value);
-                  }
-                }}
-              >
-                {projects.length === 0 ? (
-                  <option value="">{t("statistics.projectFilter.none")}</option>
-                ) : null}
-                {projects.map((project) => (
-                  <option key={project.id} value={project.id}>
-                    {project.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
-          <button
-            type="button"
-            className="button--quiet button--sm"
-            disabled={loading}
-            onClick={() => void refresh()}
-          >
-            {t("statistics.refresh")}
-          </button>
+              <div className="statistics-toolbar__controls">
+                <select
+                  className="statistics-toolbar__select"
+                  aria-labelledby="statistics-project-filter-label"
+                  value={projectId ?? ""}
+                  disabled={loading && !initialized}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    if (value) {
+                      setProjectId(value);
+                    }
+                  }}
+                >
+                  {projects.length === 0 ? (
+                    <option value="">{t("statistics.projectFilter.none")}</option>
+                  ) : null}
+                  {projects.map((project) => (
+                    <option key={project.id} value={project.id}>
+                      {project.name}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className="button--quiet button--sm statistics-toolbar__refresh"
+                  disabled={loading}
+                  onClick={() => void refresh()}
+                >
+                  {t("statistics.refresh")}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="button--quiet button--sm statistics-toolbar__refresh"
+              disabled={loading}
+              onClick={() => void refresh()}
+            >
+              {t("statistics.refresh")}
+            </button>
+          )}
         </div>
       </div>
 

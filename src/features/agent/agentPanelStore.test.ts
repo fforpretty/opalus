@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  AGENT_PANEL_DEFAULT_EXPAND_MIN_WIDTH_PX,
   AGENT_PANEL_STORAGE_KEY,
-  defaultAgentPanelExpandedForViewport,
   readStoredAgentPanelExpanded,
   resolveInitialAgentPanelExpanded,
   writeStoredAgentPanelExpanded,
@@ -33,20 +31,6 @@ function memoryStorage(initial: Record<string, string> = {}): Storage {
 }
 
 describe("agentPanelStore", () => {
-  it("defaults collapsed at 960px and expanded at layout-derived minimum", () => {
-    expect(defaultAgentPanelExpandedForViewport(960)).toBe(false);
-    expect(
-      defaultAgentPanelExpandedForViewport(
-        AGENT_PANEL_DEFAULT_EXPAND_MIN_WIDTH_PX - 1,
-      ),
-    ).toBe(false);
-    expect(
-      defaultAgentPanelExpandedForViewport(
-        AGENT_PANEL_DEFAULT_EXPAND_MIN_WIDTH_PX,
-      ),
-    ).toBe(true);
-  });
-
   it("persists and reads preference", () => {
     const storage = memoryStorage();
     writeStoredAgentPanelExpanded(true, storage);
@@ -56,25 +40,20 @@ describe("agentPanelStore", () => {
     expect(readStoredAgentPanelExpanded(storage)).toBe(false);
   });
 
-  it("stored preference overrides viewport default", () => {
-    const storage = memoryStorage({ [AGENT_PANEL_STORAGE_KEY]: "1" });
-    expect(resolveInitialAgentPanelExpanded(storage, 960)).toBe(true);
-    const collapsed = memoryStorage({ [AGENT_PANEL_STORAGE_KEY]: "0" });
+  it("stored preference overrides the expand-by-default fallback", () => {
     expect(
       resolveInitialAgentPanelExpanded(
-        collapsed,
-        AGENT_PANEL_DEFAULT_EXPAND_MIN_WIDTH_PX + 100,
+        memoryStorage({ [AGENT_PANEL_STORAGE_KEY]: "1" }),
+      ),
+    ).toBe(true);
+    expect(
+      resolveInitialAgentPanelExpanded(
+        memoryStorage({ [AGENT_PANEL_STORAGE_KEY]: "0" }),
       ),
     ).toBe(false);
   });
 
-  it("uses viewport default when nothing stored", () => {
-    expect(resolveInitialAgentPanelExpanded(memoryStorage(), 960)).toBe(false);
-    expect(
-      resolveInitialAgentPanelExpanded(
-        memoryStorage(),
-        AGENT_PANEL_DEFAULT_EXPAND_MIN_WIDTH_PX,
-      ),
-    ).toBe(true);
+  it("defaults to expanded when nothing is stored", () => {
+    expect(resolveInitialAgentPanelExpanded(memoryStorage())).toBe(true);
   });
 });
