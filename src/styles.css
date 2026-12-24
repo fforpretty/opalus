@@ -1644,21 +1644,38 @@ body.is-resizing-sidebar {
 }
 
 .settings-field input,
-.settings-field select {
+.settings-field select,
+.settings-field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface-raised);
   padding: 0.55rem 0.7rem;
+  font: inherit;
   font-size: 0.9rem;
+  color: inherit;
+  transition:
+    border-color var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-fast) var(--ease-standard);
 }
 
-.settings-account-form .settings-field input {
+.settings-field textarea {
+  resize: vertical;
+  min-height: 4.5rem;
+  line-height: 1.45;
+}
+
+.settings-account-form .settings-field input,
+.settings-account-form .settings-field textarea {
   width: 100%;
   box-sizing: border-box;
 }
 
 .settings-field input:focus-visible,
-.settings-field select:focus-visible {
+.settings-field select:focus-visible,
+.settings-field textarea:focus-visible {
   border-color: var(--color-cta);
   outline: none;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-cta) 18%, transparent);
@@ -4144,33 +4161,49 @@ body.is-tree-reordering * {
   min-width: 0;
   overflow-x: auto;
   overflow-y: hidden;
+  cursor: grab;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.agent-session-list__items.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.agent-session-list__items.is-dragging .agent-session-list__select,
+.agent-session-list__items.is-dragging .agent-session-list__delete {
+  pointer-events: none;
+}
+
+.agent-session-list__items::-webkit-scrollbar {
+  display: none;
 }
 
 .agent-session-list__item {
   display: inline-flex;
   align-items: center;
   flex: 0 0 auto;
-  gap: 0.1rem;
-  max-width: 9.5rem;
+  max-width: 10.5rem;
+  min-width: 0;
 }
 
 .agent-session-list__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
   max-width: 100%;
+  min-width: 0;
   margin: 0;
-  padding: 0.32rem 0.65rem;
+  padding: 0.18rem 0.55rem;
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
   background: transparent;
   color: var(--text-muted);
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 500;
-  line-height: 1.25;
-  cursor: pointer;
 }
 
-.agent-session-list__chip:hover:not(:disabled),
-.agent-session-list__chip:focus-visible {
+.agent-session-list__chip:has(.agent-session-list__select:hover:not(:disabled)),
+.agent-session-list__chip:has(.agent-session-list__select:focus-visible) {
   color: var(--text);
   background: color-mix(in srgb, var(--color-border) 40%, transparent);
 }
@@ -4179,6 +4212,32 @@ body.is-tree-reordering * {
   border-color: var(--color-border);
   background: var(--surface-raised, var(--color-card));
   color: var(--text);
+}
+
+.agent-session-list__chip:has(.agent-session-list__delete) {
+  padding-right: 0.2rem;
+}
+
+.agent-session-list__select {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0.14rem 0.35rem 0.14rem 0.1rem;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.agent-session-list__select:disabled {
+  cursor: default;
 }
 
 .agent-session-list__name {
@@ -4192,12 +4251,13 @@ body.is-tree-reordering * {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.35rem;
-  height: 1.35rem;
+  flex: 0 0 auto;
+  width: 1.25rem;
+  height: 1.25rem;
   margin: 0;
   padding: 0;
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
@@ -4206,7 +4266,7 @@ body.is-tree-reordering * {
 .agent-session-list__delete:hover:not(:disabled),
 .agent-session-list__delete:focus-visible {
   color: var(--text);
-  background: color-mix(in srgb, var(--color-border) 50%, transparent);
+  background: color-mix(in srgb, var(--color-border) 55%, transparent);
 }
 
 .agent-workspace__header {
