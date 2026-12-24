@@ -1,5 +1,5 @@
-//! Scene Memory V1 (Phase 2.2.1): confirmed memories bound to assistant versions.
-//! No AI extraction in this phase.
+//! Session Memory V1 (Phase 2.2.1): confirmed memories bound to assistant versions.
+//! Shared by Roleplay and Scene. AI extraction lives in `extraction`.
 
 use rusqlite::Connection;
 use uuid::Uuid;
@@ -18,7 +18,6 @@ pub const MAX_SCENE_MEMORY_CONTENT_CHARS: usize = 500;
 pub const MAX_SCENE_MEMORY_SUBJECT_CHARS: usize = 200;
 
 /// Resolve session override + global default into an effective mode.
-/// Roleplay callers should not use this for injection (pass empty memories instead).
 pub fn resolve_effective_memory_mode(
     session_mode: SimulationMemoryMode,
     global_default: SimulationGlobalMemoryMode,
@@ -41,9 +40,9 @@ pub fn create_memory(
     let session = service::require_session(connection, &input.session_id)?;
     project_guard::require_writable_project(connection, &session.project_id)?;
     service::require_active_session(&session)?;
-    if session.mode != SimulationMode::Scene {
+    if !session.mode.supports_memory() {
         return Err(AppError::Validation(
-            "scene memories can only be created on Scene sessions".to_string(),
+            "session memories require a Roleplay or Scene session".to_string(),
         ));
     }
 
@@ -142,9 +141,9 @@ pub fn list_memories(
 ) -> Result<Vec<SceneMemoryView>, AppError> {
     let session = service::require_session(connection, &input.session_id)?;
     project_guard::require_existing_project(connection, &session.project_id)?;
-    if session.mode != SimulationMode::Scene {
+    if !session.mode.supports_memory() {
         return Err(AppError::Validation(
-            "scene memories are only available on Scene sessions".to_string(),
+            "session memories require a Roleplay or Scene session".to_string(),
         ));
     }
 
@@ -181,9 +180,9 @@ pub fn update_memory(
     let session = service::require_session(connection, &existing.session_id)?;
     project_guard::require_writable_project(connection, &session.project_id)?;
     service::require_active_session(&session)?;
-    if session.mode != SimulationMode::Scene {
+    if !session.mode.supports_memory() {
         return Err(AppError::Validation(
-            "scene memories can only be updated on Scene sessions".to_string(),
+            "session memories require a Roleplay or Scene session".to_string(),
         ));
     }
 
@@ -236,9 +235,9 @@ pub fn soft_delete_memory(connection: &Connection, id: &str) -> Result<(), AppEr
     let session = service::require_session(connection, &existing.session_id)?;
     project_guard::require_writable_project(connection, &session.project_id)?;
     service::require_active_session(&session)?;
-    if session.mode != SimulationMode::Scene {
+    if !session.mode.supports_memory() {
         return Err(AppError::Validation(
-            "scene memories can only be deleted on Scene sessions".to_string(),
+            "session memories require a Roleplay or Scene session".to_string(),
         ));
     }
 
@@ -252,7 +251,7 @@ pub fn soft_delete_memory(connection: &Connection, id: &str) -> Result<(), AppEr
     Ok(())
 }
 
-/// Load memories for Scene context injection, or empty when mode/session disallows.
+/// Load memories for context injection, or empty when mode/session disallows.
 pub fn load_injectable_memories(
     connection: &Connection,
     session_mode: SimulationMode,
@@ -260,7 +259,7 @@ pub fn load_injectable_memories(
     memory_mode: SimulationMemoryMode,
     global_default: SimulationGlobalMemoryMode,
 ) -> Result<Vec<SceneMemory>, AppError> {
-    if session_mode != SimulationMode::Scene {
+    if !session_mode.supports_memory() {
         return Ok(Vec::new());
     }
     let effective = resolve_effective_memory_mode(memory_mode, global_default);
@@ -448,7 +447,7 @@ mod tests {
     }
 
     #[test]
-    fn rejects_memory_on_roleplay_session() {
+    fn accepts_memory_on_roleplay_session() {
         let connection = setup();
         let project_id = seed_project(&connection, "P");
         let entry = seed_character(&connection, &project_id, "A");
@@ -462,24 +461,26 @@ mod tests {
                 session_instructions: None,
                 scene_config: None,
                 memory_mode: None,
-                    story_length: None,                participant_entry_ids: Some(vec![entry]),
+                story_length: None,
+                participant_entry_ids: Some(vec![entry]),
                 provider_model: None,
             },
         )
         .expect("rp");
         let (assistant_id, _) = insert_complete_assistant(&connection, &session.id, "hi", true);
-        let err = create_memory(
+        let memory = create_memory(
             &connection,
             CreateSceneMemoryInput {
-                session_id: session.id,
+                session_id: session.id.clone(),
                 kind: SceneMemoryKind::Fact,
                 content: "has key".to_string(),
                 subject: None,
                 source_assistant_message_id: assistant_id,
             },
         )
-        .expect_err("roleplay blocked");
-        assert!(err.to_string().contains("Scene"));
+        .expect("roleplay memory");
+        assert_eq!(memory.session_id, session.id);
+        assert_eq!(memory.content, "has key");
     }
 
     #[test]

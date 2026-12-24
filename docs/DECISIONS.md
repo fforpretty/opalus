@@ -359,7 +359,7 @@ Mutex-only coordination matches the existing single-connection command model. `O
 
 ## ADR-023 — AI Provider (OpenAI-compatible) and HTTP boundaries
 
-**Status:** Accepted (Phase 5.1-B). **Implemented** (Phase 5.2–5.3): `ChatCompletionsClient` + `ureq` OpenAI-compatible adapter; non-streaming Chat Completions; HTTP baseline (HTTPS/loopback, 60s, 2 MiB, redirects off). **Amended by ADR-029 (Phase 7-B):** MVP one-shot `complete()` and HTTP baseline remain; optional multi-turn / tool-capable adapter surface is added for Agent without removing the Q&A path. Streaming and embeddings remain deferred unless a later ADR says otherwise.
+**Status:** Accepted (Phase 5.1-B). **Implemented** (Phase 5.2–5.3): `ChatCompletionsClient` + `ureq` OpenAI-compatible adapter; non-streaming Chat Completions; HTTP baseline (HTTPS/loopback, 60s, 2 MiB, redirects off). **Amended by ADR-029 (Phase 7-B):** MVP one-shot `complete()` and HTTP baseline remain; optional multi-turn / tool-capable adapter surface is added for Agent without removing the Q&A path. **Amended (Simulation):** `complete_cancellable()` aborts in-flight Chat Completions HTTP via reqwest async + cooperative cancel (Simulation turn cancel); Ask/`complete()` remains ureq. Streaming and embeddings remain deferred unless a later ADR says otherwise.
 
 **Decision:**
 
@@ -963,7 +963,7 @@ A Proposal is a **user-visible intent to mutate**, not a mutation — used for D
 
 **Decision:**
 
-1. Scene Memory applies to **Scene** sessions only. Roleplay ignores `memory_mode` and never injects memories.
+1. Session Memory (tables still named `simulation_scene_memories*`) applies to **Scene and Roleplay** (including legacy RP modes). Interactive remains excluded. `memory_mode` is honored for both; inject + extract share the same pipeline.
 2. Session `memory_mode` is `inherit` | `auto` | `hybrid` | `off` (migration `0025`). Global default (`auto` | `hybrid`, default `hybrid`) lives in client preferences; `inherit` resolves against it at inject/extract time.
 3. Confirmed memories live in `simulation_scene_memories` (migration `0026`), bound to `source_assistant_message_id` + `source_response_group_id`. Soft-delete via `user_deleted`. Origins include `user_created` / `user_edited` / `ai_auto` / `ai_confirmed` / `user_confirmed` (migration `0027`).
 4. Injectability is evaluated **dynamically**: source assistant must exist, be `complete`, `is_active_version = 1`, and match the stored response group. No persisted `is_timeline_active` flag. Candidates never inject.
@@ -971,4 +971,35 @@ A Proposal is a **user-visible intent to mutate**, not a mutation — used for D
 6. Phase 2.2.2 adds AI extraction after successful Scene assistant finalize: Auto writes confirmed memories; Hybrid writes `simulation_scene_memory_candidates` for review. Extraction runs off the TurnGuard on a side SQLite connection (`std::thread`); one successful run per source assistant (`simulation_scene_memory_extractions`, migration `0028`). Tombstones and exact source+content dedupe block revive/overwrite.
 
 **Why:** Continuity across regenerate/version switches must follow the active parent-chain timeline without rewriting history rows. Extraction must not block turns or inject unreviewed candidates.
+
+---
+
+## ADR-042 — Scene Story Length hard caps + Unlimited
+
+**Status:** Accepted (Phase 2.3.4).
+
+**Decision:**
+
+1. Scene `story_length` gains `unlimited` (migration `0030`). Roleplay still ignores the field for budgets/caps.
+2. Hard caps count **Unicode scalars of active complete assistant** messages only (generated scene text). User/director intervention is excluded.
+3. Caps: Short **8,000** / Medium **25,000** / Long **60,000**. Soft warn at **85%**. At/over cap: block **Send** and **Continue** (backend + UI). Regenerate / Edit & Resend remain allowed. Read, memory, archive remain available.
+4. `unlimited` has no hard stop; context/memory/extraction use the **Long** strategy tier.
+5. Changing the tier does not delete messages or memories; raising the tier can unblock a capped session.
+
+**Why:** Writers asked for a visible stop condition so Short/Medium/Long mean something beyond memory tuning, plus an explicit unbounded option for long runs that rely on session memory.
+
+---
+
+## ADR-043 — Roleplay player identity (`user_avatar`)
+
+**Status:** Accepted.
+
+**Decision:**
+
+1. Roleplay sessions may have **at most one** `simulation_participants` row with `role = user_avatar` (migration `0031` partial unique index). Scene never creates or accepts this role.
+2. Identity is **session-scoped**: writers can hand-write name / summary / content, or import a Knowledge snapshot. Edits update the session snapshot only and do **not** write back to Knowledge. Linked rows may refresh from Knowledge like NPC cast.
+3. Send / Continue validation and system “Active cast” lists count **NPC** participants only. Prompts inject a separate Player identity card when present and forbid the model from portraying that person. History labels stay `[Author/User]`.
+4. The same knowledge entry cannot be both NPC and `user_avatar` in one session.
+
+**Why:** Writers need an editable “who I am” card for Roleplay without requiring a Knowledge entry, while keeping AI portrayal scoped to NPC cast.
 

@@ -14,7 +14,8 @@ use crate::simulation::models::{
     SimulationCharacterCandidate, SimulationCharacterTypeOption, SimulationMemoryMode,
     SimulationMessage, SimulationMessageStatus, SimulationMode, SimulationParticipant,
     SimulationParticipantRole, SimulationSession, SimulationSessionStatus, SimulationSpeaker,
-    SimulationStoryLength, UpdateSimulationMessageInput, UpdateSimulationSessionInput,
+    SimulationStoryLength, UpdateSimulationMessageInput, UpdateSimulationParticipantInput,
+    UpdateSimulationSessionInput, UpsertSimulationUserAvatarInput,
 };
 use crate::simulation::repository;
 use crate::time_util::utc_now_iso;
@@ -26,6 +27,12 @@ const PREFERRED_CHARACTER_TYPE_NAME: &str = "Character";
 pub const MAX_SESSION_INSTRUCTIONS_CHARS: usize = 4_000;
 /// Per-turn director instructions (Unicode scalar count).
 pub const MAX_TURN_INSTRUCTIONS_CHARS: usize = 2_000;
+
+/// Player identity / freeform cast card fields (Unicode scalar count).
+pub const MAX_PARTICIPANT_DISPLAY_NAME_CHARS: usize = 200;
+pub const MAX_PARTICIPANT_SUMMARY_CHARS: usize = 2_000;
+pub const MAX_PARTICIPANT_CONTENT_CHARS: usize = 20_000;
+pub const MAX_PARTICIPANT_CUSTOM_FIELDS_CHARS: usize = 20_000;
 
 pub const MAX_SCENE_LOCATION_CHARS: usize = 200;
 pub const MAX_SCENE_TIME_CHARS: usize = 200;
@@ -50,10 +57,9 @@ pub fn create_session(
     let session_instructions =
         normalize_session_instructions(input.session_instructions.unwrap_or_default())?;
     let scene_config = normalize_scene_config(input.scene_config.unwrap_or_default())?;
-    let memory_mode = if input.mode == SimulationMode::Scene {
+    let memory_mode = if input.mode.supports_memory() {
         input.memory_mode.unwrap_or(SimulationMemoryMode::Inherit)
     } else {
-        // Roleplay never uses memory_mode; keep DB default for schema consistency.
         SimulationMemoryMode::Inherit
     };
     let story_length = if input.mode == SimulationMode::Scene {
@@ -143,10 +149,10 @@ pub fn update_session(
         None => existing.scene_config.clone(),
     };
     let memory_mode = match input.memory_mode {
-        Some(value) if existing.mode == SimulationMode::Scene => value,
+        Some(value) if existing.mode.supports_memory() => value,
         Some(_) => {
             return Err(AppError::Validation(
-                "memory_mode can only be set on Scene sessions".to_string(),
+                "memory_mode requires a Roleplay or Scene session".to_string(),
             ));
         }
         None => existing.memory_mode,
@@ -233,6 +239,27 @@ pub fn require_active_session(session: &SimulationSession) -> Result<(), AppErro
         return Err(AppError::Validation(
             "SESSION_ARCHIVED: archived simulation sessions are read-only".to_string(),
         ));
+    }
+    Ok(())
+}
+
+/// Scene hard stop: block new generation when active assistant text is at/over the tier cap.
+/// Roleplay and `unlimited` are never blocked here.
+pub fn require_story_length_room(
+    connection: &Connection,
+    session: &SimulationSession,
+) -> Result<(), AppError> {
+    if session.mode != SimulationMode::Scene {
+        return Ok(());
+    }
+    let Some(cap) = session.story_length.generated_char_cap() else {
+        return Ok(());
+    };
+    let used = repository::count_active_complete_assistant_chars(connection, &session.id)?;
+    if used >= cap {
+        return Err(AppError::Validation(format!(
+            "STORY_LENGTH_CAP: generated text reached the {cap} character limit for this story length"
+        )));
     }
     Ok(())
 }
@@ -461,6 +488,7 @@ pub fn create_participant(
 
     let entry_id = normalize_required_text(&input.knowledge_entry_id, "knowledge_entry_id")?;
     let role = input.role.unwrap_or(SimulationParticipantRole::Npc);
+    validate_participant_role_for_session(&session, role)?;
     let sort_order = input.sort_order.unwrap_or(0);
     if sort_order < 0 {
         return Err(AppError::Validation(
@@ -468,13 +496,39 @@ pub fn create_participant(
         ));
     }
     let display_name_override = match input.display_name {
-        Some(raw) => Some(normalize_required_text(&raw, "participant display name")?),
+        Some(raw) => Some(normalize_bounded_text(
+            &raw,
+            "participant display name",
+            MAX_PARTICIPANT_DISPLAY_NAME_CHARS,
+            true,
+        )?),
         None => None,
     };
 
     let tx = connection.unchecked_transaction()?;
     let still = require_session(&tx, &session.id)?;
     project_guard::require_writable_project(&tx, &still.project_id)?;
+
+    if role == SimulationParticipantRole::UserAvatar {
+        // Replace any existing player identity; forbid reusing an NPC's entry.
+        if let Some(existing) =
+            repository::get_user_avatar_for_session(&tx, &still.id)?
+        {
+            if existing.knowledge_entry_id.as_deref() != Some(entry_id.as_str())
+                && repository::session_has_entry(&tx, &still.id, &entry_id)?
+            {
+                return Err(AppError::Validation(
+                    "this knowledge entry is already a participant in the session".to_string(),
+                ));
+            }
+            repository::delete_user_avatar_for_session(&tx, &still.id)?;
+        } else if repository::session_has_entry(&tx, &still.id, &entry_id)? {
+            return Err(AppError::Validation(
+                "this knowledge entry is already a participant in the session".to_string(),
+            ));
+        }
+    }
+
     let snapshot = build_participant_snapshot(&tx, &entry_id)?;
     let display_name = display_name_override.unwrap_or_else(|| snapshot.name.clone());
     let participant = SimulationParticipant {
@@ -492,6 +546,193 @@ pub fn create_participant(
     repository::touch_session_updated_at(&tx, &still.id, &utc_now_iso())?;
     tx.commit()?;
     Ok(participant)
+}
+
+/// Create or replace the Roleplay player identity (`user_avatar`).
+pub fn upsert_user_avatar(
+    connection: &Connection,
+    input: UpsertSimulationUserAvatarInput,
+) -> Result<SimulationParticipant, AppError> {
+    let session = require_session(connection, &input.session_id)?;
+    project_guard::require_writable_project(connection, &session.project_id)?;
+    require_active_session(&session)?;
+    if !session.mode.is_roleplay_family() {
+        return Err(AppError::Validation(
+            "USER_AVATAR_ROLEPLAY_ONLY: player identity is only available in roleplay".to_string(),
+        ));
+    }
+
+    let entry_id = match input.knowledge_entry_id.as_deref() {
+        Some(raw) if !raw.trim().is_empty() => {
+            Some(normalize_required_text(raw, "knowledge_entry_id")?)
+        }
+        _ => None,
+    };
+
+    let tx = connection.unchecked_transaction()?;
+    let still = require_session(&tx, &session.id)?;
+    project_guard::require_writable_project(&tx, &still.project_id)?;
+
+    let (snapshot, knowledge_entry_id, snapshot_entry_updated_at, display_name) =
+        if let Some(entry_id) = entry_id {
+            if let Some(existing) = repository::get_user_avatar_for_session(&tx, &still.id)? {
+                if existing.knowledge_entry_id.as_deref() != Some(entry_id.as_str())
+                    && repository::session_has_entry(&tx, &still.id, &entry_id)?
+                {
+                    return Err(AppError::Validation(
+                        "this knowledge entry is already a participant in the session"
+                            .to_string(),
+                    ));
+                }
+            } else if repository::session_has_entry(&tx, &still.id, &entry_id)? {
+                return Err(AppError::Validation(
+                    "this knowledge entry is already a participant in the session".to_string(),
+                ));
+            }
+            let snapshot = build_participant_snapshot(&tx, &entry_id)?;
+            let display_name = match input.display_name {
+                Some(raw) => normalize_bounded_text(
+                    &raw,
+                    "participant display name",
+                    MAX_PARTICIPANT_DISPLAY_NAME_CHARS,
+                    true,
+                )?,
+                None => snapshot.name.clone(),
+            };
+            let updated_at = snapshot.updated_at.clone();
+            (
+                snapshot,
+                Some(entry_id),
+                Some(updated_at),
+                display_name,
+            )
+        } else {
+            let display_name = normalize_bounded_text(
+                input.display_name.as_deref().unwrap_or(""),
+                "participant display name",
+                MAX_PARTICIPANT_DISPLAY_NAME_CHARS,
+                true,
+            )?;
+            let summary = normalize_bounded_text(
+                input.summary.as_deref().unwrap_or(""),
+                "participant summary",
+                MAX_PARTICIPANT_SUMMARY_CHARS,
+                false,
+            )?;
+            let content = normalize_bounded_text(
+                input.content.as_deref().unwrap_or(""),
+                "participant content",
+                MAX_PARTICIPANT_CONTENT_CHARS,
+                false,
+            )?;
+            let custom_fields = normalize_custom_fields_json(
+                input.custom_fields.as_deref().unwrap_or(""),
+            )?;
+            let snapshot =
+                freeform_avatar_snapshot(&display_name, &summary, &content, &custom_fields);
+            (snapshot, None, None, display_name)
+        };
+
+    let existing = repository::get_user_avatar_for_session(&tx, &still.id)?;
+    let participant = if let Some(existing) = existing {
+        let updated = SimulationParticipant {
+            knowledge_entry_id,
+            display_name,
+            snapshot_json: serialize_snapshot(&snapshot)?,
+            snapshot_entry_updated_at,
+            ..existing
+        };
+        repository::update_participant_snapshot(&tx, &updated)?;
+        updated
+    } else {
+        let participant = SimulationParticipant {
+            id: Uuid::new_v4().to_string(),
+            session_id: still.id.clone(),
+            knowledge_entry_id,
+            display_name,
+            snapshot_json: serialize_snapshot(&snapshot)?,
+            snapshot_entry_updated_at,
+            role: SimulationParticipantRole::UserAvatar,
+            sort_order: 0,
+            created_at: utc_now_iso(),
+        };
+        repository::insert_participant(&tx, &participant).map_err(map_participant_unique_error)?;
+        participant
+    };
+
+    repository::touch_session_updated_at(&tx, &still.id, &utc_now_iso())?;
+    tx.commit()?;
+    Ok(participant)
+}
+
+/// Edit session-local identity fields. Roleplay `user_avatar` only; does not write Knowledge.
+pub fn update_participant(
+    connection: &Connection,
+    input: UpdateSimulationParticipantInput,
+) -> Result<SimulationParticipant, AppError> {
+    let existing = repository::get_participant_by_id(connection, &input.id)?.ok_or_else(|| {
+        AppError::NotFound(format!("simulation participant not found: {}", input.id))
+    })?;
+    let session = require_session(connection, &existing.session_id)?;
+    project_guard::require_writable_project(connection, &session.project_id)?;
+    require_active_session(&session)?;
+    if !session.mode.is_roleplay_family() {
+        return Err(AppError::Validation(
+            "USER_AVATAR_ROLEPLAY_ONLY: player identity is only available in roleplay".to_string(),
+        ));
+    }
+    if existing.role != SimulationParticipantRole::UserAvatar {
+        return Err(AppError::Validation(
+            "only the player identity (user_avatar) can be edited in-session".to_string(),
+        ));
+    }
+
+    let display_name = normalize_bounded_text(
+        &input.display_name,
+        "participant display name",
+        MAX_PARTICIPANT_DISPLAY_NAME_CHARS,
+        true,
+    )?;
+    let summary = normalize_bounded_text(
+        input.summary.as_deref().unwrap_or(""),
+        "participant summary",
+        MAX_PARTICIPANT_SUMMARY_CHARS,
+        false,
+    )?;
+    let content = normalize_bounded_text(
+        input.content.as_deref().unwrap_or(""),
+        "participant content",
+        MAX_PARTICIPANT_CONTENT_CHARS,
+        false,
+    )?;
+    let custom_fields = match &input.custom_fields {
+        Some(raw) => Some(normalize_custom_fields_json(raw)?),
+        None => None,
+    };
+
+    let mut snapshot = parse_participant_snapshot(&existing.snapshot_json)?;
+    snapshot.name = display_name.clone();
+    snapshot.summary = summary;
+    snapshot.content = content;
+    if let Some(fields) = custom_fields {
+        snapshot.custom_fields = fields;
+    }
+
+    let tx = connection.unchecked_transaction()?;
+    let still_participant = repository::get_participant_by_id(&tx, &input.id)?.ok_or_else(|| {
+        AppError::NotFound(format!("simulation participant not found: {}", input.id))
+    })?;
+    let still_session = require_session(&tx, &still_participant.session_id)?;
+    project_guard::require_writable_project(&tx, &still_session.project_id)?;
+    let updated = SimulationParticipant {
+        display_name,
+        snapshot_json: serialize_snapshot(&snapshot)?,
+        ..still_participant
+    };
+    repository::update_participant_snapshot(&tx, &updated)?;
+    repository::touch_session_updated_at(&tx, &still_session.id, &utc_now_iso())?;
+    tx.commit()?;
+    Ok(updated)
 }
 
 /// Re-read the linked knowledge entry and replace the frozen snapshot.
@@ -726,6 +967,96 @@ fn normalize_required_text(value: &str, label: &str) -> Result<String, AppError>
     Ok(trimmed.to_string())
 }
 
+fn normalize_bounded_text(
+    value: &str,
+    label: &str,
+    max_chars: usize,
+    required: bool,
+) -> Result<String, AppError> {
+    let trimmed = value.trim().to_string();
+    if required && trimmed.is_empty() {
+        return Err(AppError::Validation(format!("{label} is required")));
+    }
+    if trimmed.chars().count() > max_chars {
+        return Err(AppError::Validation(format!(
+            "{label} exceeds {max_chars} characters"
+        )));
+    }
+    Ok(trimmed)
+}
+
+fn validate_participant_role_for_session(
+    session: &SimulationSession,
+    role: SimulationParticipantRole,
+) -> Result<(), AppError> {
+    match role {
+        SimulationParticipantRole::Npc => Ok(()),
+        SimulationParticipantRole::UserAvatar => {
+            if session.mode.is_roleplay_family() {
+                Ok(())
+            } else {
+                Err(AppError::Validation(
+                    "USER_AVATAR_ROLEPLAY_ONLY: player identity is only available in roleplay"
+                        .to_string(),
+                ))
+            }
+        }
+        SimulationParticipantRole::Narrator => Err(AppError::Validation(
+            "narrator participants are not supported yet".to_string(),
+        )),
+    }
+}
+
+fn freeform_avatar_snapshot(
+    name: &str,
+    summary: &str,
+    content: &str,
+    custom_fields: &str,
+) -> ParticipantSnapshot {
+    ParticipantSnapshot {
+        knowledge_entry_id: String::new(),
+        name: name.to_string(),
+        summary: summary.to_string(),
+        content: content.to_string(),
+        custom_fields: custom_fields.to_string(),
+        type_id: String::new(),
+        type_name: String::new(),
+        project_id: String::new(),
+        project_name: String::new(),
+        updated_at: utc_now_iso(),
+    }
+}
+
+fn parse_participant_snapshot(raw: &str) -> Result<ParticipantSnapshot, AppError> {
+    serde_json::from_str(raw).map_err(|_| {
+        AppError::Validation("participant snapshot_json is invalid".to_string())
+    })
+}
+
+/// Empty / whitespace → `{}`. Non-empty must be a JSON object within the char budget.
+fn normalize_custom_fields_json(raw: &str) -> Result<String, AppError> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok("{}".to_string());
+    }
+    if trimmed.chars().count() > MAX_PARTICIPANT_CUSTOM_FIELDS_CHARS {
+        return Err(AppError::Validation(format!(
+            "participant custom_fields exceeds {MAX_PARTICIPANT_CUSTOM_FIELDS_CHARS} characters"
+        )));
+    }
+    let parsed: serde_json::Value = serde_json::from_str(trimmed).map_err(|_| {
+        AppError::Validation("participant custom_fields must be a JSON object".to_string())
+    })?;
+    if !parsed.is_object() {
+        return Err(AppError::Validation(
+            "participant custom_fields must be a JSON object".to_string(),
+        ));
+    }
+    serde_json::to_string(&parsed).map_err(|error| {
+        AppError::Internal(format!("failed to serialize custom_fields: {error}"))
+    })
+}
+
 pub fn normalize_session_instructions(value: String) -> Result<String, AppError> {
     let trimmed = value.trim().to_string();
     if trimmed.chars().count() > MAX_SESSION_INSTRUCTIONS_CHARS {
@@ -899,8 +1230,9 @@ mod tests {
     use crate::simulation::models::{
         CreateSimulationMessageInput, CreateSimulationParticipantInput,
         CreateSimulationSessionInput, ListSimulationCharacterCandidatesInput, SimulationMemoryMode,
-        SimulationMode, SimulationSpeaker, SimulationStoryLength, UpdateSimulationMessageInput,
-        UpdateSimulationSessionInput,
+        SimulationMode, SimulationParticipantRole, SimulationSpeaker, SimulationStoryLength,
+        UpdateSimulationMessageInput, UpdateSimulationParticipantInput,
+        UpdateSimulationSessionInput, UpsertSimulationUserAvatarInput,
     };
 
     fn setup() -> rusqlite::Connection {
@@ -1485,6 +1817,143 @@ mod tests {
     }
 
     #[test]
+    fn user_avatar_manual_upsert_edit_and_replace_from_knowledge() {
+        let connection = setup();
+        let project_id = seed_project(&connection, "Novel");
+        let entry = seed_character(&connection, &project_id, "Hero KB", "from kb", "kb bio");
+        let session = seed_session(&connection, &project_id, "RP");
+
+        let manual = upsert_user_avatar(
+            &connection,
+            UpsertSimulationUserAvatarInput {
+                session_id: session.id.clone(),
+                knowledge_entry_id: None,
+                display_name: Some("Hero".to_string()),
+                summary: Some("traveler".to_string()),
+                content: Some("likes tea".to_string()),
+                custom_fields: None,
+            },
+        )
+        .expect("manual avatar");
+        assert_eq!(manual.role, SimulationParticipantRole::UserAvatar);
+        assert!(manual.knowledge_entry_id.is_none());
+        let snap = parse_snapshot(&manual.snapshot_json);
+        assert_eq!(snap.name, "Hero");
+        assert_eq!(snap.summary, "traveler");
+        assert_eq!(snap.content, "likes tea");
+
+        let edited = update_participant(
+            &connection,
+            UpdateSimulationParticipantInput {
+                id: manual.id.clone(),
+                display_name: "Hero II".to_string(),
+                summary: Some("changed".to_string()),
+                content: Some("new bio".to_string()),
+                custom_fields: Some(r#"{"age":"22","title":"captain"}"#.to_string()),
+            },
+        )
+        .expect("edit avatar");
+        assert_eq!(edited.id, manual.id);
+        assert_eq!(edited.display_name, "Hero II");
+        let edited_snap = parse_snapshot(&edited.snapshot_json);
+        assert_eq!(edited_snap.content, "new bio");
+        assert_eq!(edited_snap.custom_fields, r#"{"age":"22","title":"captain"}"#);
+
+        let from_kb = upsert_user_avatar(
+            &connection,
+            UpsertSimulationUserAvatarInput {
+                session_id: session.id.clone(),
+                knowledge_entry_id: Some(entry.id.clone()),
+                display_name: None,
+                summary: None,
+                content: None,
+                custom_fields: None,
+            },
+        )
+        .expect("kb avatar");
+        assert_eq!(from_kb.id, manual.id);
+        assert_eq!(from_kb.knowledge_entry_id.as_deref(), Some(entry.id.as_str()));
+        assert_eq!(from_kb.display_name, "Hero KB");
+
+        let cast = list_participants(&connection, &session.id).expect("cast");
+        assert_eq!(
+            cast
+                .iter()
+                .filter(|p| p.role == SimulationParticipantRole::UserAvatar)
+                .count(),
+            1
+        );
+    }
+
+    #[test]
+    fn user_avatar_rejects_scene_and_npc_entry_conflict() {
+        let connection = setup();
+        let project_id = seed_project(&connection, "Novel");
+        let ada = seed_character(&connection, &project_id, "Ada", "npc", "bio");
+        let scene = create_session(
+            &connection,
+            CreateSimulationSessionInput {
+                project_id: project_id.clone(),
+                mode: SimulationMode::Scene,
+                title: "Scene".to_string(),
+                scene_brief: None,
+                session_instructions: None,
+                scene_config: None,
+                memory_mode: None,
+                story_length: None,
+                participant_entry_ids: Some(vec![ada.id.clone()]),
+                provider_model: None,
+            },
+        )
+        .expect("scene");
+        let scene_err = upsert_user_avatar(
+            &connection,
+            UpsertSimulationUserAvatarInput {
+                session_id: scene.id,
+                knowledge_entry_id: None,
+                display_name: Some("Me".to_string()),
+                summary: None,
+                content: None,
+                custom_fields: None,
+            },
+        )
+        .expect_err("scene avatar");
+        assert!(matches!(
+            scene_err,
+            AppError::Validation(ref msg) if msg.contains("USER_AVATAR_ROLEPLAY_ONLY")
+        ));
+
+        let roleplay = seed_session(&connection, &project_id, "RP");
+        create_participant(
+            &connection,
+            CreateSimulationParticipantInput {
+                session_id: roleplay.id.clone(),
+                knowledge_entry_id: ada.id.clone(),
+                display_name: None,
+                role: None,
+                sort_order: None,
+            },
+        )
+        .expect("npc");
+        let conflict = upsert_user_avatar(
+            &connection,
+            UpsertSimulationUserAvatarInput {
+                session_id: roleplay.id,
+                knowledge_entry_id: Some(ada.id),
+                display_name: None,
+                summary: None,
+                content: None,
+                custom_fields: None,
+            },
+        )
+        .expect_err("npc conflict");
+        assert!(matches!(
+            conflict,
+            AppError::Validation(ref msg) if msg.contains("already a participant")
+        ));
+    }
+
+    #[test]
     fn message_rejects_cross_session_participant_and_touches_session_updated_at() {
         let connection = setup();
         let project_id = seed_project(&connection, "Novel");
@@ -1798,7 +2267,23 @@ mod tests {
         )
         .expect("create rp");
         assert_eq!(roleplay.story_length, SimulationStoryLength::Medium);
-        assert_eq!(roleplay.memory_mode, SimulationMemoryMode::Inherit);
+        assert_eq!(roleplay.memory_mode, SimulationMemoryMode::Auto);
+
+        let rp_mode = update_session(
+            &connection,
+            UpdateSimulationSessionInput {
+                id: roleplay.id.clone(),
+                title: roleplay.title.clone(),
+                scene_brief: None,
+                session_instructions: None,
+                scene_config: None,
+                memory_mode: Some(SimulationMemoryMode::Hybrid),
+                story_length: None,
+                provider_model: None,
+            },
+        )
+        .expect("rp memory mode");
+        assert_eq!(rp_mode.memory_mode, SimulationMemoryMode::Hybrid);
 
         let reject = update_session(
             &connection,
@@ -1815,11 +2300,71 @@ mod tests {
         );
         assert!(reject.is_err());
 
+        let unlimited = create_session(
+            &connection,
+            CreateSimulationSessionInput {
+                project_id: project_id.clone(),
+                mode: SimulationMode::Scene,
+                title: "Open".to_string(),
+                scene_brief: None,
+                session_instructions: None,
+                scene_config: None,
+                memory_mode: None,
+                story_length: Some(SimulationStoryLength::Unlimited),
+                participant_entry_ids: None,
+                provider_model: None,
+            },
+        )
+        .expect("unlimited");
+        assert_eq!(unlimited.story_length, SimulationStoryLength::Unlimited);
+        assert!(unlimited.story_length.generated_char_cap().is_none());
+        require_story_length_room(&connection, &unlimited).expect("unlimited never capped");
+
         let bad = connection.execute(
             "UPDATE simulation_sessions SET story_length = 'huge' WHERE id = ?1",
             [&scene_default.id],
         );
         assert!(bad.is_err(), "CHECK must reject invalid story_length");
+    }
+
+    #[test]
+    fn story_length_cap_blocks_when_assistant_text_reaches_limit() {
+        let connection = setup();
+        let project_id = seed_project(&connection, "Cap");
+        let entry = seed_character(&connection, &project_id, "Ada", "s", "c");
+        let session = create_session(
+            &connection,
+            CreateSimulationSessionInput {
+                project_id,
+                mode: SimulationMode::Scene,
+                title: "Short cap".to_string(),
+                scene_brief: None,
+                session_instructions: None,
+                scene_config: None,
+                memory_mode: None,
+                story_length: Some(SimulationStoryLength::Short),
+                participant_entry_ids: Some(vec![entry.id]),
+                provider_model: None,
+            },
+        )
+        .expect("session");
+        let cap = session.story_length.generated_char_cap().expect("short cap");
+        require_story_length_room(&connection, &session).expect("empty room");
+
+        let now = utc_now_iso();
+        let assistant_id = uuid::Uuid::new_v4().to_string();
+        let content: String = std::iter::repeat('字').take(cap).collect();
+        connection
+            .execute(
+                "INSERT INTO simulation_messages (
+                    id, session_id, parent_message_id, seq, speaker, participant_id, content, status,
+                    response_group_id, version_index, is_active_version, created_at, updated_at
+                 ) VALUES (?1, ?2, NULL, 0, 'assistant', NULL, ?3, 'complete', ?1, 1, 1, ?4, ?4)",
+                rusqlite::params![assistant_id, session.id, content, now],
+            )
+            .expect("assistant");
+        let err = require_story_length_room(&connection, &session).expect_err("at cap");
+        assert!(err.to_string().contains("STORY_LENGTH_CAP"));
     }
 
     #[test]

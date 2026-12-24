@@ -10,8 +10,10 @@ import {
   emptySceneConfig,
   SUPPORTED_SIMULATION_MODES,
 } from "./castConstraints";
-
-const STORY_LENGTHS: SimulationStoryLength[] = ["short", "medium", "long"];
+import {
+  isSimulationStoryLength,
+  STORY_LENGTHS,
+} from "./storyLength";
 
 const SCENE_PAIR_FIELDS = [
   ["location", "simulation.sceneConfig.location"],
@@ -25,12 +27,6 @@ const SCENE_DETAIL_FIELDS = [
   ["conflict", "simulation.sceneConfig.conflict"],
   ["constraints", "simulation.sceneConfig.constraints"],
 ] as const;
-
-function isSimulationStoryLength(
-  value: string,
-): value is SimulationStoryLength {
-  return (STORY_LENGTHS as readonly string[]).includes(value);
-}
 
 type CreateSessionDialogProps = {
   projectId: string;

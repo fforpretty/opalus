@@ -1069,7 +1069,7 @@ export function SettingsPage({
                       className="settings-about__version"
                       title={t("settings.about.version")}
                     >
-                      {t("settings.about.version")} 0.5.6
+                      {t("settings.about.version")} 0.6.0
                     </span>
                   </div>
                   <p className="settings-about__tagline">

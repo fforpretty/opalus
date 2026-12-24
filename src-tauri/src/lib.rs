@@ -196,6 +196,8 @@ pub fn run() {
             commands::simulation::list_simulation_character_candidates,
             commands::simulation::list_simulation_participants,
             commands::simulation::create_simulation_participant,
+            commands::simulation::upsert_simulation_user_avatar,
+            commands::simulation::update_simulation_participant,
             commands::simulation::refresh_simulation_participant,
             commands::simulation::delete_simulation_participant,
             commands::simulation::list_simulation_messages,

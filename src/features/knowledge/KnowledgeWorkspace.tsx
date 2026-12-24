@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { createDraftHistory } from "../../components/draftHistory";
 import { Icon } from "../../components/Icon";
+import { WorkspaceToolbar } from "../../components/WorkspaceToolbar";
 import type { TextEditHistoryControls } from "../../components/TextEditContextMenu";
 import { subscribeAgentDataChanged } from "../agent/agentDataChanged";
 import { removeKnowledgeAttachEverywhere } from "../agent/agentKnowledgeAttach";
@@ -1964,126 +1965,111 @@ export function KnowledgeWorkspace({
 
   return (
     <div className="knowledge-workspace">
-      <header className="knowledge-workspace__toolbar">
-        <div className="knowledge-workspace__toolbar-start">
-          <button
-            type="button"
-            className="button--ghost button--sm knowledge-workspace__back"
-            disabled={leaving}
-            onClick={() => void handleBack()}
-          >
-            <Icon name="arrowLeft" size={14} />
-            {translate("knowledge.workspace.back")}
-          </button>
-          <div className="knowledge-workspace__heading">
-            <div className="knowledge-workspace__heading-row">
-              <h2 className="knowledge-workspace__title">{project.name}</h2>
-              <span className="status-chip" data-status={project.status}>
-                {formatProjectStatus(project.status)}
-              </span>
-            </div>
-            {project.description ? (
-              <p
-                className="knowledge-workspace__meta"
-                title={project.description}
-              >
-                {project.description}
-              </p>
-            ) : null}
-          </div>
-        </div>
-        <div className="knowledge-workspace__toolbar-end">
-          <FocusScoreRing />
-          <button
-            type="button"
-            className={
-              filtersOpen
-                ? "icon-button knowledge-workspace__pane-toggle is-active"
-                : "icon-button knowledge-workspace__pane-toggle"
-            }
-            aria-pressed={filtersOpen}
-            aria-label={
-              filtersOpen
-                ? translate("knowledge.workspace.hideFilters")
-                : translate("knowledge.workspace.showFilters")
-            }
-            title={
-              filtersOpen
-                ? translate("knowledge.workspace.hideFilters")
-                : translate("knowledge.workspace.showFilters")
-            }
-            onClick={toggleFilters}
-          >
-            <Icon name="knowledge" size={16} />
-          </button>
-          <button
-            type="button"
-            className={
-              entriesOpen
-                ? "icon-button knowledge-workspace__pane-toggle is-active"
-                : "icon-button knowledge-workspace__pane-toggle"
-            }
-            aria-pressed={entriesOpen}
-            aria-label={
-              entriesOpen
-                ? translate("knowledge.workspace.hideEntries")
-                : translate("knowledge.workspace.showEntries")
-            }
-            title={
-              entriesOpen
-                ? translate("knowledge.workspace.hideEntries")
-                : translate("knowledge.workspace.showEntries")
-            }
-            onClick={toggleEntries}
-          >
-            <Icon name="writing" size={16} />
-          </button>
-          <button
-            type="button"
-            className={
-              detailOpen
-                ? "icon-button knowledge-workspace__pane-toggle is-active"
-                : "icon-button knowledge-workspace__pane-toggle"
-            }
-            aria-pressed={detailOpen}
-            aria-label={
-              detailOpen
-                ? translate("knowledge.workspace.hideDetail")
-                : translate("knowledge.workspace.showDetail")
-            }
-            title={
-              detailOpen
-                ? translate("knowledge.workspace.hideDetail")
-                : translate("knowledge.workspace.showDetail")
-            }
-            onClick={toggleDetail}
-          >
-            <Icon name="panel" size={16} />
-          </button>
-          <button
-            type="button"
-            className={
-              graphOpen
-                ? "icon-button knowledge-workspace__pane-toggle is-active"
-                : "icon-button knowledge-workspace__pane-toggle"
-            }
-            aria-pressed={graphOpen}
-            aria-label={
-              graphOpen
-                ? translate("knowledge.workspace.hideGraph")
-                : translate("knowledge.workspace.showGraph")
-            }
-            title={
-              graphOpen
-                ? translate("knowledge.workspace.hideGraph")
-                : translate("knowledge.workspace.showGraph")
-            }
-            onClick={toggleGraph}
-          >
-            <Icon name="graph" size={16} />
-          </button>
-        </div>
-      </header>
+      <WorkspaceToolbar
+        backLabel={translate("knowledge.workspace.back")}
+        onBack={() => void handleBack()}
+        backDisabled={leaving}
+        title={project.name}
+        status={
+          <span className="status-chip" data-status={project.status}>
+            {formatProjectStatus(project.status)}
+          </span>
+        }
+        description={project.description}
+        end={
+          <>
+            <FocusScoreRing />
+            <button
+              type="button"
+              className={
+                filtersOpen
+                  ? "icon-button knowledge-workspace__pane-toggle is-active"
+                  : "icon-button knowledge-workspace__pane-toggle"
+              }
+              aria-pressed={filtersOpen}
+              aria-label={
+                filtersOpen
+                  ? translate("knowledge.workspace.hideFilters")
+                  : translate("knowledge.workspace.showFilters")
+              }
+              title={
+                filtersOpen
+                  ? translate("knowledge.workspace.hideFilters")
+                  : translate("knowledge.workspace.showFilters")
+              }
+              onClick={toggleFilters}
+            >
+              <Icon name="knowledge" size={16} />
+            </button>
+            <button
+              type="button"
+              className={
+                entriesOpen
+                  ? "icon-button knowledge-workspace__pane-toggle is-active"
+                  : "icon-button knowledge-workspace__pane-toggle"
+              }
+              aria-pressed={entriesOpen}
+              aria-label={
+                entriesOpen
+                  ? translate("knowledge.workspace.hideEntries")
+                  : translate("knowledge.workspace.showEntries")
+              }
+              title={
+                entriesOpen
+                  ? translate("knowledge.workspace.hideEntries")
+                  : translate("knowledge.workspace.showEntries")
+              }
+              onClick={toggleEntries}
+            >
+              <Icon name="writing" size={16} />
+            </button>
+            <button
+              type="button"
+              className={
+                detailOpen
+                  ? "icon-button knowledge-workspace__pane-toggle is-active"
+                  : "icon-button knowledge-workspace__pane-toggle"
+              }
+              aria-pressed={detailOpen}
+              aria-label={
+                detailOpen
+                  ? translate("knowledge.workspace.hideDetail")
+                  : translate("knowledge.workspace.showDetail")
+              }
+              title={
+                detailOpen
+                  ? translate("knowledge.workspace.hideDetail")
+                  : translate("knowledge.workspace.showDetail")
+              }
+              onClick={toggleDetail}
+            >
+              <Icon name="panel" size={16} />
+            </button>
+            <button
+              type="button"
+              className={
+                graphOpen
+                  ? "icon-button knowledge-workspace__pane-toggle is-active"
+                  : "icon-button knowledge-workspace__pane-toggle"
+              }
+              aria-pressed={graphOpen}
+              aria-label={
+                graphOpen
+                  ? translate("knowledge.workspace.hideGraph")
+                  : translate("knowledge.workspace.showGraph")
+              }
+              title={
+                graphOpen
+                  ? translate("knowledge.workspace.hideGraph")
+                  : translate("knowledge.workspace.showGraph")
+              }
+              onClick={toggleGraph}
+            >
+              <Icon name="graph" size={16} />
+            </button>
+          </>
+        }
+      />
 
       {actionError != null ? (
         <p className="status status--error banner-error">

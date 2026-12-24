@@ -4,7 +4,7 @@
 
 OPALUS is a **desktop writing and project knowledge application**. You organize novels (or other long-form work) with volumes and chapters, keep worldbuilding in a project knowledge base, and optionally use the docked **Agent** rail with materials grounded in **saved** project content.
 
-This guide describes **behavior that exists in OPALUS v0.5.6 Early Access**. See [`LIMITATIONS.md`](./LIMITATIONS.md) for what is out of scope.
+This guide describes **behavior that exists in OPALUS v0.6.0 Early Access**. See [`LIMITATIONS.md`](./LIMITATIONS.md) for what is out of scope.
 
 ---
 
@@ -15,6 +15,7 @@ OPALUS helps you:
 - Manage **projects**, **volumes**, and hierarchical **chapters** with a Markdown editor (find/replace, undo/redo, and in-app context menus).
 - Maintain **knowledge entries** (characters, places, and more), **tags**, **relationships**, and a project **relationship graph** column.
 - Use the docked **Agent** rail to search saved content, ask questions, open locations in the UI, and (with confirmation) propose writes.
+- Run **Story Simulation** (Beta) for Roleplay and Scene sessions grounded in Knowledge cast.
 - Toggle the **navigation** and **Agent** rails from the page header or Writing/Knowledge toolbars (same icon-button pattern as outline/properties).
 - **Back up and restore** your local database from Settings (restore asks for confirmation in the app UI).
 
@@ -30,10 +31,10 @@ Release notes: [`RELEASE_NOTES.md`](./RELEASE_NOTES.md).
 
 ### Install from OPALUS-Releases (recommended for most users)
 
-When a **v0.5.6** Release is published on [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases):
+When a **v0.6.0** Release is published on [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases):
 
 1. Open the **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)** page.
-2. Download **`OPALUS_0.5.6_x64-setup.exe`** (Windows x64).
+2. Download **`OPALUS_0.6.0_x64-setup.exe`** (Windows x64).
 3. Run the installer.
 
 **SmartScreen (unsigned installer):** OPALUS Early Access builds are **not code-signed**. Windows may show **“Windows protected your PC—*. If you downloaded the file from the official [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases) page, you can choose **More info** →**Run anyway**. Do not run installers from unknown mirrors.
@@ -158,9 +159,70 @@ Knowledge workspaces can show a **relationship graph** column (project nodes and
 - Double-click a node to pin its position; double-click again to unpin. Right-click also offers pin / unpin.
 - Hover or focus within the graph column to emphasize neighbors (dim other nodes). When the graph column is not active, nodes stay at full visibility.
 
+### Knowledge Library
+
+The Knowledge **Library** view is a **cross-project read catalog** of entries. Create/edit/delete still happen in each entry’s source project. Simulation cast can snapshot characters from any project via this catalog.
+
 ---
 
-## 5. Search (via Agent)
+## 5. Story Simulation (Beta)
+
+Open **Simulation** in the sidebar (marked **Beta**). Sessions belong to a project and use your configured AI provider (same Settings → AI Provider as Agent). Simulation does **not** write chapter bodies and does **not** share Agent chats.
+
+### Create a session
+
+1. Pick a project, then **New session**.
+2. Choose **Roleplay** or **Scene Simulation**.
+3. Add at least one **NPC** cast member from Knowledge before sending (sessions may be created empty).
+4. Optional: set session instructions / scene brief, memory mode, and (Scene only) story length.
+
+Legacy Character RP / Multi RP sessions still open and display as Roleplay. Interactive Story is not available.
+
+### Cast
+
+- Cast cards are **snapshots** taken when you add or refresh a character. Editing the Knowledge entry later does not change the card until you refresh.
+- You can pick characters from the current project or from the Knowledge Library (other projects). Snapshots stay in the Simulation session; they do not create a shared mutable lore store.
+- Click a cast name (or player-identity name) to open the source Knowledge entry when one exists.
+
+### Roleplay: My identity
+
+Optional **My identity** panel (Roleplay only):
+
+- Hand-write a summary and fields, or import from a Knowledge entry.
+- At most one identity per session; that entry cannot also be an NPC in the cast.
+- The snapshot is **session-only** (no write-back to Knowledge). The model must not speak or act as you.
+- Scene Simulation has no player avatar — you steer as writer/director.
+
+### Scene settings
+
+Scene brief and SceneConfig fields (location, time, atmosphere, and so on) apply to **later turns only**. Changing them does not rewrite past messages or refresh cast snapshots.
+
+### Turns
+
+- Send a user turn (optional per-turn director notes). While generating, **Stop** aborts the in-flight provider request and stores a cancelled assistant row.
+- On the **latest** complete assistant turn of an **active** session: **Regenerate**, **Continue**, or **Edit & Resend**. Older turns are not editable; there is no multi-branch timeline UI.
+- Reply versions are recoverable; switching the active version also restores the linked user (± director) input for that turn.
+- Edit & Resend versions author input and turn director notes; it does not edit Scene Brief or Session Instructions from that control.
+
+### Session memory
+
+Memory mode (Inherit / Auto / Hybrid / Off) applies to Roleplay and Scene:
+
+- Confirmed memories can inject into later prompts while their source assistant reply is still the **active complete** version.
+- **Auto** may extract after a successful turn; **Hybrid** leaves candidates for you to confirm (candidates never inject until confirmed).
+- Settings → Workspace can set a default Simulation memory mode for new sessions.
+
+### Story length (Scene only)
+
+Short / Medium / Long apply hard caps on generated scene text (~8k / ~25k / ~60k characters). **Unlimited** has no hard stop. Near the cap the UI warns; at/over the cap **Send** and **Continue** are blocked (you can still raise the tier, Regenerate, or Edit & Resend). Roleplay ignores length caps.
+
+### Archive
+
+Archive a session to make it read-only; unarchive to continue. Destructive deletes confirm in the app UI.
+
+---
+
+## 6. Search (via Agent)
 
 There is **no** separate Search dialog in the header. Project search runs through the **Agent** rail (keyword / substring matching on **saved** content).
 
@@ -179,12 +241,12 @@ Matching is **keyword / substring** based, not semantic search.
 ### Opening the Agent for search or ask
 
 - Use the **Agent** toolbar / header icon (pressed = open) to show or hide the Agent rail; the companion **navigation** icon works the same way for the left sidebar.
-- **Ctrl+K** focuses the Agent input (when no other modal dialog layer is open). See [Keyboard Shortcuts](#8-keyboard-shortcuts).
+- **Ctrl+K** focuses the Agent input (when no other modal dialog layer is open). See [Keyboard Shortcuts](#9-keyboard-shortcuts).
 - With a project in focus, the Agent placeholder invites you to search or ask about that project; unbound (“Global— mode lets you ask about projects by name.
 
 ---
 
-## 6. Agent
+## 7. Agent
 
 ### Settings overview
 
@@ -230,7 +292,7 @@ Attached chapters appear as chips above the input. Click a chip title to open it
 
 ---
 
-## 7. Backup and Restore
+## 8. Backup and Restore
 
 Open **Settings →Data**.
 
@@ -261,7 +323,7 @@ When using the GitHub Release NSIS installer (or one you built yourself):
 
 ---
 
-## 8. Keyboard Shortcuts
+## 9. Keyboard Shortcuts
 
 These shortcuts are **in-app** behaviors while OPALUS is focused. They are not global OS hotkeys.
 

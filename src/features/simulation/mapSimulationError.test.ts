@@ -25,9 +25,22 @@ describe("simulationErrorMessageKey", () => {
     ).toBe("simulation.cast.needAtLeastOne");
     expect(
       simulationErrorMessageKey(
+        err("VALIDATION", "roleplay requires at least one npc participant"),
+      ),
+    ).toBe("simulation.cast.needAtLeastOne");
+    expect(
+      simulationErrorMessageKey(
         err("VALIDATION", "exactly one participant required"),
       ),
     ).toBe("simulation.cast.needAtLeastOne");
+    expect(
+      simulationErrorMessageKey(
+        err(
+          "VALIDATION",
+          "this knowledge entry is already a participant in the session",
+        ),
+      ),
+    ).toBe("simulation.playerIdentity.entryInCast");
     expect(
       simulationErrorMessageKey(err("VALIDATION", "turn already in progress")),
     ).toBe("simulation.error.busy");

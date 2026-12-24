@@ -168,6 +168,46 @@ export function createSimulationParticipant(input: {
   });
 }
 
+/** Create or replace Roleplay player identity (manual fields and/or Knowledge import). */
+export function upsertSimulationUserAvatar(input: {
+  sessionId: string;
+  knowledgeEntryId?: string | null;
+  displayName?: string | null;
+  summary?: string | null;
+  content?: string | null;
+  customFields?: string | null;
+}): Promise<SimulationParticipant> {
+  return invokeCommand<SimulationParticipant>("upsert_simulation_user_avatar", {
+    input: {
+      sessionId: input.sessionId,
+      knowledgeEntryId: input.knowledgeEntryId ?? null,
+      displayName: input.displayName ?? null,
+      summary: input.summary ?? null,
+      content: input.content ?? null,
+      customFields: input.customFields ?? null,
+    },
+  });
+}
+
+/** Edit session-local player identity fields (does not write Knowledge). */
+export function updateSimulationParticipant(input: {
+  id: string;
+  displayName: string;
+  summary?: string | null;
+  content?: string | null;
+  customFields?: string | null;
+}): Promise<SimulationParticipant> {
+  return invokeCommand<SimulationParticipant>("update_simulation_participant", {
+    input: {
+      id: input.id,
+      displayName: input.displayName,
+      summary: input.summary ?? null,
+      content: input.content ?? null,
+      customFields: input.customFields ?? null,
+    },
+  });
+}
+
 export function refreshSimulationParticipant(
   id: string,
 ): Promise<SimulationParticipant> {

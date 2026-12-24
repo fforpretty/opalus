@@ -3,6 +3,7 @@ import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { DialogBackdrop } from "../../components/DialogBackdrop";
 import { EmptyState } from "../../components/EmptyState";
 import { Icon } from "../../components/Icon";
+import { WorkspaceToolbar } from "../../components/WorkspaceToolbar";
 import { useT } from "../../i18n";
 import {
   DEFAULT_WORKSPACE_PANE_DEFAULTS,
@@ -41,7 +42,9 @@ import {
   simulationSendTurn,
   unarchiveSimulationSession,
   updateSceneMemory,
+  updateSimulationParticipant,
   updateSimulationSession,
+  upsertSimulationUserAvatar,
 } from "../../services/simulation";
 import { formatProjectStatus, type Project } from "../../types/project";
 import { WritingSplitLayout } from "../writing/WritingSplitLayout";
@@ -62,11 +65,25 @@ import {
   canAddSimulationParticipant,
   canSendSimulationTurn,
   emptySceneConfig,
+  isRoleplaySimulationMode,
+  npcParticipants,
+  sessionSupportsMemory,
   simulationModeLabelKey,
+  userAvatarParticipant,
 } from "./castConstraints";
+import {
+  countGeneratedStoryChars,
+  isSimulationStoryLength,
+  STORY_LENGTHS,
+  storyLengthProgress,
+} from "./storyLength";
 import { CharacterPickerDialog } from "./CharacterPickerDialog";
 import { ContextUsagePanel } from "./ContextUsagePanel";
 import { CreateSessionDialog } from "./CreateSessionDialog";
+import {
+  ManualIdentityDialog,
+  PlayerIdentityPanel,
+} from "./PlayerIdentityPanel";
 import { SceneMemoryPanel } from "./SceneMemoryPanel";
 import { SimulationRailSection } from "./SimulationRailSection";
 import {
@@ -86,6 +103,7 @@ import {
   latestTurnEditDraft,
 } from "./responseVersions";
 import {
+  participantKnowledgeTarget,
   participantSourceProject,
   participantSummaryLine,
 } from "./snapshotDisplay";
@@ -93,6 +111,8 @@ import {
 type SimulationWorkspaceProps = {
   project: Project;
   onBack: () => void;
+  /** Open a linked Knowledge entry (may be cross-project). */
+  onOpenKnowledgeEntry?: (projectId: string, entryId: string) => void;
 };
 
 type ConfirmState =
@@ -100,13 +120,6 @@ type ConfirmState =
   | { kind: "delete-session"; session: SimulationSession }
   | { kind: "delete-memory"; memoryId: string };
 
-const STORY_LENGTHS: SimulationStoryLength[] = ["short", "medium", "long"];
-
-function isSimulationStoryLength(
-  value: string,
-): value is SimulationStoryLength {
-  return (STORY_LENGTHS as readonly string[]).includes(value);
-}
 
 function latestCompleteActiveAssistant(
   messages: SimulationMessage[],
@@ -157,14 +170,21 @@ function formatUpdatedAt(value: string): string {
 function speakerLabel(
   message: SimulationMessage,
   participants: SimulationParticipant[],
-  youLabel: string,
-  directorLabel: string,
+  labels: {
+    you: string;
+    director: string;
+    assistant: string;
+    system: string;
+  },
 ): string {
   if (message.speaker === "user") {
-    return youLabel;
+    return labels.you;
   }
   if (message.speaker === "director") {
-    return directorLabel;
+    return labels.director;
+  }
+  if (message.speaker === "system") {
+    return labels.system;
   }
   if (message.participant_id) {
     const match = participants.find((item) => item.id === message.participant_id);
@@ -172,10 +192,14 @@ function speakerLabel(
       return match.display_name;
     }
   }
-  return message.speaker;
+  return labels.assistant;
 }
 
-export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProps) {
+export function SimulationWorkspace({
+  project,
+  onBack,
+  onOpenKnowledgeEntry,
+}: SimulationWorkspaceProps) {
   const t = useT();
   const renameTitleId = useId();
   const [layoutEpoch, setLayoutEpoch] = useState(0);
@@ -205,7 +229,6 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
   const [participants, setParticipants] = useState<SimulationParticipant[]>([]);
   const [messages, setMessages] = useState<SimulationMessage[]>([]);
   const [draft, setDraft] = useState("");
-  const [turnInstructionsDraft, setTurnInstructionsDraft] = useState("");
   const [sessionInstructionsDraft, setSessionInstructionsDraft] = useState("");
   const [sessionInstructionsBusy, setSessionInstructionsBusy] = useState(false);
   const [sessionInstructionsError, setSessionInstructionsError] = useState<
@@ -270,11 +293,13 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
   const [editResendOpen, setEditResendOpen] = useState(false);
   const [editTargetId, setEditTargetId] = useState<string | null>(null);
   const [editUserText, setEditUserText] = useState("");
-  const [editTurnInstructions, setEditTurnInstructions] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [createBusy, setCreateBusy] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
+  const [manualIdentityOpen, setManualIdentityOpen] = useState(false);
+  const [playerIdentityBusy, setPlayerIdentityBusy] = useState(false);
   const [pickerBusy, setPickerBusy] = useState(false);
   const [renameId, setRenameId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
@@ -325,6 +350,14 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
     }
     return messages.find((item) => item.id === editTargetId) ?? null;
   }, [editResendOpen, editTargetId, messages]);
+  const npcCast = useMemo(
+    () => npcParticipants(participants),
+    [participants],
+  );
+  const playerAvatar = useMemo(
+    () => userAvatarParticipant(participants),
+    [participants],
+  );
   const excludeEntryIds = useMemo(() => {
     const ids = new Set<string>();
     for (const participant of participants) {
@@ -438,7 +471,11 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
   }
 
   useEffect(() => {
-    if (!activeAssistantVersionKey || activeSession?.mode !== "scene") {
+    if (
+      !activeAssistantVersionKey ||
+      !activeSession ||
+      !sessionSupportsMemory(activeSession.mode)
+    ) {
       setExpectingExtraction(false);
       return;
     }
@@ -477,7 +514,9 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
   const canAddCast =
     activeSession != null &&
     !sessionArchived &&
-    canAddSimulationParticipant(activeSession.mode, participants.length);
+    canAddSimulationParticipant(activeSession.mode, npcCast.length);
+  const showPlayerIdentity =
+    activeSession != null && isRoleplaySimulationMode(activeSession.mode);
 
   const refreshSessions = useCallback(async () => {
     const projectId = project.id;
@@ -573,7 +612,6 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
     setParticipants([]);
     setMessages([]);
     setDraft("");
-    setTurnInstructionsDraft("");
     setSessionInstructionsDraft("");
     setSessionInstructionsError(null);
     setSceneConfigDraft(emptySceneConfig());
@@ -592,6 +630,9 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
     setWorkspaceError(null);
     setCreateOpen(false);
     setPickerOpen(false);
+    setAvatarPickerOpen(false);
+    setManualIdentityOpen(false);
+    setPlayerIdentityBusy(false);
     setRenameId(null);
     setConfirm({ kind: "closed" });
     setShowArchived(false);
@@ -606,7 +647,6 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
     setEditResendOpen(false);
     setEditTargetId(null);
     setEditUserText("");
-    setEditTurnInstructions("");
     if (!activeSessionId) {
       setParticipants([]);
       setMessages([]);
@@ -624,7 +664,6 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
       setSessionInstructionsError(null);
       setSceneConfigDraft(emptySceneConfig());
       setSceneConfigError(null);
-      setTurnInstructionsDraft("");
       return;
     }
     if (syncedInstructionsSessionIdRef.current === activeSessionId) {
@@ -650,12 +689,15 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
     setCreateMemoryKind("fact");
     setMemoryCandidates([]);
     setMemoryExtractions([]);
-    setTurnInstructionsDraft("");
     syncedInstructionsSessionIdRef.current = activeSessionId;
   }, [activeSessionId, sessions]);
 
   useEffect(() => {
-    if (!activeSessionId || activeSession?.mode !== "scene") {
+    if (
+      !activeSessionId ||
+      !activeSession ||
+      !sessionSupportsMemory(activeSession.mode)
+    ) {
       setSceneMemories([]);
       setMemoryCandidates([]);
       setMemoryExtractions([]);
@@ -724,7 +766,11 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
 
   // Poll extraction status while a source job may still be in flight.
   useEffect(() => {
-    if (!activeSessionId || activeSession?.mode !== "scene") {
+    if (
+      !activeSessionId ||
+      !activeSession ||
+      !sessionSupportsMemory(activeSession.mode)
+    ) {
       return;
     }
     if ((activeSession.memory_mode ?? "inherit") === "off") {
@@ -932,6 +978,16 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
     }
   }
 
+  async function reloadParticipants(sessionId: string) {
+    if (activeSessionIdRef.current !== sessionId) {
+      return;
+    }
+    const next = await listSimulationParticipants(sessionId);
+    if (activeSessionIdRef.current === sessionId) {
+      setParticipants(next);
+    }
+  }
+
   async function handleAddParticipant(entryId: string) {
     if (!activeSessionId || !activeSession || !canAddCast || !sessionWritable) {
       return;
@@ -943,12 +999,7 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
         sessionId,
         knowledgeEntryId: entryId,
       });
-      if (activeSessionIdRef.current === sessionId) {
-        const next = await listSimulationParticipants(sessionId);
-        if (activeSessionIdRef.current === sessionId) {
-          setParticipants(next);
-        }
-      }
+      await reloadParticipants(sessionId);
       setPickerOpen(false);
       setWorkspaceError(null);
     } catch (error) {
@@ -989,6 +1040,119 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
     } catch {
       setWorkspaceError(t("simulation.cast.refreshFailed"));
     }
+  }
+
+  async function handleUpsertAvatarFromKnowledge(entryId: string) {
+    if (!activeSessionId || !sessionWritable || !showPlayerIdentity) {
+      return;
+    }
+    const sessionId = activeSessionId;
+    setPickerBusy(true);
+    setPlayerIdentityBusy(true);
+    try {
+      await upsertSimulationUserAvatar({
+        sessionId,
+        knowledgeEntryId: entryId,
+      });
+      await reloadParticipants(sessionId);
+      setAvatarPickerOpen(false);
+      setWorkspaceError(null);
+    } catch (error) {
+      setWorkspaceError(t(simulationErrorMessageKey(error)));
+    } finally {
+      setPickerBusy(false);
+      setPlayerIdentityBusy(false);
+    }
+  }
+
+  async function handleUpsertAvatarManual(draft: {
+    displayName: string;
+    summary: string;
+    content: string;
+    customFields: string;
+  }) {
+    if (!activeSessionId || !sessionWritable || !showPlayerIdentity) {
+      return;
+    }
+    const sessionId = activeSessionId;
+    setPlayerIdentityBusy(true);
+    try {
+      await upsertSimulationUserAvatar({
+        sessionId,
+        displayName: draft.displayName,
+        summary: draft.summary,
+        content: draft.content,
+        customFields: draft.customFields,
+      });
+      await reloadParticipants(sessionId);
+      setManualIdentityOpen(false);
+      setWorkspaceError(null);
+    } catch (error) {
+      setWorkspaceError(t(simulationErrorMessageKey(error)));
+      throw error;
+    } finally {
+      setPlayerIdentityBusy(false);
+    }
+  }
+
+  async function handleEditAvatar(draft: {
+    displayName: string;
+    summary: string;
+    content: string;
+    customFields: string;
+  }) {
+    if (!activeSessionId || !playerAvatar || !sessionWritable) {
+      return;
+    }
+    const sessionId = activeSessionId;
+    setPlayerIdentityBusy(true);
+    try {
+      const updated = await updateSimulationParticipant({
+        id: playerAvatar.id,
+        displayName: draft.displayName,
+        summary: draft.summary,
+        content: draft.content,
+        customFields: draft.customFields,
+      });
+      if (activeSessionIdRef.current === sessionId) {
+        setParticipants((prev) =>
+          prev.map((item) => (item.id === updated.id ? updated : item)),
+        );
+        setWorkspaceError(null);
+      }
+    } catch (error) {
+      setWorkspaceError(t(simulationErrorMessageKey(error)));
+      throw error;
+    } finally {
+      setPlayerIdentityBusy(false);
+    }
+  }
+
+  async function handleClearAvatar() {
+    if (!activeSessionId || !playerAvatar || !sessionWritable) {
+      return;
+    }
+    const sessionId = activeSessionId;
+    const avatarId = playerAvatar.id;
+    setPlayerIdentityBusy(true);
+    try {
+      await deleteSimulationParticipant(avatarId);
+      if (activeSessionIdRef.current === sessionId) {
+        setParticipants((prev) => prev.filter((item) => item.id !== avatarId));
+      }
+      setWorkspaceError(null);
+    } catch (error) {
+      setWorkspaceError(t(simulationErrorMessageKey(error)));
+    } finally {
+      setPlayerIdentityBusy(false);
+    }
+  }
+
+  async function handleRefreshAvatar() {
+    if (!activeSessionId || !playerAvatar || !sessionWritable) {
+      return;
+    }
+    await handleRefreshParticipant(playerAvatar.id);
   }
 
   async function handleSaveSessionInstructions() {
@@ -1066,7 +1230,7 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
     if (!activeSession || memoryModeBusy || !sessionWritable) {
       return;
     }
-    if (activeSession.mode !== "scene") {
+    if (!sessionSupportsMemory(activeSession.mode)) {
       return;
     }
     setMemoryModeBusy(true);
@@ -1395,17 +1559,11 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
     ) {
       return;
     }
-    const typedText = draft.trim();
-    const turnNotes = turnInstructionsDraft.trim();
-    const isScene = activeSession.mode === "scene";
-    // Scene may send with turn director notes alone; Roleplay still needs a user line.
-    const text =
-      typedText ||
-      (isScene && turnNotes ? t("simulation.input.sceneAdvanceCue") : "");
+    const text = draft.trim();
     if (!text) {
       return;
     }
-    if (!canSendSimulationTurn(activeSession.mode, participants.length)) {
+    if (!canSendSimulationTurn(activeSession.mode, npcCast.length)) {
       setWorkspaceError(t("simulation.cast.needAtLeastOne"));
       return;
     }
@@ -1414,12 +1572,11 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
     setSending(true);
     setWorkspaceError(null);
     setDraft("");
-    setTurnInstructionsDraft("");
     try {
       const result = await simulationSendTurn({
         sessionId,
         userText: text,
-        turnInstructions: turnNotes || null,
+        turnInstructions: null,
       });
       if (
         activeSessionIdRef.current !== sessionId ||
@@ -1462,7 +1619,6 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
         projectIdRef.current === project.id
       ) {
         setDraft(text);
-        setTurnInstructionsDraft(turnNotes);
         setWorkspaceError(t(simulationErrorMessageKey(error)));
         void loadThread(sessionId);
       }
@@ -1597,8 +1753,15 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
       return;
     }
     setEditTargetId(target.id);
-    setEditUserText(draftValues.userText);
-    setEditTurnInstructions(draftValues.turnInstructions);
+    // Older turns may have split director notes + user text; merge into one field.
+    const advanceCue = t("simulation.input.sceneAdvanceCue");
+    const userPart =
+      draftValues.userText.trim() === advanceCue
+        ? ""
+        : draftValues.userText.trim();
+    const notesPart = draftValues.turnInstructions.trim();
+    const merged = [notesPart, userPart].filter(Boolean).join("\n\n");
+    setEditUserText(merged || draftValues.userText);
     setEditResendOpen(true);
     setWorkspaceError(null);
   }
@@ -1610,11 +1773,10 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
     setEditResendOpen(false);
     setEditTargetId(null);
     setEditUserText("");
-    setEditTurnInstructions("");
   }
 
   async function handleSubmitEditResend(target: SimulationMessage) {
-    if (!activeSessionId || !sessionWritable || turnBusy) {
+    if (!activeSessionId || !activeSession || !sessionWritable || turnBusy) {
       return;
     }
     const text = editUserText.trim();
@@ -1622,7 +1784,6 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
       return;
     }
     const sessionId = activeSessionId;
-    const notes = editTurnInstructions.trim();
     setEditResending(true);
     setWorkspaceError(null);
     try {
@@ -1630,7 +1791,7 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
         sessionId,
         assistantMessageId: target.id,
         userText: text,
-        turnInstructions: notes || null,
+        turnInstructions: null,
       });
       if (
         activeSessionIdRef.current !== sessionId ||
@@ -1646,7 +1807,6 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
         setEditResendOpen(false);
         setEditTargetId(null);
         setEditUserText("");
-        setEditTurnInstructions("");
       }
       // Reload so user/director active flags match the backend (incl. cleared notes).
       void loadThread(sessionId);
@@ -1684,112 +1844,102 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
 
   const castHint =
     activeSession &&
-    !canSendSimulationTurn(activeSession.mode, participants.length)
+    !canSendSimulationTurn(activeSession.mode, npcCast.length)
       ? t("simulation.cast.needAtLeastOne")
       : null;
-  const canComposeSend =
-    draft.trim().length > 0 ||
-    (activeSession?.mode === "scene" &&
-      turnInstructionsDraft.trim().length > 0);
+  const sceneStoryProgress =
+    activeSession?.mode === "scene"
+      ? storyLengthProgress(
+          activeSession.story_length ?? "medium",
+          countGeneratedStoryChars(messages),
+        )
+      : null;
+  const storyLengthBlocksSend = sceneStoryProgress?.atCap === true;
+  const canComposeSend = draft.trim().length > 0 && !storyLengthBlocksSend;
 
   return (
     <div className="simulation-workspace">
-      <header className="simulation-workspace__toolbar">
-        <div className="simulation-workspace__toolbar-start">
-          <button
-            type="button"
-            className="button--ghost button--sm simulation-workspace__back"
-            onClick={onBack}
-          >
-            <Icon name="arrowLeft" size={14} />
-            {t("simulation.workspace.back")}
-          </button>
-          <div className="simulation-workspace__heading">
-            <div className="simulation-workspace__heading-row">
-              <h2 className="simulation-workspace__title">{project.name}</h2>
-              <span className="status-chip" data-status={project.status}>
-                {formatProjectStatus(project.status)}
-              </span>
-            </div>
-            {project.description ? (
-              <p
-                className="simulation-workspace__meta"
-                title={project.description}
-              >
-                {project.description}
-              </p>
-            ) : null}
-          </div>
-        </div>
-        <div className="simulation-workspace__toolbar-end">
-          <button
-            type="button"
-            className={
-              sessionsOpen
-                ? "icon-button simulation-workspace__pane-toggle is-active"
-                : "icon-button simulation-workspace__pane-toggle"
-            }
-            aria-pressed={sessionsOpen}
-            aria-label={
-              sessionsOpen
-                ? t("simulation.workspace.hideSessions")
-                : t("simulation.workspace.showSessions")
-            }
-            title={
-              sessionsOpen
-                ? t("simulation.workspace.hideSessions")
-                : t("simulation.workspace.showSessions")
-            }
-            onClick={toggleSessions}
-          >
-            <Icon name="sidebar" size={16} />
-          </button>
-          <button
-            type="button"
-            className={
-              threadOpen
-                ? "icon-button simulation-workspace__pane-toggle is-active"
-                : "icon-button simulation-workspace__pane-toggle"
-            }
-            aria-pressed={threadOpen}
-            aria-label={
-              threadOpen
-                ? t("simulation.workspace.hideThread")
-                : t("simulation.workspace.showThread")
-            }
-            title={
-              threadOpen
-                ? t("simulation.workspace.hideThread")
-                : t("simulation.workspace.showThread")
-            }
-            onClick={toggleThread}
-          >
-            <Icon name="writing" size={16} />
-          </button>
-          <button
-            type="button"
-            className={
-              settingsOpen
-                ? "icon-button simulation-workspace__pane-toggle is-active"
-                : "icon-button simulation-workspace__pane-toggle"
-            }
-            aria-pressed={settingsOpen}
-            aria-label={
-              settingsOpen
-                ? t("simulation.workspace.hideSettings")
-                : t("simulation.workspace.showSettings")
-            }
-            title={
-              settingsOpen
-                ? t("simulation.workspace.hideSettings")
-                : t("simulation.workspace.showSettings")
-            }
-            onClick={toggleSettings}
-          >
-            <Icon name="panel" size={16} />
-          </button>
-        </div>
-      </header>
+      <WorkspaceToolbar
+        backLabel={t("simulation.workspace.back")}
+        onBack={onBack}
+        title={project.name}
+        status={
+          <span className="status-chip" data-status={project.status}>
+            {formatProjectStatus(project.status)}
+          </span>
+        }
+        description={project.description}
+        end={
+          <>
+            <button
+              type="button"
+              className={
+                sessionsOpen
+                  ? "icon-button simulation-workspace__pane-toggle is-active"
+                  : "icon-button simulation-workspace__pane-toggle"
+              }
+              aria-pressed={sessionsOpen}
+              aria-label={
+                sessionsOpen
+                  ? t("simulation.workspace.hideSessions")
+                  : t("simulation.workspace.showSessions")
+              }
+              title={
+                sessionsOpen
+                  ? t("simulation.workspace.hideSessions")
+                  : t("simulation.workspace.showSessions")
+              }
+              onClick={toggleSessions}
+            >
+              <Icon name="sidebar" size={16} />
+            </button>
+            <button
+              type="button"
+              className={
+                threadOpen
+                  ? "icon-button simulation-workspace__pane-toggle is-active"
+                  : "icon-button simulation-workspace__pane-toggle"
+              }
+              aria-pressed={threadOpen}
+              aria-label={
+                threadOpen
+                  ? t("simulation.workspace.hideThread")
+                  : t("simulation.workspace.showThread")
+              }
+              title={
+                threadOpen
+                  ? t("simulation.workspace.hideThread")
+                  : t("simulation.workspace.showThread")
+              }
+              onClick={toggleThread}
+            >
+              <Icon name="writing" size={16} />
+            </button>
+            <button
+              type="button"
+              className={
+                settingsOpen
+                  ? "icon-button simulation-workspace__pane-toggle is-active"
+                  : "icon-button simulation-workspace__pane-toggle"
+              }
+              aria-pressed={settingsOpen}
+              aria-label={
+                settingsOpen
+                  ? t("simulation.workspace.hideSettings")
+                  : t("simulation.workspace.showSettings")
+              }
+              title={
+                settingsOpen
+                  ? t("simulation.workspace.hideSettings")
+                  : t("simulation.workspace.showSettings")
+              }
+              onClick={toggleSettings}
+            >
+              <Icon name="panel" size={16} />
+            </button>
+          </>
+        }
+      />
 
       {listError ? (
         <p className="status status--error banner-error">{listError}</p>
@@ -1817,7 +1967,7 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
             <h2 className="rail-title">{t("simulation.sessions.title")}</h2>
             <button
               type="button"
-              className="button--primary"
+              className="button--quiet button--sm"
               onClick={() => {
                 setCreateError(null);
                 setCreateOpen(true);
@@ -1877,7 +2027,7 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
                     <div className="simulation-session__actions">
                       <button
                         type="button"
-                        className="button--ghost"
+                        className="icon-button"
                         title={
                           archived
                             ? t("simulation.sessions.unarchive")
@@ -1890,7 +2040,7 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
                       </button>
                       <button
                         type="button"
-                        className="button--ghost"
+                        className="icon-button"
                         title={t("simulation.sessions.rename")}
                         disabled={archived}
                         onClick={() => {
@@ -1902,7 +2052,7 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
                       </button>
                       <button
                         type="button"
-                        className="button--ghost"
+                        className="icon-button icon-button--danger"
                         title={t("simulation.sessions.delete")}
                         onClick={() =>
                           setConfirm({ kind: "delete-session", session })
@@ -1953,12 +2103,12 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
                   <p className="settings-note">{t("simulation.messages.empty")}</p>
                 ) : (
                   timelineMessages.map((message) => {
-                    const label = speakerLabel(
-                      message,
-                      participants,
-                      t("simulation.messages.you"),
-                      t("simulation.messages.director"),
-                    );
+                    const label = speakerLabel(message, participants, {
+                      you: t("simulation.messages.you"),
+                      director: t("simulation.messages.director"),
+                      assistant: t("simulation.messages.assistant"),
+                      system: t("simulation.messages.system"),
+                    });
                     const statusClass =
                       message.status === "pending"
                         ? "is-pending"
@@ -2100,7 +2250,8 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
                               disabled={
                                 turnBusy ||
                                 editResendOpen ||
-                                regenerateTarget == null
+                                regenerateTarget == null ||
+                                storyLengthBlocksSend
                               }
                               onClick={() => {
                                 if (regenerateTarget) {
@@ -2173,26 +2324,20 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
                   <h3 className="simulation-thread__edit-title">
                     {t("simulation.versions.editTitle")}
                   </h3>
-                  <label className="field simulation-thread__director-field">
-                    <span>{t("simulation.input.turnInstructions")}</span>
-                    <textarea
-                      rows={2}
-                      value={editTurnInstructions}
-                      placeholder={t(
-                        "simulation.input.turnInstructionsPlaceholder",
-                      )}
-                      disabled={editResending}
-                      onChange={(event) =>
-                        setEditTurnInstructions(event.target.value)
-                      }
-                    />
-                  </label>
                   <label className="field">
-                    <span>{t("simulation.input.userLine")}</span>
+                    <span>
+                      {activeSession.mode === "scene"
+                        ? t("simulation.input.writerIntervention")
+                        : t("simulation.input.userLine")}
+                    </span>
                     <textarea
                       rows={3}
                       value={editUserText}
-                      placeholder={t("simulation.input.placeholder")}
+                      placeholder={
+                        activeSession.mode === "scene"
+                          ? t("simulation.input.writerInterventionPlaceholder")
+                          : t("simulation.input.placeholder")
+                      }
                       disabled={editResending}
                       onChange={(event) => setEditUserText(event.target.value)}
                     />
@@ -2227,23 +2372,6 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
                 </div>
               ) : (
                 <div className="simulation-thread__composer">
-                  <label className="field simulation-thread__director-field">
-                    <span>{t("simulation.input.turnInstructions")}</span>
-                    <textarea
-                      rows={2}
-                      value={turnInstructionsDraft}
-                      placeholder={t(
-                        "simulation.input.turnInstructionsPlaceholder",
-                      )}
-                      disabled={turnBusy}
-                      onChange={(event) =>
-                        setTurnInstructionsDraft(event.target.value)
-                      }
-                    />
-                    <span className="settings-note">
-                      {t("simulation.input.turnInstructionsHint")}
-                    </span>
-                  </label>
                   <label className="field">
                     <span>
                       {activeSession.mode === "scene"
@@ -2273,6 +2401,13 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
                       }}
                     />
                   </label>
+                  {storyLengthBlocksSend ? (
+                    <p className="status status--error">
+                      {t("simulation.storyLength.atCap")}
+                    </p>
+                  ) : sceneStoryProgress?.softWarn ? (
+                    <p className="status">{t("simulation.storyLength.softWarn")}</p>
+                  ) : null}
                   <div className="simulation-thread__composer-actions">
                     {turnBusy ? (
                       <button type="button" onClick={() => void handleCancel()}>
@@ -2290,9 +2425,6 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
                         : t("simulation.input.send")}
                     </button>
                   </div>
-                  <p className="settings-note">
-                    {t("simulation.input.cancelHint")}
-                  </p>
                 </div>
               )}
             </>
@@ -2314,15 +2446,37 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
             />
           ) : (
             <div className="simulation-workspace__settings-stack">
+          {showPlayerIdentity ? (
+            <SimulationRailSection
+              title={t("simulation.playerIdentity.title")}
+              open={railSections.playerIdentity}
+              onToggle={() => toggleRailSection("playerIdentity")}
+              meta={playerAvatar ? "1" : null}
+            >
+              <PlayerIdentityPanel
+                avatar={playerAvatar}
+                sessionWritable={sessionWritable}
+                busy={playerIdentityBusy || pickerBusy}
+                fallbackProjectId={project.id}
+                knowledgeTarget={
+                  playerAvatar
+                    ? participantKnowledgeTarget(playerAvatar, project.id)
+                    : null
+                }
+                onOpenKnowledgeEntry={onOpenKnowledgeEntry}
+                onWriteManual={() => setManualIdentityOpen(true)}
+                onPickKnowledge={() => setAvatarPickerOpen(true)}
+                onEdit={handleEditAvatar}
+                onRefresh={handleRefreshAvatar}
+                onClear={handleClearAvatar}
+              />
+            </SimulationRailSection>
+          ) : null}
           <SimulationRailSection
             title={t("simulation.cast.title")}
             open={railSections.cast}
             onToggle={() => toggleRailSection("cast")}
-            meta={
-              activeSession && participants.length > 0
-                ? String(participants.length)
-                : null
-            }
+            meta={npcCast.length > 0 ? String(npcCast.length) : null}
             actions={
               <button
                 type="button"
@@ -2338,17 +2492,37 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
           {castHint && !sessionArchived ? (
             <p className="settings-note">{castHint}</p>
           ) : null}
-          {participants.length === 0 ? (
+          {npcCast.length === 0 ? (
             <p className="settings-note">{t("simulation.cast.empty")}</p>
           ) : (
             <ul className="simulation-cast-list">
-              {participants.map((participant) => {
+              {npcCast.map((participant) => {
                 const summary = participantSummaryLine(participant);
                 const sourceProject = participantSourceProject(participant);
+                const knowledgeTarget = participantKnowledgeTarget(
+                  participant,
+                  project.id,
+                );
                 return (
                   <li key={participant.id} className="simulation-cast-card">
                     <div>
-                      <strong>{participant.display_name}</strong>
+                      {knowledgeTarget && onOpenKnowledgeEntry ? (
+                        <button
+                          type="button"
+                          className="simulation-cast-card__name"
+                          title={t("simulation.cast.openInKnowledge")}
+                          onClick={() =>
+                            onOpenKnowledgeEntry(
+                              knowledgeTarget.projectId,
+                              knowledgeTarget.entryId,
+                            )
+                          }
+                        >
+                          {participant.display_name}
+                        </button>
+                      ) : (
+                        <strong>{participant.display_name}</strong>
+                      )}
                       {sourceProject ? (
                         <p className="simulation-cast-card__source">
                           {t("simulation.cast.fromProject").replace(
@@ -2513,6 +2687,32 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
                 <p className="settings-note">
                   {t(`simulation.storyLength.${storyLengthDraft}.detail`)}
                 </p>
+                {sceneStoryProgress ? (
+                  <p
+                    className={
+                      sceneStoryProgress.atCap
+                        ? "status status--error"
+                        : sceneStoryProgress.softWarn
+                          ? "status"
+                          : "settings-note"
+                    }
+                  >
+                    {sceneStoryProgress.cap == null
+                      ? t("simulation.storyLength.progressUnlimited", {
+                          used: String(sceneStoryProgress.used),
+                        })
+                      : t("simulation.storyLength.progress", {
+                          used: String(sceneStoryProgress.used),
+                          cap: String(sceneStoryProgress.cap),
+                        })}
+                    {sceneStoryProgress.softWarn
+                      ? ` ${t("simulation.storyLength.softWarn")}`
+                      : ""}
+                    {sceneStoryProgress.atCap
+                      ? ` ${t("simulation.storyLength.atCap")}`
+                      : ""}
+                  </p>
+                ) : null}
                 {storyLengthError ? (
                   <p className="status status--error">{storyLengthError}</p>
                 ) : null}
@@ -2536,7 +2736,7 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
 
                 </SimulationRailSection>
               ) : null}
-              {activeSession.mode === "scene" ? (
+              {sessionSupportsMemory(activeSession.mode) ? (
                 <SimulationRailSection
                   title={t("simulation.memory.title")}
                   open={railSections.memory}
@@ -2645,6 +2845,26 @@ export function SimulationWorkspace({ project, onBack }: SimulationWorkspaceProp
           onSelect={(candidate) =>
             void handleAddParticipant(candidate.entry_id)
           }
+        />
+      ) : null}
+
+      {avatarPickerOpen && activeSession ? (
+        <CharacterPickerDialog
+          projectId={project.id}
+          busy={pickerBusy || playerIdentityBusy}
+          excludeEntryIds={excludeEntryIds}
+          onCancel={() => setAvatarPickerOpen(false)}
+          onSelect={(candidate) =>
+            void handleUpsertAvatarFromKnowledge(candidate.entry_id)
+          }
+        />
+      ) : null}
+
+      {manualIdentityOpen && activeSession ? (
+        <ManualIdentityDialog
+          busy={playerIdentityBusy}
+          onCancel={() => setManualIdentityOpen(false)}
+          onSubmit={handleUpsertAvatarManual}
         />
       ) : null}
 

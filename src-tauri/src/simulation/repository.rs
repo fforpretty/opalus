@@ -232,6 +232,51 @@ pub fn delete_participant(connection: &Connection, id: &str) -> Result<(), AppEr
     Ok(())
 }
 
+pub fn get_user_avatar_for_session(
+    connection: &Connection,
+    session_id: &str,
+) -> Result<Option<SimulationParticipant>, AppError> {
+    connection
+        .query_row(
+            "SELECT id, session_id, knowledge_entry_id, display_name, snapshot_json,
+                    snapshot_entry_updated_at, role, sort_order, created_at
+             FROM simulation_participants
+             WHERE session_id = ?1 AND role = 'user_avatar'
+             LIMIT 1",
+            [session_id],
+            map_participant,
+        )
+        .optional()
+        .map_err(AppError::from)
+}
+
+pub fn delete_user_avatar_for_session(
+    connection: &Connection,
+    session_id: &str,
+) -> Result<usize, AppError> {
+    let changed = connection.execute(
+        "DELETE FROM simulation_participants
+         WHERE session_id = ?1 AND role = 'user_avatar'",
+        [session_id],
+    )?;
+    Ok(changed)
+}
+
+/// True when the knowledge entry is already cast as any role in this session.
+pub fn session_has_entry(
+    connection: &Connection,
+    session_id: &str,
+    knowledge_entry_id: &str,
+) -> Result<bool, AppError> {
+    let count: i64 = connection.query_row(
+        "SELECT COUNT(*) FROM simulation_participants
+         WHERE session_id = ?1 AND knowledge_entry_id = ?2",
+        params![session_id, knowledge_entry_id],
+        |row| row.get(0),
+    )?;
+    Ok(count > 0)
+}
+
 pub fn insert_message(connection: &Connection, message: &SimulationMessage) -> Result<(), AppError> {
     connection.execute(
         "INSERT INTO simulation_messages (
@@ -276,6 +321,23 @@ pub fn list_messages_by_session(
         messages.push(row?);
     }
     Ok(messages)
+}
+
+/// Unicode scalar count of active complete assistant bodies (Scene generated text).
+pub fn count_active_complete_assistant_chars(
+    connection: &Connection,
+    session_id: &str,
+) -> Result<usize, AppError> {
+    let messages = list_messages_by_session(connection, session_id)?;
+    Ok(messages
+        .iter()
+        .filter(|m| {
+            m.speaker == SimulationSpeaker::Assistant
+                && m.status == SimulationMessageStatus::Complete
+                && m.is_active_version
+        })
+        .map(|m| m.content.chars().count())
+        .sum())
 }
 
 pub fn list_messages_by_response_group(

@@ -349,11 +349,11 @@ IPC: `agent_list_sessions` / `agent_create_session` / `agent_delete_session` / `
 
 ### 3.6 Story Simulation (`simulation_*`)
 
-**Status:** Migrations `0018`–`0029` (Story Simulation through Phase 2.3.1 Story Length). Independent of `agent_chat_sessions`.
+**Status:** Migrations `0018`–`0030` (Story Simulation through Phase 2.3.4 Story Length caps). Independent of `agent_chat_sessions`.
 
 #### `simulation_sessions`
 
-Project-scoped RP session. Modes: `roleplay` | `character_rp` | `multi_rp` | `scene` | `interactive`. Playable: `roleplay` (+ legacy RP) and `scene`. `interactive` remains schema-reserved. Status: `active` | `archived`. Fields include `scene_brief` (Roleplay optional brief), `session_instructions` (director notes; migration `0019`), `scene_config_json` (SceneConfig JSON; migration `0024`; `{}` for non-scene), `memory_mode` (`inherit` | `auto` | `hybrid` | `off`; migration `0025`; Scene-only semantics), `story_length` (`short` | `medium` | `long`; migration `0029`; default `medium`; Scene UI/settings; drives `limits_for` context budgets and `strategy_for` extraction prompts/max_items on Scene turns; Roleplay stores default and ignores at runtime), optional `provider_model`.
+Project-scoped RP session. Modes: `roleplay` | `character_rp` | `multi_rp` | `scene` | `interactive`. Playable: `roleplay` (+ legacy RP) and `scene`. `interactive` remains schema-reserved. Status: `active` | `archived`. Fields include `scene_brief` (Roleplay optional brief), `session_instructions` (director notes; migration `0019`), `scene_config_json` (SceneConfig JSON; migration `0024`; `{}` for non-scene), `memory_mode` (`inherit` | `auto` | `hybrid` | `off`; migration `0025`; Roleplay + Scene), `story_length` (`short` | `medium` | `long` | `unlimited`; migrations `0029`/`0030`; default `medium`; Scene UI/settings; drives `limits_for` / `strategy_for`; hard generated-character caps for Short/Medium/Long on active complete assistant text; `unlimited` uses Long strategy with no hard stop; Roleplay stores default and ignores caps), optional `provider_model`.
 
 #### `simulation_scene_memories`
 
@@ -368,6 +368,8 @@ Extraction ledger + Hybrid queue (migration `0028`). Unique `(session_id, source
 #### `simulation_participants`
 
 Cast rows for a session. Soft-link `knowledge_entry_id` (no FK so entry delete keeps history). `snapshot_json` freezes the card at add/refresh time. Role: `npc` | `user_avatar` | `narrator`. Cross-project entry ids are allowed (ADR-036); ownership of the source entry is unchanged.
+
+**Roleplay player identity (`user_avatar`, ADR-043):** At most one per session (partial unique index, migration `0031`). Optional; may be freeform (`knowledge_entry_id` null) or imported from Knowledge. Session-local edits update the snapshot only (no Knowledge write-back). Send/Continue cast gates and AI portrayal use **NPC** rows only — `user_avatar` is injected as the human’s identity card. Scene rejects `user_avatar`. `narrator` remains unused.
 
 #### `simulation_messages`
 

@@ -1,6 +1,6 @@
 //! Story Simulation generation engine (Phase 1.3).
 //!
-//! Reuses enabled provider + keyring + `ChatCompletionsAdapter.complete()`.
+//! Reuses enabled provider + keyring + `ChatCompletionsAdapter.complete_cancellable()`.
 //! Never holds the SQLite mutex during HTTP. Independent of Agent Runtime.
 
 use std::collections::{HashMap, HashSet};
@@ -218,8 +218,8 @@ impl Drop for TurnGuard {
     }
 }
 
-/// Soft cancel: marks the in-flight turn so its result is discarded after HTTP returns.
-/// Does **not** abort the network request (ureq has no abort API).
+/// Cancel an in-flight turn: sets the cooperative cancel flag so the provider
+/// call aborts its HTTP request and finalize stores `[Cancelled]`.
 ///
 /// Returns `true` only when a cancel signal was delivered to a still-active turn.
 /// If the turn already finished (Guard released), returns `false`.
@@ -375,10 +375,11 @@ pub fn send_turn_with_limits(
             )?
         };
 
-        let completion = call_provider(credentials, chat, &prepared);
+        let completion = call_provider(credentials, chat, &prepared, &_guard.cancel);
 
         // Re-read cancel immediately before terminal write to shrink cancel/finalize races.
-        let cancelled = _guard.is_cancelled();
+        let cancelled = _guard.is_cancelled()
+            || matches!(&completion, Err(AppError::AiCancelled));
         let assistant_message = {
             let connection = db_lock::lock_db(db)?;
             finalize_assistant(
@@ -493,8 +494,10 @@ pub fn regenerate_turn_with_limits(
             )?
         };
 
-        let completion = call_provider(credentials, chat, &prepared.turn);
-        let cancelled = _guard.is_cancelled();
+        let completion =
+            call_provider(credentials, chat, &prepared.turn, &_guard.cancel);
+        let cancelled = _guard.is_cancelled()
+            || matches!(&completion, Err(AppError::AiCancelled));
         let assistant_message = {
             let connection = db_lock::lock_db(db)?;
             // Activate only on successful completion; failure/cancel keep prior active version.
@@ -621,8 +624,10 @@ pub fn continue_turn_with_limits(
                 prepared.assistant_participant_id.clone(),
             )?
         };
-        let completion = call_provider(credentials, chat, &prepared.turn);
-        let cancelled = _guard.is_cancelled();
+        let completion =
+            call_provider(credentials, chat, &prepared.turn, &_guard.cancel);
+        let cancelled = _guard.is_cancelled()
+            || matches!(&completion, Err(AppError::AiCancelled));
         let prior_content = prepared.prior_assistant_content;
         let merged_completion = match completion {
             Ok(text) => Ok(merge_continued_content(&prior_content, &text)),
@@ -747,8 +752,10 @@ pub fn edit_resend_turn_with_limits(
                 prepared.assistant_participant_id.clone(),
             )?
         };
-        let completion = call_provider(credentials, chat, &prepared.turn);
-        let cancelled = _guard.is_cancelled();
+        let completion =
+            call_provider(credentials, chat, &prepared.turn, &_guard.cancel);
+        let cancelled = _guard.is_cancelled()
+            || matches!(&completion, Err(AppError::AiCancelled));
         let assistant_message = {
             let connection = db_lock::lock_db(db)?;
             // Activate assistant + edited inputs in one step so a partial success
@@ -840,7 +847,7 @@ pub fn edit_resend_turn_with_limits(
     result
 }
 
-/// Scene replies never attach a participant. Roleplay attaches the sole cast member.
+/// Scene replies never attach a participant. Roleplay attaches the sole NPC cast member.
 fn assistant_participant_id_for_cast(
     mode: crate::simulation::models::SimulationMode,
     participants: &[crate::simulation::models::SimulationParticipant],
@@ -848,8 +855,9 @@ fn assistant_participant_id_for_cast(
     if mode == crate::simulation::models::SimulationMode::Scene {
         return None;
     }
-    if participants.len() == 1 {
-        participants.first().map(|p| p.id.clone())
+    let npcs = crate::simulation::prompt::npc_participants(participants);
+    if npcs.len() == 1 {
+        npcs.first().map(|p| p.id.clone())
     } else {
         None
     }
@@ -1076,6 +1084,9 @@ fn prepare_continue(
     let turn_instructions = resolved.turn_instructions;
     let existing = resolved.all_messages;
     let anchor_seq = resolved.anchor_user.seq;
+
+    // Continue appends generated text — same hard stop as a new turn.
+    service::require_story_length_room(connection, &session)?;
 
     let session_instructions = session.session_instructions.clone();
     let participants = repository::list_participants_by_session(connection, &session.id)?;
@@ -1607,6 +1618,7 @@ fn prepare_turn(
     project_guard::require_writable_project(connection, &session.project_id)?;
     service::require_active_session(&session)?;
     prompt::require_supported_mode(session.mode)?;
+    service::require_story_length_room(connection, &session)?;
 
     let participants = repository::list_participants_by_session(connection, &session.id)?;
     prompt::validate_cast_for_mode(session.mode, &participants)?;
@@ -1809,7 +1821,7 @@ fn schedule_memory_extract_if_needed(
     provider: &crate::models::AiProviderConfig,
     model: &str,
 ) {
-    if session.mode != SimulationMode::Scene {
+    if !session.mode.supports_memory() {
         return;
     }
     let global = global_memory_mode.unwrap_or(SimulationGlobalMemoryMode::DEFAULT);
@@ -1831,6 +1843,7 @@ fn call_provider(
     credentials: &impl CredentialPort,
     chat: &impl ChatCompletionsClient,
     prepared: &PreparedTurn,
+    cancel: &AtomicBool,
 ) -> Result<String, AppError> {
     let api_key = credentials
         .get(&prepared.provider.id)
@@ -1848,7 +1861,7 @@ fn call_provider(
         temperature: Some(SIMULATION_TEMPERATURE),
         max_tokens: Some(SIMULATION_MAX_TOKENS),
     };
-    let result = chat.complete(&request)?;
+    let result = chat.complete_cancellable(&request, cancel)?;
     let content = result.content.trim().to_string();
     if content.is_empty() {
         return Err(AppError::AiProtocol);
@@ -1992,6 +2005,39 @@ mod tests {
             if self.delay_ms > 0 {
                 std::thread::sleep(std::time::Duration::from_millis(self.delay_ms));
             }
+            self.finish_complete(request)
+        }
+
+        fn complete_cancellable(
+            &self,
+            request: &ChatCompletionRequest,
+            cancel: &AtomicBool,
+        ) -> Result<ChatCompletionResult, AppError> {
+            if cancel.load(Ordering::SeqCst) {
+                return Err(AppError::AiCancelled);
+            }
+            if self.delay_ms > 0 {
+                let deadline = std::time::Instant::now()
+                    + std::time::Duration::from_millis(self.delay_ms);
+                while std::time::Instant::now() < deadline {
+                    if cancel.load(Ordering::SeqCst) {
+                        return Err(AppError::AiCancelled);
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(10));
+                }
+            }
+            if cancel.load(Ordering::SeqCst) {
+                return Err(AppError::AiCancelled);
+            }
+            self.finish_complete(request)
+        }
+    }
+
+    impl FixedChat {
+        fn finish_complete(
+            &self,
+            request: &ChatCompletionRequest,
+        ) -> Result<ChatCompletionResult, AppError> {
             *self.last.lock().expect("lock") = Some(ChatCompletionRequest {
                 base_url: request.base_url.clone(),
                 model: request.model.clone(),

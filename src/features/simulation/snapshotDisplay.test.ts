@@ -2,11 +2,15 @@ import { describe, expect, it } from "vitest";
 import type { SimulationParticipant } from "../../types/simulation";
 import {
   parseParticipantSnapshot,
+  participantKnowledgeTarget,
   participantSourceProject,
   participantSummaryLine,
 } from "./snapshotDisplay";
 
-function participant(snapshot_json: string): SimulationParticipant {
+function participant(
+  snapshot_json: string,
+  overrides: Partial<SimulationParticipant> = {},
+): SimulationParticipant {
   return {
     id: "p1",
     session_id: "s1",
@@ -17,6 +21,7 @@ function participant(snapshot_json: string): SimulationParticipant {
     role: "npc",
     sort_order: 0,
     created_at: "2026-01-01T00:00:00Z",
+    ...overrides,
   };
 }
 
@@ -73,5 +78,48 @@ describe("snapshotDisplay", () => {
       }),
     );
     expect(participantSourceProject(legacy)).toBe("");
+  });
+
+  it("resolves knowledge deep-link from snapshot project or fallback", () => {
+    const cross = participant(
+      JSON.stringify({
+        knowledge_entry_id: "e1",
+        name: "Ava",
+        summary: "Quiet",
+        content: "full",
+        custom_fields: "{}",
+        type_id: "t1",
+        type_name: "Character",
+        project_id: "p-other",
+        project_name: "Book B",
+        updated_at: "2026-01-01T00:00:00Z",
+      }),
+    );
+    expect(participantKnowledgeTarget(cross, "p-current")).toEqual({
+      projectId: "p-other",
+      entryId: "e1",
+    });
+
+    const legacy = participant(
+      JSON.stringify({
+        knowledge_entry_id: "e1",
+        name: "Ava",
+        summary: "Quiet",
+        content: "full",
+        custom_fields: "{}",
+        type_id: "t1",
+        type_name: "Character",
+        updated_at: "2026-01-01T00:00:00Z",
+      }),
+    );
+    expect(participantKnowledgeTarget(legacy, "p-current")).toEqual({
+      projectId: "p-current",
+      entryId: "e1",
+    });
+
+    const manual = participant("{}", {
+      knowledge_entry_id: null,
+    });
+    expect(participantKnowledgeTarget(manual, "p-current")).toBeNull();
   });
 });

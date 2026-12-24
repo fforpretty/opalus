@@ -4,6 +4,7 @@
 //! Callers supply `base_url`, `model`, `api_key`, and `messages`.
 
 use std::io::Read;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -120,11 +121,38 @@ impl Default for ChatCompletionsAdapter {
 /// Minimal seam so AIService tests can replace HTTP without a plugin framework.
 pub trait ChatCompletionsClient {
     fn complete(&self, request: &ChatCompletionRequest) -> Result<ChatCompletionResult, AppError>;
+
+    /// Like [`complete`], but cooperatively aborts when `cancel` becomes true.
+    ///
+    /// Default: check before/after a blocking [`complete`] (no mid-flight abort).
+    /// Production adapters should override to drop the in-flight HTTP connection.
+    fn complete_cancellable(
+        &self,
+        request: &ChatCompletionRequest,
+        cancel: &AtomicBool,
+    ) -> Result<ChatCompletionResult, AppError> {
+        if cancel.load(Ordering::SeqCst) {
+            return Err(AppError::AiCancelled);
+        }
+        let result = self.complete(request)?;
+        if cancel.load(Ordering::SeqCst) {
+            return Err(AppError::AiCancelled);
+        }
+        Ok(result)
+    }
 }
 
 impl ChatCompletionsClient for ChatCompletionsAdapter {
     fn complete(&self, request: &ChatCompletionRequest) -> Result<ChatCompletionResult, AppError> {
         ChatCompletionsAdapter::complete(self, request)
+    }
+
+    fn complete_cancellable(
+        &self,
+        request: &ChatCompletionRequest,
+        cancel: &AtomicBool,
+    ) -> Result<ChatCompletionResult, AppError> {
+        ChatCompletionsAdapter::complete_cancellable(self, request, cancel)
     }
 }
 
@@ -217,6 +245,111 @@ impl ChatCompletionsAdapter {
         }
 
         let bytes = read_body_capped(response)?;
+        let value: Value = serde_json::from_slice(&bytes).map_err(|_| AppError::AiProtocol)?;
+        parse_chat_completion_value(&value)
+    }
+
+    /// Abortable Chat Completions call for Simulation cancel.
+    ///
+    /// Uses reqwest's async client so dropping the in-flight future closes the
+    /// TCP/TLS connection when `cancel` is set (ureq 2 has no abort API).
+    pub fn complete_cancellable(
+        &self,
+        request: &ChatCompletionRequest,
+        cancel: &AtomicBool,
+    ) -> Result<ChatCompletionResult, AppError> {
+        if cancel.load(Ordering::SeqCst) {
+            return Err(AppError::AiCancelled);
+        }
+        // Sync Tauri commands run off the async runtime; a current-thread runtime
+        // is enough to drive one abortable request without nested-runtime panics.
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .map_err(|_| AppError::Internal("failed to start AI cancel runtime".to_string()))?;
+        runtime.block_on(self.complete_cancellable_async(request, cancel))
+    }
+
+    async fn complete_cancellable_async(
+        &self,
+        request: &ChatCompletionRequest,
+        cancel: &AtomicBool,
+    ) -> Result<ChatCompletionResult, AppError> {
+        if request.api_key.trim().is_empty() {
+            return Err(AppError::Validation("api_key is required".to_string()));
+        }
+        if request.model.trim().is_empty() {
+            return Err(AppError::Validation("model is required".to_string()));
+        }
+        if request.messages.is_empty() {
+            return Err(AppError::Validation(
+                "messages must not be empty".to_string(),
+            ));
+        }
+
+        let url = chat_completions_url(&request.base_url);
+        if url.contains('@') {
+            return Err(AppError::Validation(
+                "chat completions URL must not include userinfo".to_string(),
+            ));
+        }
+
+        let temperature = request.temperature.unwrap_or(DEFAULT_TEMPERATURE);
+        let max_tokens = request.max_tokens.unwrap_or(DEFAULT_MAX_TOKENS);
+        let body = json!({
+            "model": request.model,
+            "messages": request.messages,
+            "stream": false,
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+        });
+        let body_bytes = serde_json::to_vec(&body)
+            .map_err(|_| AppError::Internal("failed to serialize chat request".to_string()))?;
+
+        let mut client_builder = reqwest::Client::builder()
+            .timeout(self.timeout)
+            .connect_timeout(self.timeout)
+            .redirect(reqwest::redirect::Policy::none())
+            .pool_max_idle_per_host(0);
+        if self.disable_env_proxy {
+            client_builder = client_builder.no_proxy();
+        }
+        let client = client_builder
+            .build()
+            .map_err(|_| AppError::Internal("failed to build AI HTTP client".to_string()))?;
+
+        let auth_header = format!("Bearer {}", request.api_key);
+        let send_future = client
+            .post(&url)
+            .header(reqwest::header::AUTHORIZATION, auth_header)
+            .header(reqwest::header::CONTENT_TYPE, "application/json")
+            .header(reqwest::header::ACCEPT, "application/json")
+            .body(body_bytes)
+            .send();
+
+        let response = match wait_cancellable(send_future, cancel).await {
+            Ok(response) => response,
+            Err(AppError::AiCancelled) => return Err(AppError::AiCancelled),
+            Err(error) => return Err(error),
+        };
+
+        let status = response.status().as_u16();
+        if !(200..300).contains(&status) {
+            let _ = wait_cancellable(response.bytes(), cancel).await;
+            return Err(map_http_status(status));
+        }
+
+        if let Some(len) = response.content_length() {
+            if len as usize > MAX_RESPONSE_BODY_BYTES {
+                return Err(AppError::AiResponseTooLarge);
+            }
+        }
+
+        let bytes = wait_cancellable(response.bytes(), cancel).await?;
+        if bytes.len() > MAX_RESPONSE_BODY_BYTES {
+            return Err(AppError::AiResponseTooLarge);
+        }
+
         let value: Value = serde_json::from_slice(&bytes).map_err(|_| AppError::AiProtocol)?;
         parse_chat_completion_value(&value)
     }
@@ -359,6 +492,35 @@ fn map_transport_error(transport: &ureq::Transport) -> AppError {
         return AppError::AiTimeout;
     }
     AppError::Io("AI network request failed".to_string())
+}
+
+fn map_reqwest_error(error: reqwest::Error) -> AppError {
+    // Never forward provider/transport text (may include URL fragments or secrets).
+    if error.is_timeout() {
+        return AppError::AiTimeout;
+    }
+    AppError::Io("AI network request failed".to_string())
+}
+
+/// Race an HTTP future against cooperative cancel. Dropping the future aborts I/O.
+async fn wait_cancellable<T>(
+    future: impl std::future::Future<Output = Result<T, reqwest::Error>>,
+    cancel: &AtomicBool,
+) -> Result<T, AppError> {
+    tokio::pin!(future);
+    loop {
+        tokio::select! {
+            biased;
+            result = &mut future => {
+                return result.map_err(map_reqwest_error);
+            }
+            _ = tokio::time::sleep(Duration::from_millis(40)) => {
+                if cancel.load(Ordering::SeqCst) {
+                    return Err(AppError::AiCancelled);
+                }
+            }
+        }
+    }
 }
 
 /// Read at most `MAX_RESPONSE_BODY_BYTES + 1` bytes from the (possibly
@@ -534,8 +696,10 @@ fn finish_chat_completion_turn(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::error::CommandError;
     use std::io::{Read, Write};
     use std::net::{Shutdown, TcpListener, TcpStream};
+    use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::{Arc, Mutex};
     use std::thread;
     use std::time::Duration;
@@ -848,8 +1012,6 @@ mod tests {
         }
     }
 
-    use crate::error::CommandError;
-
     #[test]
     fn protocol_errors_for_malformed_payloads() {
         let cases = [
@@ -1023,6 +1185,48 @@ mod tests {
             CommandError::from(AppError::AiResponseTooLarge).code,
             "AI_RESPONSE_TOO_LARGE"
         );
+        assert_eq!(
+            CommandError::from(AppError::AiCancelled).code,
+            "AI_CANCELLED"
+        );
+    }
+
+    #[test]
+    fn complete_cancellable_aborts_slow_response() {
+        let server = MockServer::spawn(|_req, stream| {
+            let header = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 80\r\nConnection: close\r\n\r\n";
+            let _ = stream.write_all(header.as_bytes());
+            let _ = stream.flush();
+            for _ in 0..40 {
+                thread::sleep(Duration::from_millis(100));
+                if stream.write_all(b"x").is_err() {
+                    break;
+                }
+                let _ = stream.flush();
+            }
+        });
+
+        let cancel_flag = Arc::new(AtomicBool::new(false));
+        let cancel_for_thread = Arc::clone(&cancel_flag);
+        let join = thread::spawn(move || {
+            thread::sleep(Duration::from_millis(150));
+            cancel_for_thread.store(true, Ordering::SeqCst);
+        });
+
+        let started = std::time::Instant::now();
+        let err = ChatCompletionsAdapter::new()
+            .with_timeout(Duration::from_secs(30))
+            .complete_cancellable(&sample_request(&server.base_url()), cancel_flag.as_ref())
+            .expect_err("cancel");
+        let elapsed = started.elapsed();
+        let _ = join.join();
+
+        assert!(matches!(err, AppError::AiCancelled), "got {err:?}");
+        assert!(
+            elapsed < Duration::from_secs(5),
+            "elapsed {elapsed:?} — cancel should abort mid-flight"
+        );
+        assert!(!err.to_string().contains(TEST_KEY));
     }
 
     #[test]

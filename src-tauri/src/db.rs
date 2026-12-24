@@ -128,6 +128,14 @@ const MIGRATIONS: &[(&str, &str)] = &[
         "0029_simulation_story_length",
         include_str!("../migrations/0029_simulation_story_length.sql"),
     ),
+    (
+        "0030_simulation_story_length_unlimited",
+        include_str!("../migrations/0030_simulation_story_length_unlimited.sql"),
+    ),
+    (
+        "0031_simulation_user_avatar_unique",
+        include_str!("../migrations/0031_simulation_user_avatar_unique.sql"),
+    ),
 ];
 
 /// Known migration version ids in apply order (derived from [`MIGRATIONS`], not a second list).
@@ -371,7 +379,9 @@ fn apply_migrations(connection: &Connection) -> Result<(), AppError> {
             // rebuild tables while children still reference them by name.
             let disable_fk = matches!(
                 *version,
-                "0023_simulation_roleplay_mode" | "0027_simulation_scene_memory_origins"
+                "0023_simulation_roleplay_mode"
+                    | "0027_simulation_scene_memory_origins"
+                    | "0030_simulation_story_length_unlimited"
             );
             if disable_fk {
                 connection.pragma_update(None, "foreign_keys", "OFF")?;

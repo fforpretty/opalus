@@ -15,7 +15,8 @@ use crate::simulation::{
     SimulationEditResendResult, SimulationMessage, SimulationParticipant,
     SimulationRegenerateTurnInput, SimulationRegenerateTurnResult, SimulationSendTurnInput,
     SimulationSendTurnResult, SimulationSession, UpdateSceneMemoryInput,
-    UpdateSimulationMessageInput, UpdateSimulationSessionInput,
+    UpdateSimulationMessageInput, UpdateSimulationParticipantInput, UpdateSimulationSessionInput,
+    UpsertSimulationUserAvatarInput,
 };
 
 #[tauri::command]
@@ -120,6 +121,24 @@ pub fn create_simulation_participant(
 }
 
 #[tauri::command]
+pub fn upsert_simulation_user_avatar(
+    db: State<'_, Db>,
+    input: UpsertSimulationUserAvatarInput,
+) -> Result<SimulationParticipant, CommandError> {
+    let connection = lock_db(&db)?;
+    Ok(simulation::upsert_user_avatar(&connection, input)?)
+}
+
+#[tauri::command]
+pub fn update_simulation_participant(
+    db: State<'_, Db>,
+    input: UpdateSimulationParticipantInput,
+) -> Result<SimulationParticipant, CommandError> {
+    let connection = lock_db(&db)?;
+    Ok(simulation::update_participant(&connection, input)?)
+}
+
+#[tauri::command]
 pub fn refresh_simulation_participant(
     db: State<'_, Db>,
     id: String,
@@ -172,7 +191,7 @@ pub fn delete_simulation_message(db: State<'_, Db>, id: String) -> Result<(), Co
 /// Run one Simulation turn (user message + assistant reply).
 ///
 /// Sync command on Tauri's blocking pool (same pattern as Ask).
-/// Soft cancel via `simulation_cancel_turn` does not abort HTTP mid-flight.
+/// Cancel via `simulation_cancel_turn` aborts the in-flight provider HTTP request.
 #[tauri::command]
 pub fn simulation_send_turn(
     db: State<'_, Db>,
@@ -188,7 +207,7 @@ pub fn simulation_send_turn(
     )?)
 }
 
-/// Soft-cancel an in-flight turn for a session. Network request is not aborted.
+/// Cancel an in-flight turn for a session and abort its provider HTTP request.
 #[tauri::command]
 pub fn simulation_cancel_turn(
     session_id: String,

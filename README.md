@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-**v0.5.6 Early Access** — a **proprietary** desktop writing and knowledge workspace for novelists and long-form writers.
+**v0.6.0 Early Access** — a **proprietary** desktop writing and knowledge workspace for novelists and long-form writers.
 
 OPALUS helps you manage projects, chapters, and worldbuilding in one place. When you want help, configure your own OpenAI-compatible model provider and use the docked **Agent** rail to search, ask, and propose changes that apply only after you confirm.
 
@@ -12,8 +12,8 @@ OPALUS helps you manage projects, chapters, and worldbuilding in one place. When
 
 ## Status (Early Access)
 
-- **OPALUS v0.5.6 Early Access** for **Windows x64**
-- Windows installer: **`OPALUS_0.5.6_x64-setup.exe`** (distributed from **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)**)
+- **OPALUS v0.6.0 Early Access** for **Windows x64**
+- Windows installer: **`OPALUS_0.6.0_x64-setup.exe`** (distributed from **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)**)
 - **No code signing** yet — Windows SmartScreen may warn on first run
 - **No** full cloud sync or automatic updater; optional encrypted backups to your own Google Drive
 - **Optional** account identity in Settings (not required for local writing)
@@ -45,6 +45,13 @@ Known gaps: [`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md).
 - Local progress board: workspace totals, writing activity (today / week / month + 7/30/90-day chart), per-project writing/knowledge breakdowns, and recent edits
 - Chapter character counts and save deltas from the local database only (no cloud analytics)
 
+### Story Simulation (Beta)
+
+- **Roleplay** and **Scene Simulation** sessions with Knowledge cast, director notes, and archive/unarchive
+- Regenerate / Continue / Edit & Resend on the latest turn, with recoverable reply versions
+- Session memory (manual or Auto/Hybrid extraction); Scene story-length caps including Unlimited
+- Optional Roleplay **My identity** card; Stop aborts the in-flight model request
+
 ### Agent (docked rail)
 
 - Multi-chat sessions stored in local SQLite (create / switch / delete)
@@ -61,8 +68,8 @@ Known gaps: [`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md).
 
 ## Install (Windows x64)
 
-1. Open **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)** and select the **v0.5.6** Release.
-2. Download **`OPALUS_0.5.6_x64-setup.exe`**.
+1. Open **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)** and select the **v0.6.0** Release.
+2. Download **`OPALUS_0.6.0_x64-setup.exe`**.
 3. Run the installer. If **SmartScreen** appears (“Windows protected your PC”), choose **More info** → **Run anyway** only if you trust this Release from the official repository.
 4. First launch creates the local database under `%APPDATA%\com.opalus.app\`.
 
@@ -100,16 +107,16 @@ Do not paste API keys, full manuscripts, or live databases into public feedback 
 
 Full list: [`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md).
 
-## What’s new in v0.5.6
+## What’s new in v0.6.0
 
-Settings UI polish (Data / AI / Account), account forms, email-confirm returns to sign-in, and account delete via SQL RPC. Full notes: [`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md).
+**Story Simulation (Beta)** — Roleplay and Scene workspaces, session memory, Scene story-length caps, Roleplay player identity, and abortable Stop. Full notes: [`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md).
 
 ## User docs
 
 | Doc | Purpose |
 |-----|---------|
 | [`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md) | Release highlights (EN + 中文) for GitHub Releases |
-| [`docs/user/USER_GUIDE.md`](docs/user/USER_GUIDE.md) | Install, Writing, Knowledge, Agent, Backup/Restore |
+| [`docs/user/USER_GUIDE.md`](docs/user/USER_GUIDE.md) | Install, Writing, Knowledge, Simulation, Agent, Backup/Restore |
 | [`docs/user/TROUBLESHOOTING.md`](docs/user/TROUBLESHOOTING.md) | Install, WebView2, SmartScreen, database, AI, backup/restore |
 | [`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md) | Explicit non-goals and unfinished areas |
 
@@ -134,7 +141,7 @@ npm run tauri build
 Typical artifacts:
 
 - `src-tauri/target/release/opalus.exe`
-- `src-tauri/target/release/bundle/nsis/OPALUS_0.5.6_x64-setup.exe`
+- `src-tauri/target/release/bundle/nsis/OPALUS_0.6.0_x64-setup.exe`
 
 | Command | Purpose |
 |---------|---------|

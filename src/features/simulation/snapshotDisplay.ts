@@ -34,3 +34,25 @@ export function participantSourceProject(
   const name = snapshot?.project_name?.trim();
   return name || "";
 }
+
+/**
+ * Deep-link target for opening the linked Knowledge entry.
+ * Uses snapshot `project_id` when present (cross-project cast); otherwise
+ * `fallbackProjectId` (current simulation project).
+ */
+export function participantKnowledgeTarget(
+  participant: SimulationParticipant,
+  fallbackProjectId: string,
+): { projectId: string; entryId: string } | null {
+  const entryId = participant.knowledge_entry_id?.trim();
+  if (!entryId) {
+    return null;
+  }
+  const snapshot = parseParticipantSnapshot(participant);
+  const projectId =
+    snapshot?.project_id?.trim() || fallbackProjectId.trim();
+  if (!projectId) {
+    return null;
+  }
+  return { projectId, entryId };
+}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "../../components/Icon";
+import { WorkspaceToolbar } from "../../components/WorkspaceToolbar";
 import type { AgentChapterAttach } from "../agent/agentChapterAttach";
 import { removeChapterAttachEverywhere } from "../agent/agentChapterAttach";
 import { subscribeAgentDataChanged } from "../agent/agentDataChanged";
@@ -359,82 +360,67 @@ export function ProjectWorkspace({
 
   return (
     <div className="project-workspace">
-      <header className="project-workspace__toolbar">
-        <div className="project-workspace__toolbar-start">
-          <button
-            type="button"
-            className="button--ghost button--sm project-workspace__back"
-            disabled={leaving}
-            onClick={() => void handleBack()}
-          >
-            <Icon name="arrowLeft" size={14} />
-            {translate("writing.workspace.back")}
-          </button>
-          <div className="project-workspace__heading">
-            <div className="project-workspace__heading-row">
-              <h2 className="project-workspace__title">{project.name}</h2>
-              <span className="status-chip" data-status={project.status}>
-                {formatProjectStatus(project.status)}
-              </span>
-            </div>
-            {project.description ? (
-              <p
-                className="project-workspace__meta"
-                title={project.description}
-              >
-                {project.description}
-              </p>
-            ) : null}
-          </div>
-        </div>
-        <div className="project-workspace__toolbar-end">
-          <FocusScoreRing />
-          <button
-            type="button"
-            className={
-              outlineOpen
-                ? "icon-button project-workspace__outline-toggle is-active"
-                : "icon-button project-workspace__outline-toggle"
-            }
-            aria-pressed={outlineOpen}
-            aria-label={
-              outlineOpen
-                ? translate("writing.workspace.hideOutline")
-                : translate("writing.workspace.showOutline")
-            }
-            title={
-              outlineOpen
-                ? translate("writing.workspace.hideOutline")
-                : translate("writing.workspace.showOutline")
-            }
-            onClick={toggleOutline}
-          >
-            <Icon name="writing" size={16} />
-          </button>
-          <button
-            type="button"
-            className={
-              propertiesOpen
-                ? "icon-button project-workspace__properties-toggle is-active"
-                : "icon-button project-workspace__properties-toggle"
-            }
-            aria-pressed={propertiesOpen}
-            aria-label={
-              propertiesOpen
-                ? translate("writing.workspace.hideProperties")
-                : translate("writing.workspace.showProperties")
-            }
-            title={
-              propertiesOpen
-                ? translate("writing.workspace.hideProperties")
-                : translate("writing.workspace.showProperties")
-            }
-            onClick={toggleProperties}
-          >
-            <Icon name="panel" size={16} />
-          </button>
-        </div>
-      </header>
+      <WorkspaceToolbar
+        backLabel={translate("writing.workspace.back")}
+        onBack={() => void handleBack()}
+        backDisabled={leaving}
+        title={project.name}
+        status={
+          <span className="status-chip" data-status={project.status}>
+            {formatProjectStatus(project.status)}
+          </span>
+        }
+        description={project.description}
+        end={
+          <>
+            <FocusScoreRing />
+            <button
+              type="button"
+              className={
+                outlineOpen
+                  ? "icon-button project-workspace__outline-toggle is-active"
+                  : "icon-button project-workspace__outline-toggle"
+              }
+              aria-pressed={outlineOpen}
+              aria-label={
+                outlineOpen
+                  ? translate("writing.workspace.hideOutline")
+                  : translate("writing.workspace.showOutline")
+              }
+              title={
+                outlineOpen
+                  ? translate("writing.workspace.hideOutline")
+                  : translate("writing.workspace.showOutline")
+              }
+              onClick={toggleOutline}
+            >
+              <Icon name="writing" size={16} />
+            </button>
+            <button
+              type="button"
+              className={
+                propertiesOpen
+                  ? "icon-button project-workspace__properties-toggle is-active"
+                  : "icon-button project-workspace__properties-toggle"
+              }
+              aria-pressed={propertiesOpen}
+              aria-label={
+                propertiesOpen
+                  ? translate("writing.workspace.hideProperties")
+                  : translate("writing.workspace.showProperties")
+              }
+              title={
+                propertiesOpen
+                  ? translate("writing.workspace.hideProperties")
+                  : translate("writing.workspace.showProperties")
+              }
+              onClick={toggleProperties}
+            >
+              <Icon name="panel" size={16} />
+            </button>
+          </>
+        }
+      />
 
       {deepLinkError ? (
         <p className="status status--error banner-error">{deepLinkError}</p>

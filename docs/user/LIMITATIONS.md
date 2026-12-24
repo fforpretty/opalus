@@ -2,7 +2,7 @@
 
 **Audience:** Early Access users and authorized maintainers.
 
-OPALUS **v0.5.6 Early Access** is a **proprietary desktop writing and project knowledge application** for Windows. A Windows x64 installer (`OPALUS_0.5.6_x64-setup.exe`) is distributed from **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)**. This is **not** a finished commercial product: there is **no code signing**, **no automatic updater**, and **no promise of production-grade support**. Optional Google Drive backup uploads encrypted `.opbackup` packages only—it is **not** full bidirectional cloud sync. Source code is not publicly licensed or distributed.
+OPALUS **v0.6.0 Early Access** is a **proprietary desktop writing and project knowledge application** for Windows. A Windows x64 installer (`OPALUS_0.6.0_x64-setup.exe`) is distributed from **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)**. This is **not** a finished commercial product: there is **no code signing**, **no automatic updater**, and **no promise of production-grade support**. Optional Google Drive backup uploads encrypted `.opbackup` packages only—it is **not** full bidirectional cloud sync. Source code is not publicly licensed or distributed.
 
 This document lists capabilities that are **out of scope or unfinished today**. Do not treat roadmap ideas elsewhere in the repository as shipped features.
 
@@ -37,13 +37,16 @@ This document lists capabilities that are **out of scope or unfinished today**. 
 
 ## Story Simulation
 
-- Playable modes today: **Roleplay** and **Scene Simulation** (each needs ≥1 cast member before sending; sessions may be created empty). Legacy Character RP / Multi RP sessions remain usable and display as Roleplay. Interactive Story remains schema-reserved.
+- Marked **Beta** in navigation. Playable modes today: **Roleplay** and **Scene Simulation** (each needs ≥1 NPC cast member before sending; sessions may be created empty). Legacy Character RP / Multi RP sessions remain usable and display as Roleplay. Interactive Story remains schema-reserved.
 - Scene settings (`SceneConfig`) edits affect **later turns only**; they do not rewrite history messages or refresh cast snapshots.
 - Simulation is **independent of Agent**; it does not write chapter bodies or share Agent sessions.
 - **Regenerate / Continue / Edit & Resend** apply only to the **latest** complete assistant turn on an **active** (non-archived) session. Older turns are not editable; there is no multi-branch timeline UI.
 - Edit & Resend versions author input and turn director notes; it does **not** edit Scene Brief or Session Instructions from that control.
 - Cast cards are **snapshots** at add/refresh time. Regenerating a turn uses **current** session instructions and cast snapshots (historical prompt snapshots are not persisted).
-- Soft cancel discards the in-flight reply after the provider returns; it does **not** abort the network request mid-flight.
+- Cancel aborts the in-flight provider HTTP request and stores a cancelled assistant row (does not wait for the provider to finish).
+- **Story length** (Short / Medium / Long / Unlimited) is **Scene-only**. Roleplay may store a length value but does not enforce caps. Short/Medium/Long apply hard caps on generated scene text (~8k / ~25k / ~60k characters); Unlimited has no hard stop. Near the cap (~85%) the UI warns; at/over the cap **Send** and **Continue** are blocked (Regenerate / Edit & Resend / raising the tier remain available).
+- **Session memory** applies to Roleplay and Scene (Inherit / Auto / Hybrid / Off). Hybrid candidates never inject until confirmed. AI extraction may use an extra model call after a successful turn. Confirmed memories inject only while their source assistant row is still the **active complete** version on the timeline.
+- **Player identity** (`My identity`) is **Roleplay-only** (at most one per session). It is a session-scoped snapshot (hand-write or Knowledge import) with **no write-back** to Knowledge. The same Knowledge entry cannot be both NPC cast and player identity. Scene mode has no player avatar.
 
 ## Search
 

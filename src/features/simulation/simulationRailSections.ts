@@ -4,6 +4,7 @@ export const SIMULATION_RAIL_SECTIONS_KEY =
   "opalus.simulation.rail-sections.v1";
 
 export type SimulationRailSectionId =
+  | "playerIdentity"
   | "cast"
   | "sessionInstructions"
   | "sceneConfig"
@@ -16,6 +17,7 @@ export type SimulationRailSectionOpen = Record<
 >;
 
 export const DEFAULT_SIMULATION_RAIL_SECTIONS: SimulationRailSectionOpen = {
+  playerIdentity: true,
   cast: true,
   sessionInstructions: true,
   sceneConfig: true,
@@ -39,6 +41,10 @@ export function readSimulationRailSections(
     }
     const parsed = JSON.parse(raw) as Partial<SimulationRailSectionOpen>;
     return {
+      playerIdentity:
+        typeof parsed.playerIdentity === "boolean"
+          ? parsed.playerIdentity
+          : DEFAULT_SIMULATION_RAIL_SECTIONS.playerIdentity,
       cast:
         typeof parsed.cast === "boolean"
           ? parsed.cast

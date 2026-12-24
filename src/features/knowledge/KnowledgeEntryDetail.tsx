@@ -392,11 +392,7 @@ export function KnowledgeEntryDetail({
     >
       <div className="rail-toolbar editor-header">
         <div className="rail-toolbar__lead">
-          <h3 className="editor-title">
-            {hasSelection
-              ? draft?.name || t("knowledge.entries.detail")
-              : t("knowledge.entries.detail")}
-          </h3>
+          <h3 className="editor-title">{t("knowledge.entries.detail")}</h3>
           {hasSelection ? (
             <span className="rail-meta">
               {dirty

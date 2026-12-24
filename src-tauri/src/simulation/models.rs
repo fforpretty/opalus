@@ -43,6 +43,12 @@ impl SimulationMode {
     pub fn is_playable(self) -> bool {
         self.is_roleplay_family() || matches!(self, Self::Scene)
     }
+
+    /// Modes that support confirmed session memory (inject + extract).
+    /// Interactive remains excluded.
+    pub fn supports_memory(self) -> bool {
+        self.is_playable()
+    }
 }
 
 /// Scene Simulation V1 configuration (JSON on `simulation_sessions.scene_config_json`).
@@ -182,23 +188,31 @@ impl SimulationMessageStatus {
     }
 }
 
-/// Expected Scene story scale / future memory-strategy tier (Scene only; Roleplay ignores).
+/// Scene story scale: context/memory strategy + hard generated-char caps (Scene only).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SimulationStoryLength {
     Short,
     Medium,
     Long,
+    /// No hard stop; uses Long context/memory strategy.
+    Unlimited,
 }
 
 impl SimulationStoryLength {
     pub const DEFAULT: Self = Self::Medium;
+
+    /// Soft warning when used/cap reaches this ratio (Scene capped tiers only).
+    /// Kept in sync with frontend `STORY_LENGTH_SOFT_WARN_RATIO`.
+    #[allow(dead_code)] // enforced in UI; documented contract for clients
+    pub const SOFT_WARN_RATIO: f64 = 0.85;
 
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Short => "short",
             Self::Medium => "medium",
             Self::Long => "long",
+            Self::Unlimited => "unlimited",
         }
     }
 
@@ -207,12 +221,32 @@ impl SimulationStoryLength {
             "short" => Some(Self::Short),
             "medium" => Some(Self::Medium),
             "long" => Some(Self::Long),
+            "unlimited" => Some(Self::Unlimited),
             _ => None,
+        }
+    }
+
+    /// Hard cap on active complete assistant Unicode scalars. `None` = unlimited.
+    /// Counts generated scene text only (not user/director intervention).
+    pub fn generated_char_cap(self) -> Option<usize> {
+        match self {
+            Self::Short => Some(8_000),
+            Self::Medium => Some(25_000),
+            Self::Long => Some(60_000),
+            Self::Unlimited => None,
+        }
+    }
+
+    /// Context/memory budget + extraction strategy tier (Unlimited → Long).
+    pub fn strategy_tier(self) -> Self {
+        match self {
+            Self::Unlimited => Self::Long,
+            other => other,
         }
     }
 }
 
-/// Session-level Scene Memory mode override (Scene only; Roleplay ignores).
+/// Session-level memory mode override (Roleplay + Scene).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SimulationMemoryMode {
@@ -509,9 +543,9 @@ pub struct SimulationSession {
     pub session_instructions: String,
     /// Scene Simulation settings. Empty for Roleplay / legacy sessions.
     pub scene_config: SceneConfig,
-    /// Scene Memory mode override. Roleplay ignores this field.
+    /// Session memory mode override (Roleplay + Scene).
     pub memory_mode: SimulationMemoryMode,
-    /// Expected story scale. Roleplay stores default and ignores at runtime.
+    /// Expected story scale. Scene only at runtime; Roleplay stores default.
     pub story_length: SimulationStoryLength,
     pub provider_model: Option<String>,
     pub created_at: String,
@@ -610,7 +644,7 @@ pub struct CreateSimulationSessionInput {
     pub session_instructions: Option<String>,
     #[serde(default)]
     pub scene_config: Option<SceneConfig>,
-    /// Scene-only. Defaults to `inherit`. Ignored for Roleplay.
+    /// Roleplay + Scene. Defaults to `inherit`.
     #[serde(default)]
     pub memory_mode: Option<SimulationMemoryMode>,
     /// Scene-only. Defaults to `medium`. Roleplay always stores `medium`.
@@ -636,7 +670,7 @@ pub struct UpdateSimulationSessionInput {
     /// When set, replaces the whole SceneConfig (affects subsequent turns only).
     #[serde(default)]
     pub scene_config: Option<SceneConfig>,
-    /// Scene-only memory mode override. When set on Scene sessions, updates the field.
+    /// Roleplay + Scene memory mode override.
     #[serde(default)]
     pub memory_mode: Option<SimulationMemoryMode>,
     /// Scene-only story length. When set on Scene sessions, updates the field.
@@ -691,6 +725,42 @@ pub struct CreateSimulationParticipantInput {
     pub role: Option<SimulationParticipantRole>,
     #[serde(default)]
     pub sort_order: Option<i64>,
+}
+
+/// Upsert Roleplay player identity (`user_avatar`).
+/// Provide `knowledge_entry_id` to import a Knowledge snapshot, or freeform fields.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpsertSimulationUserAvatarInput {
+    pub session_id: String,
+    /// When set, snapshot is built from the live knowledge entry.
+    #[serde(default)]
+    pub knowledge_entry_id: Option<String>,
+    /// Required when `knowledge_entry_id` is absent; optional override when importing.
+    #[serde(default)]
+    pub display_name: Option<String>,
+    #[serde(default)]
+    pub summary: Option<String>,
+    #[serde(default)]
+    pub content: Option<String>,
+    /// JSON object for session-local custom fields (manual create/replace only).
+    #[serde(default)]
+    pub custom_fields: Option<String>,
+}
+
+/// Edit a participant's session-local identity fields (does not write back to Knowledge).
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateSimulationParticipantInput {
+    pub id: String,
+    pub display_name: String,
+    #[serde(default)]
+    pub summary: Option<String>,
+    #[serde(default)]
+    pub content: Option<String>,
+    /// When set, replaces snapshot `custom_fields` (must be a JSON object).
+    #[serde(default)]
+    pub custom_fields: Option<String>,
 }
 
 /// Knowledge types available for the character picker (project-scoped).

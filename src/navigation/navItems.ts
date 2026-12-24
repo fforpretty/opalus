@@ -5,6 +5,7 @@ type NavItemDef = {
   id: AppPage;
   labelKey: MessageKey;
   descriptionKey: MessageKey;
+  badgeKey?: MessageKey;
 };
 
 export const NAV_ITEM_DEFS: readonly NavItemDef[] = [
@@ -27,6 +28,7 @@ export const NAV_ITEM_DEFS: readonly NavItemDef[] = [
     id: "simulation",
     labelKey: "nav.simulation",
     descriptionKey: "nav.simulation.description",
+    badgeKey: "nav.badge.beta",
   },
   {
     id: "statistics",
@@ -40,12 +42,17 @@ export const NAV_ITEM_DEFS: readonly NavItemDef[] = [
   },
 ] as const;
 
-export function localizedNavItems(locale: Locale): NavItem[] {
-  return NAV_ITEM_DEFS.map((def) => ({
+function toNavItem(def: NavItemDef, locale: Locale): NavItem {
+  return {
     id: def.id,
     label: t(def.labelKey, locale),
     description: t(def.descriptionKey, locale),
-  }));
+    ...(def.badgeKey ? { badge: t(def.badgeKey, locale) } : {}),
+  };
+}
+
+export function localizedNavItems(locale: Locale): NavItem[] {
+  return NAV_ITEM_DEFS.map((def) => toNavItem(def, locale));
 }
 
 export function getNavItem(page: AppPage, locale: Locale): NavItem {
@@ -53,9 +60,5 @@ export function getNavItem(page: AppPage, locale: Locale): NavItem {
   if (!def) {
     throw new Error(`Unknown page: ${page}`);
   }
-  return {
-    id: def.id,
-    label: t(def.labelKey, locale),
-    description: t(def.descriptionKey, locale),
-  };
+  return toNavItem(def, locale);
 }

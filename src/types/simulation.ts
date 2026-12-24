@@ -17,11 +17,14 @@ export type SimulationMessageStatus =
   | "cancelled"
   | "error";
 
-/** Session override for Scene Memory injection. Roleplay ignores this. */
+/** Session override for Session Memory injection (Roleplay + Scene). */
 export type SimulationMemoryMode = "inherit" | "auto" | "hybrid" | "off";
 
-/** Expected Scene story scale. Roleplay ignores this at runtime. */
-export type SimulationStoryLength = "short" | "medium" | "long";
+/**
+ * Scene story scale: context/memory strategy + hard generated-char caps.
+ * Roleplay ignores this at runtime. `unlimited` uses Long strategy with no hard stop.
+ */
+export type SimulationStoryLength = "short" | "medium" | "long" | "unlimited";
 
 /** Global Scene Memory default (local preference). Never inherit/off. */
 export type SimulationGlobalMemoryMode = "auto" | "hybrid";

@@ -33,6 +33,7 @@ describe("localized navigation", () => {
       label: "Home",
       description: "Workspace overview",
     });
+    expect(getNavItem("simulation", "en-US").badge).toBe("Beta");
     expect(t("header.search", "en-US")).toBe("Search");
     expect(t("header.askAi", "en-US")).toBe("Ask AI");
   });
@@ -50,6 +51,7 @@ describe("localized navigation", () => {
     expect(getNavItem("knowledge", "zh-Hans").description).toBe(
       "角色、地点与设定",
     );
+    expect(getNavItem("simulation", "zh-Hans").badge).toBe("Beta");
     expect(t("header.search", "zh-Hans")).toBe("搜索");
     expect(t("header.askAi", "zh-Hans")).toBe("AI 问答");
     expect(t("nav.aria.primary", "zh-Hans")).toBe("主导航");

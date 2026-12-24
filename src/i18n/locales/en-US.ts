@@ -457,9 +457,9 @@ export const enUS = {
   "settings.ai.allowRelationshipWrites": "Allow Agent to create relationships",
   "settings.ai.allowRelationshipWritesHint":
     "When on, Agent may propose creating or deleting links. Changes still need review and can be undone.",
-  "settings.ai.sceneMemoryMode": "Scene Simulation memory default",
+  "settings.ai.sceneMemoryMode": "Simulation memory default",
   "settings.ai.sceneMemoryModeHint":
-    "Used when a Scene session is set to Inherit. Does not affect Roleplay. Auto and Hybrid run an extra model call after eligible Scene turns, which may add cost.",
+    "Used when a session’s memory mode is Inherit. Auto and Hybrid run an extra model call after eligible turns, which may add cost.",
   "settings.ai.sceneMemoryMode.auto": "Auto",
   "settings.ai.sceneMemoryMode.hybrid": "Hybrid",
   "settings.ai.note":
@@ -542,6 +542,7 @@ export const enUS = {
   "nav.knowledge.description": "Characters, places, and lore",
   "nav.simulation": "Simulation",
   "nav.simulation.description": "Character and multi-character roleplay",
+  "nav.badge.beta": "Beta",
   "nav.statistics": "Statistics",
   "nav.statistics.description":
     "Review writing progress, knowledge scale, and recent edits.",
@@ -1505,6 +1506,29 @@ export const enUS = {
   "simulation.sceneConfig.constraints": "Constraints",
   "simulation.sceneConfig.constraintsPlaceholder":
     "Hard limits for this scene (tone, facts, taboo moves)…",
+  "simulation.playerIdentity.title": "My identity",
+  "simulation.playerIdentity.hint":
+    "Optional. Describe who you play in this session; the AI will not speak or act as you.",
+  "simulation.playerIdentity.writeManual": "Write manually",
+  "simulation.playerIdentity.fromKnowledge": "Pick from Knowledge",
+  "simulation.playerIdentity.writeTitle": "Write my identity",
+  "simulation.playerIdentity.editTitle": "Edit my identity",
+  "simulation.playerIdentity.edit": "Edit",
+  "simulation.playerIdentity.clear": "Clear",
+  "simulation.playerIdentity.manualLabel": "Session-only (manual)",
+  "simulation.playerIdentity.name": "Name",
+  "simulation.playerIdentity.summary": "Summary",
+  "simulation.playerIdentity.content": "Summary",
+  "simulation.playerIdentity.contentPlaceholder": "Write the identity body…",
+  "simulation.playerIdentity.fieldsEmpty": "No fields yet. Add custom fields.",
+  "simulation.playerIdentity.addField": "Add field",
+  "simulation.playerIdentity.removeField": "Remove",
+  "simulation.playerIdentity.fieldKey": "Field name",
+  "simulation.playerIdentity.fieldValue": "Value",
+  "simulation.playerIdentity.newFieldKey": "field",
+  "simulation.playerIdentity.nameRequired": "Name is required.",
+  "simulation.playerIdentity.entryInCast":
+    "That knowledge entry is already in the cast. Remove it before using it as your identity.",
   "simulation.cast.title": "Cast",
   "simulation.cast.empty": "No characters yet.",
   "simulation.cast.add": "Add character",
@@ -1523,6 +1547,7 @@ export const enUS = {
   "simulation.cast.noCandidates": "No matching characters.",
   "simulation.cast.snapshotSummary": "Snapshot",
   "simulation.cast.fromProject": "From {project}",
+  "simulation.cast.openInKnowledge": "Open in Knowledge",
   "simulation.messages.empty": "No messages yet. Choose a cast, then send the first line.",
   "simulation.thread.empty.title": "Ready when you are",
   "simulation.thread.empty.description":
@@ -1532,25 +1557,21 @@ export const enUS = {
     "Select or create a session to manage the cast here.",
   "simulation.messages.you": "You",
   "simulation.messages.director": "Director",
+  "simulation.messages.assistant": "Narration",
+  "simulation.messages.system": "System",
   "simulation.messages.generating": "Generating…",
   "simulation.messages.cancelled": "Cancelled",
   "simulation.messages.error": "Generation failed",
   "simulation.messages.interrupted": "Interrupted",
   "simulation.input.userLine": "Your line",
   "simulation.input.placeholder": "Write the next line…",
-  "simulation.input.writerIntervention": "Your intervention",
+  "simulation.input.writerIntervention": "Director intervention",
   "simulation.input.writerInterventionPlaceholder":
-    "What should happen this beat — or send with director notes alone…",
+    "What should happen this beat, or give a director note…",
   "simulation.input.sceneAdvanceCue": "(Advance per turn director notes)",
-  "simulation.input.turnInstructions": "Turn director notes",
-  "simulation.input.turnInstructionsPlaceholder":
-    "e.g. Have A challenge B; do not reveal the secret this beat…",
-  "simulation.input.turnInstructionsHint":
-    "Applies only to this send. Not spoken as dialogue. In Scene Simulation you can send with this field alone.",
   "simulation.input.send": "Send",
   "simulation.input.sending": "Sending…",
   "simulation.input.cancel": "Stop",
-  "simulation.input.cancelHint": "Stops using the reply after it returns (network may finish).",
   "simulation.versions.regenerate": "Regenerate",
   "simulation.versions.regenerating": "Regenerating…",
   "simulation.versions.continue": "Continue",
@@ -1594,20 +1615,29 @@ export const enUS = {
   "simulation.context.card.identityIncomplete": "identity incomplete",
   "simulation.storyLength": "Story length",
   "simulation.storyLength.hint":
-    "Expected scale for this Scene. It guides future memory strategy; it does not end the story.",
+    "Hard caps on generated scene text (excludes director intervention). Warns near the limit; blocks new turns at the cap.",
   "simulation.storyLength.sessionHint":
-    "Affects later memory-management strategy only. Changing it does not end the story or delete existing memories.",
+    "Short/Medium/Long have generated-character caps; Unlimited has no hard stop and uses Long memory strategy. Changing this does not delete memories.",
   "simulation.storyLength.save": "Save story length",
   "simulation.storyLength.short": "Short",
   "simulation.storyLength.medium": "Medium",
   "simulation.storyLength.long": "Long",
+  "simulation.storyLength.unlimited": "Unlimited",
   "simulation.storyLength.short.detail":
-    "Best for short pieces, single scenes, or simple events.",
+    "Cap about 8,000 characters. Best for short pieces or single scenes.",
   "simulation.storyLength.medium.detail":
-    "Best for a standard plot with a clear arc of development.",
+    "Cap about 25,000 characters. Best for a standard developing arc.",
   "simulation.storyLength.long.detail":
-    "Best for multi-stage, ongoing long-form scenes.",
-  "simulation.memory.title": "Scene memories",
+    "Cap about 60,000 characters. Best for multi-stage evolving stories.",
+  "simulation.storyLength.unlimited.detail":
+    "No hard character cap; uses Long context/memory strategy. Long runs still rely on session memory.",
+  "simulation.storyLength.progress": "Generated {used} / {cap} characters",
+  "simulation.storyLength.progressUnlimited":
+    "Generated {used} characters (unlimited)",
+  "simulation.storyLength.softWarn": "Approaching the story-length cap.",
+  "simulation.storyLength.atCap":
+    "Story-length cap reached. You cannot send or continue new content. You can still read, edit memories, archive, or raise the tier.",
+  "simulation.memory.title": "Session memories",
   "simulation.memory.mode": "Memory mode",
   "simulation.memory.modeHint":
     "Inherit uses the Settings default. Off skips extraction and injection. Auto/Hybrid add an extra model call after eligible Scene turns (possible extra cost).",

@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-**v0.5.6 Early Access** — 面向小说与长文作者的**专有闭源**桌面写作与知识工作台。
+**v0.6.0 Early Access** — 面向小说与长文作者的**专有闭源**桌面写作与知识工作台。
 
 OPALUS 帮你在同一处管理项目、章节与世界观设定。需要时，可在设置中接入你自己的 OpenAI 兼容模型服务，用可收起的 **Agent** 侧栏协助检索、提问与确认后的写入。
 
@@ -12,8 +12,8 @@ OPALUS 帮你在同一处管理项目、章节与世界观设定。需要时，�
 
 ## 状态（Early Access）
 
-- **OPALUS v0.5.6 Early Access**，面向 **Windows x64**
-- Windows 安装包：`OPALUS_0.5.6_x64-setup.exe`（请从 **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)** 下载）
+- **OPALUS v0.6.0 Early Access**，面向 **Windows x64**
+- Windows 安装包：`OPALUS_0.6.0_x64-setup.exe`（请从 **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)** 下载）
 - **尚无代码签名** — 首次运行可能触发 Windows SmartScreen 警告
 - **暂无**完整云同步与自动更新；可选将加密备份上传到你自己的 Google Drive
 - 设置中提供**可选**账号身份（本地写作不强制登录）
@@ -45,6 +45,13 @@ OPALUS 帮你在同一处管理项目、章节与世界观设定。需要时，�
 - 本机进度看板：工作区总览、写作活动（今日/本周/本月与 7/30/90 日图）、按项目写作/知识库分解与最近编辑
 - 章节字数与保存增减仅来自本地库（无云分析）
 
+### 故事演绎（Beta）
+
+- **角色扮演**与**场景演绎**会话：知识库选角、导演备注、归档/取消归档
+- 对最新回合支持重新生成 / 续写 / 编辑并重发，并可切换回复版本
+- 会话记忆（手写或自动/混合抽取）；场景剧情长度上限（含不限篇幅）
+- 角色扮演可选「我的身份」；停止可中断进行中的模型请求
+
 ### Agent（侧栏）
 
 - 多会话聊天保存在本地 SQLite（新建 / 切换 / 删除）
@@ -61,8 +68,8 @@ OPALUS 帮你在同一处管理项目、章节与世界观设定。需要时，�
 
 ## 安装（Windows x64）
 
-1. 打开 **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)**，选择 **v0.5.6** Release。
-2. 下载 **`OPALUS_0.5.6_x64-setup.exe`**。
+1. 打开 **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)**，选择 **v0.6.0** Release。
+2. 下载 **`OPALUS_0.6.0_x64-setup.exe`**。
 3. 运行安装程序。若出现 **SmartScreen**（“Windows 已保护你的电脑”），仅在确认来自本仓库官方 Release 时，选择 **更多信息** → **仍要运行**。
 4. 首次启动会在 `%APPDATA%\com.opalus.app\` 下创建本地数据库。
 
@@ -100,16 +107,16 @@ OPALUS 帮你在同一处管理项目、章节与世界观设定。需要时，�
 
 完整列表：[`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md)。
 
-## v0.5.6 更新摘要
+## v0.6.0 更新摘要
 
-设置页（数据 / AI / 账号）整理、账号表单优化、邮箱验证后自动回登录，以及通过 SQL RPC 注销账号。完整说明：[`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md)。
+**故事演绎（Beta）** — 角色扮演与场景工作区、会话记忆、场景剧情长度、角色扮演身份卡，以及可中止的停止。完整说明：[`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md)。
 
 ## 用户文档
 
 | 文档 | 用途 |
 |------|------|
 | [`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md) | 发行说明（中英双语，可直接用于 GitHub Releases） |
-| [`docs/user/USER_GUIDE.md`](docs/user/USER_GUIDE.md) | 安装、写作、知识库、Agent、备份/恢复 |
+| [`docs/user/USER_GUIDE.md`](docs/user/USER_GUIDE.md) | 安装、写作、知识库、演绎、Agent、备份/恢复 |
 | [`docs/user/TROUBLESHOOTING.md`](docs/user/TROUBLESHOOTING.md) | 安装、WebView2、SmartScreen、数据库、AI、备份/恢复 |
 | [`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md) | 明确的非目标与未完成项 |
 
@@ -134,7 +141,7 @@ npm run tauri build
 常见产物：
 
 - `src-tauri/target/release/opalus.exe`
-- `src-tauri/target/release/bundle/nsis/OPALUS_0.5.6_x64-setup.exe`
+- `src-tauri/target/release/bundle/nsis/OPALUS_0.6.0_x64-setup.exe`
 
 | 命令 | 用途 |
 |------|------|

@@ -54,6 +54,9 @@ pub enum AppError {
     /// AI provider response body exceeded the configured size limit.
     #[error("AI provider response exceeded size limit")]
     AiResponseTooLarge,
+    /// In-flight AI HTTP request was aborted by cooperative cancel.
+    #[error("AI request cancelled")]
+    AiCancelled,
     /// Agent task exceeded round / wall-clock / payload budget.
     #[error("agent task budget exceeded")]
     AgentBudgetExceeded,
@@ -104,6 +107,7 @@ impl From<AppError> for CommandError {
             AppError::AiHttp => "AI_HTTP",
             AppError::AiProtocol => "AI_PROTOCOL",
             AppError::AiResponseTooLarge => "AI_RESPONSE_TOO_LARGE",
+            AppError::AiCancelled => "AI_CANCELLED",
             AppError::AgentBudgetExceeded => "AGENT_BUDGET_EXCEEDED",
             AppError::AgentCancelled => "AGENT_CANCELLED",
             AppError::AgentToolsUnsupported => "AGENT_TOOLS_UNSUPPORTED",

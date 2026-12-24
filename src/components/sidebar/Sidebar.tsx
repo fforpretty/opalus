@@ -47,6 +47,9 @@ export function Sidebar({
                 <Icon name={NAV_ICONS[item.id]} size={18} />
               </span>
               <span className="sidebar__link-label">{item.label}</span>
+              {item.badge ? (
+                <span className="sidebar__link-badge">{item.badge}</span>
+              ) : null}
             </button>
           );
         })}

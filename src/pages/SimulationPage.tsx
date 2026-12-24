@@ -51,6 +51,8 @@ type SimulationPageProps = {
   onProjectDeleted?: (deletedProjectId: string) => void;
   /** App-owned: notify only for explicit getProject NOT_FOUND. */
   onProjectNotFound?: (failedProjectId: string) => void;
+  /** Open a Knowledge entry (may be cross-project from cast snapshots). */
+  onOpenKnowledgeEntry?: (projectId: string, entryId: string) => void;
 };
 
 export function SimulationPage({
@@ -59,6 +61,7 @@ export function SimulationPage({
   onRememberWorkspaceProjectId,
   onProjectDeleted,
   onProjectNotFound,
+  onOpenKnowledgeEntry,
 }: SimulationPageProps) {
   const translate = useT();
   const [view, setView] = useState<View>(() =>
@@ -278,6 +281,7 @@ export function SimulationPage({
             onRememberWorkspaceProjectId?.(null);
             void refreshProjects();
           }}
+          onOpenKnowledgeEntry={onOpenKnowledgeEntry}
         />
       ) : (
         <p className="status">{translate("writing.projects.opening")}</p>

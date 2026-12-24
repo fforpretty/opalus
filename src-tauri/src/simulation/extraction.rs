@@ -1,7 +1,8 @@
-//! Scene Memory AI extraction (Phase 2.2.2).
+//! Session Memory AI extraction (Phase 2.2.2; Roleplay + Scene).
 //!
-//! Runs after a successful Scene assistant finalize. Never holds the DB lock
-//! during HTTP. Auto saves confirmed memories; Hybrid writes candidates only.
+//! Runs after a successful assistant finalize on memory-capable modes.
+//! Never holds the DB lock during HTTP. Auto saves confirmed memories;
+//! Hybrid writes candidates only.
 
 use std::collections::HashSet;
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -85,8 +86,10 @@ pub struct ExtractionStrategy {
 }
 
 /// Resolve extraction strategy for a Scene `story_length` tier.
+/// `Unlimited` uses the Long prompt/budget knobs.
 pub fn strategy_for(story_length: SimulationStoryLength) -> ExtractionStrategy {
-    match story_length {
+    let tier = story_length.strategy_tier();
+    match tier {
         SimulationStoryLength::Short => ExtractionStrategy {
             story_length,
             max_items: 4,
@@ -97,7 +100,7 @@ pub fn strategy_for(story_length: SimulationStoryLength) -> ExtractionStrategy {
             max_items: 8,
             system_prompt: MEDIUM_SYSTEM_PROMPT,
         },
-        SimulationStoryLength::Long => ExtractionStrategy {
+        SimulationStoryLength::Long | SimulationStoryLength::Unlimited => ExtractionStrategy {
             story_length,
             max_items: 8,
             system_prompt: LONG_SYSTEM_PROMPT,
@@ -140,7 +143,7 @@ struct ModelExtractionPayload {
     memories: Vec<ModelCandidate>,
 }
 
-/// Hook after a Scene turn succeeds. Spawns a background thread; never blocks the turn IPC.
+/// Hook after a memory-capable turn succeeds. Spawns a background thread; never blocks the turn IPC.
 pub fn maybe_schedule_after_success(
     db_path: &Path,
     credentials: &impl CredentialPort,
@@ -153,7 +156,7 @@ pub fn maybe_schedule_after_success(
     provider: &AiProviderConfig,
     model: &str,
 ) {
-    if session_mode != SimulationMode::Scene {
+    if !session_mode.supports_memory() {
         return;
     }
     if assistant.status != SimulationMessageStatus::Complete {
@@ -252,9 +255,9 @@ pub fn run_extraction_on_connection(
     chat: &impl ChatCompletionsClient,
 ) -> Result<SceneMemoryExtraction, AppError> {
     let session = service::require_session(connection, &job.session_id)?;
-    if session.mode != SimulationMode::Scene {
+    if !session.mode.supports_memory() {
         return Err(AppError::Validation(
-            "scene memory extraction is Scene-only".to_string(),
+            "session memory extraction requires a Roleplay or Scene session".to_string(),
         ));
     }
     if !job.effective_mode.allows_extraction() {
@@ -702,9 +705,9 @@ pub fn list_candidates(
 ) -> Result<Vec<SceneMemoryCandidateView>, AppError> {
     let session = service::require_session(connection, &input.session_id)?;
     project_guard::require_existing_project(connection, &session.project_id)?;
-    if session.mode != SimulationMode::Scene {
+    if !session.mode.supports_memory() {
         return Err(AppError::Validation(
-            "scene memory candidates are Scene-only".to_string(),
+            "session memory candidates require a Roleplay or Scene session".to_string(),
         ));
     }
     let rows = repository::list_candidates_by_session(connection, &session.id)?;
@@ -741,9 +744,9 @@ pub fn confirm_candidate(
     let session = service::require_session(connection, &existing.session_id)?;
     project_guard::require_writable_project(connection, &session.project_id)?;
     service::require_active_session(&session)?;
-    if session.mode != SimulationMode::Scene {
+    if !session.mode.supports_memory() {
         return Err(AppError::Validation(
-            "scene memory candidates are Scene-only".to_string(),
+            "session memory candidates require a Roleplay or Scene session".to_string(),
         ));
     }
 
@@ -840,9 +843,9 @@ pub fn list_extractions_for_session(
 ) -> Result<Vec<SceneMemoryExtraction>, AppError> {
     let session = service::require_session(connection, session_id)?;
     project_guard::require_existing_project(connection, &session.project_id)?;
-    if session.mode != SimulationMode::Scene {
+    if !session.mode.supports_memory() {
         return Err(AppError::Validation(
-            "scene memory extractions are Scene-only".to_string(),
+            "session memory extractions require a Roleplay or Scene session".to_string(),
         ));
     }
     repository::list_extractions_by_session(connection, session_id)
@@ -877,9 +880,9 @@ pub fn retry_extraction(
     let session = service::require_session(connection, session_id)?;
     project_guard::require_writable_project(connection, &session.project_id)?;
     service::require_active_session(&session)?;
-    if session.mode != SimulationMode::Scene {
+    if !session.mode.supports_memory() {
         return Err(AppError::Validation(
-            "scene memory extraction is Scene-only".to_string(),
+            "session memory extraction requires a Roleplay or Scene session".to_string(),
         ));
     }
     let effective = resolve_effective_memory_mode(session.memory_mode, global_default);
@@ -1414,7 +1417,7 @@ mod tests {
     }
 
     #[test]
-    fn roleplay_rejects_extraction() {
+    fn roleplay_allows_extraction() {
         let connection = setup();
         let session_id = seed_roleplay(&connection);
         let assistant = insert_assistant(&connection, &session_id, "Hi.");
@@ -1427,8 +1430,13 @@ mod tests {
             SimulationEffectiveMemoryMode::Auto,
             SimulationStoryLength::Short,
         );
-        let err = run_extraction_on_connection(&connection, &job, &chat).expect_err("rp");
-        assert!(err.to_string().to_lowercase().contains("scene"));
+        let extraction =
+            run_extraction_on_connection(&connection, &job, &chat).expect("rp extract");
+        assert_eq!(extraction.status, SceneMemoryExtractionStatus::Completed);
+        let memories = repository::list_scene_memories_by_session(&connection, &session_id)
+            .expect("mem");
+        assert_eq!(memories.len(), 1);
+        assert_eq!(memories[0].content, "Hero arrived at the tavern");
     }
 
     #[test]
@@ -1678,6 +1686,10 @@ mod tests {
         assert_eq!(long.max_items, 8);
         assert!(long.system_prompt.contains("Long-story mode"));
         assert!(long.system_prompt.contains("ongoing plot state"));
+
+        let unlimited = strategy_for(SimulationStoryLength::Unlimited);
+        assert_eq!(unlimited.max_items, long.max_items);
+        assert_eq!(unlimited.system_prompt, long.system_prompt);
     }
 
     #[test]

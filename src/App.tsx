@@ -453,6 +453,9 @@ function renderPage(page: AppPage, callbacks: PageCallbacks) {
           }
           onProjectDeleted={callbacks.onProjectDeleted}
           onProjectNotFound={callbacks.onProjectNotFound}
+          onOpenKnowledgeEntry={(projectId, entryId) =>
+            void callbacks.onOpenKnowledgeEntry(projectId, entryId)
+          }
         />
       );
     case "statistics":

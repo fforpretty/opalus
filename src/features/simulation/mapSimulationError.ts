@@ -27,10 +27,17 @@ export function simulationErrorMessageKey(error: unknown): MessageKey {
       }
       if (
         message.includes("at least one participant") ||
+        message.includes("at least one npc participant") ||
         message.includes("exactly one participant") ||
         message.includes("at least two participants")
       ) {
         return "simulation.cast.needAtLeastOne";
+      }
+      if (message.includes("already a participant")) {
+        return "simulation.playerIdentity.entryInCast";
+      }
+      if (message.includes("STORY_LENGTH_CAP")) {
+        return "simulation.storyLength.atCap";
       }
       if (message.includes("scene ") && message.includes("exceeds")) {
         return "simulation.error.send";
