@@ -12,7 +12,7 @@ npm run tauri signer generate -- -w <secure-path>/opalus.key -p "<password>" --c
 - Copy the **public** key string into `src-tauri/tauri.conf.json` → `plugins.updater.pubkey` (must match every signed release).
 - If you lose the private key or password, existing installs **cannot** accept new signed updates until users reinstall a build with a new pubkey.
 
-Local workspace convenience (gitignored): `.secrets/opalus.key` + `.secrets/opalus.key.pub`.
+Local workspace convenience (gitignored): `.secrets/opalus.key` + `.secrets/opalus.key.pub` + `.secrets/opalus.key.password` (private-key passphrase; keep offline / in a password manager too).
 
 ## Build a signed release
 
