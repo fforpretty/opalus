@@ -12,6 +12,8 @@ import { bootstrapFocusIdleThresholdPreference } from "./preferences/focusIdleTh
 import { bootstrapFocusRingVisiblePreference } from "./preferences/focusRingVisibleStore";
 import { bootstrapSidebarExpandedPreference } from "./preferences/sidebarExpandedStore";
 import { bootstrapSimulationGlobalMemoryModePreference } from "./preferences/simulationMemoryModeStore";
+import { bootstrapMinimizeOnClosePreference } from "./preferences/minimizeOnCloseStore";
+import { bootstrapUpdateCheckPreference } from "./preferences/updateCheckStore";
 import {
   applyResolvedTheme,
   bootstrapTheme,
@@ -41,6 +43,13 @@ bootstrapAgentRelationshipsPreference();
 bootstrapSidebarExpandedPreference();
 bootstrapAgentPanelPreference();
 bootstrapSimulationGlobalMemoryModePreference();
+bootstrapUpdateCheckPreference();
+const minimizeOnCloseEnabled = bootstrapMinimizeOnClosePreference();
+if (minimizeOnCloseEnabled) {
+  void import("./features/tray/appTray").then(({ ensureAppTray }) =>
+    ensureAppTray(),
+  );
+}
 
 const media =
   typeof window !== "undefined"

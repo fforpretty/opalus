@@ -1,3 +1,5 @@
+import { hideMainWindowToTray } from "../tray/appTray";
+import { getMinimizeOnClose } from "../../preferences/minimizeOnCloseStore";
 import {
   isEditorDirty,
   isLeaveBusy,
@@ -50,7 +52,11 @@ export function installAppCloseGuard(): () => void {
 
       const appWindow = getCurrentWindow() as unknown as AppWindowLike;
       unlisten = await appWindow.onCloseRequested(async (event) => {
-        await handleCloseRequested(event, () => appWindow.destroy());
+        await handleCloseRequested(
+          event,
+          () => appWindow.destroy(),
+          () => hideMainWindowToTray(),
+        );
       });
 
       if (cancelled || generation !== installGeneration) {
@@ -71,10 +77,11 @@ export function installAppCloseGuard(): () => void {
   };
 }
 
-/** Test seam for close-requested decision + destroy side effects. */
+/** Test seam for close-requested decision + destroy/hide-to-tray side effects. */
 export async function handleCloseRequested(
   event: CloseRequestedEventLike,
   destroyWindow: () => Promise<void>,
+  hideToTray: () => Promise<void> = async () => undefined,
 ): Promise<void> {
   if (forceCloseApproved) {
     return;
@@ -86,7 +93,13 @@ export async function handleCloseRequested(
     return;
   }
 
+  const hideInstead = getMinimizeOnClose();
+
   if (!isEditorDirty()) {
+    if (hideInstead) {
+      event.preventDefault();
+      await hideToTray();
+    }
     return;
   }
 
@@ -97,9 +110,28 @@ export async function handleCloseRequested(
     return;
   }
 
+  if (hideInstead) {
+    await hideToTray();
+    return;
+  }
+
   forceCloseApproved = true;
   try {
     await destroyWindow();
+  } catch {
+    forceCloseApproved = false;
+  }
+}
+
+/** Explicit quit (Settings → About / tray Exit). Bypasses close-to-tray. */
+export async function requestForceQuit(): Promise<void> {
+  if (!isTauriRuntime()) {
+    return;
+  }
+  forceCloseApproved = true;
+  try {
+    const { getCurrentWindow } = await import("@tauri-apps/api/window");
+    await getCurrentWindow().destroy();
   } catch {
     forceCloseApproved = false;
   }

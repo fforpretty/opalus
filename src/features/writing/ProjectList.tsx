@@ -1,3 +1,7 @@
+import {
+  ArchiveListToggle,
+  type ArchiveListScope,
+} from "../../components/ArchiveListToggle";
 import { EmptyState } from "../../components/EmptyState";
 import { Icon } from "../../components/Icon";
 import { PageHeader } from "../../components/PageHeader";
@@ -8,8 +12,8 @@ type ProjectListProps = {
   projects: Project[];
   loading: boolean;
   error: string | null;
-  showArchived: boolean;
-  onShowArchivedChange: (value: boolean) => void;
+  listScope: ArchiveListScope;
+  onListScopeChange: (value: ArchiveListScope) => void;
   onCreate: () => void;
   onOpen: (project: Project) => void;
   onEdit: (project: Project) => void;
@@ -27,8 +31,8 @@ export function ProjectList({
   projects,
   loading,
   error,
-  showArchived,
-  onShowArchivedChange,
+  listScope,
+  onListScopeChange,
   onCreate,
   onOpen,
   onEdit,
@@ -40,20 +44,28 @@ export function ProjectList({
 }: ProjectListProps) {
   const t = useT();
   const showHeading = Boolean(title);
+  const viewingArchived = listScope === "archived";
 
   const filterControl = (
-    <label className="checkbox-toggle">
-      <input
-        type="checkbox"
-        checked={showArchived}
-        onChange={(event) => onShowArchivedChange(event.target.checked)}
-      />
-      <span>{t("writing.projects.showArchived")}</span>
-    </label>
+    <ArchiveListToggle
+      value={listScope}
+      onChange={onListScopeChange}
+      activeLabel={t("writing.projects.listActive")}
+      archivedLabel={t("writing.projects.listArchived")}
+      ariaLabel={t("writing.projects.listScope")}
+    />
   );
 
   const createButton = (
-    <button type="button" className="button--primary" onClick={onCreate}>
+    <button
+      type="button"
+      className="button--primary"
+      onClick={onCreate}
+      disabled={viewingArchived}
+      title={
+        viewingArchived ? t("writing.projects.createFromActive") : undefined
+      }
+    >
       <Icon name="plus" size={16} />
       {t("writing.projects.new")}
     </button>
@@ -90,13 +102,13 @@ export function ProjectList({
         {!loading && !error && projects.length === 0 ? (
           <EmptyState
             title={
-              showArchived
-                ? t("writing.projects.emptyFiltered.title")
+              viewingArchived
+                ? t("writing.projects.emptyArchived.title")
                 : t("writing.projects.empty.title")
             }
             description={
-              showArchived
-                ? t("writing.projects.emptyFiltered.description")
+              viewingArchived
+                ? t("writing.projects.emptyArchived.description")
                 : t("writing.projects.empty.description")
             }
           />

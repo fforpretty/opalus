@@ -1130,6 +1130,42 @@ body.is-resizing-sidebar {
   cursor: pointer;
 }
 
+.archive-list-toggle {
+  display: inline-flex;
+  align-items: stretch;
+  padding: 0.15rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-surface) 88%, var(--color-border));
+  gap: 0.15rem;
+}
+
+.archive-list-toggle__btn {
+  margin: 0;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid transparent;
+  border-radius: calc(var(--radius-md) - 2px);
+  background: transparent;
+  color: var(--color-ink-muted);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 550;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.archive-list-toggle__btn:hover {
+  color: var(--color-ink);
+  background: color-mix(in srgb, var(--color-cta) 8%, transparent);
+}
+
+.archive-list-toggle__btn.is-active {
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border-color: color-mix(in srgb, var(--color-border) 70%, transparent);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--color-ink) 6%, transparent);
+}
+
 .project-list {
   list-style: none;
   margin: var(--space-md) 0 0;
@@ -2013,6 +2049,22 @@ body.is-resizing-sidebar {
   margin-top: var(--space-lg);
   padding-top: var(--space-lg);
   border-top: 1px solid var(--color-border);
+}
+
+.update-dialog__notes {
+  margin: 0;
+  max-height: 12rem;
+  overflow: auto;
+  padding: var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted, var(--color-bg));
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .import-tabs {
@@ -6382,10 +6434,16 @@ button.agent-chapter-attach__chip-title:focus-visible {
 .simulation-sessions__filter {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
   margin: 0 0 0.55rem;
-  font-size: 0.78rem;
-  color: var(--color-ink-muted);
+}
+
+.simulation-sessions__filter .archive-list-toggle {
+  width: 100%;
+}
+
+.simulation-sessions__filter .archive-list-toggle__btn {
+  flex: 1 1 0;
+  text-align: center;
 }
 
 .simulation-session-list,

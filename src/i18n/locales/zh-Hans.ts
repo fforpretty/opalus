@@ -375,7 +375,12 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.account.validation.otpRequired": "请输入验证码。",
 
   "settings.general.title": "通用",
-  "settings.general.description": "主题与界面语言。",
+  "settings.general.description": "主题、语言与窗口行为。",
+  "settings.window.minimizeOnClose": "关闭时收到托盘",
+  "settings.window.minimizeOnCloseHint":
+    "开启后，点 × 会收到系统托盘。要退出：关掉本开关后再次关闭窗口，或右键托盘选择退出。",
+  "tray.menu.show": "显示 OPALUS",
+  "tray.menu.quit": "退出 OPALUS",
 
   "settings.workspace.title": "工作区",
   "settings.workspace.description": "打开写作 / 知识库 / 演绎时默认显示的栏目。",
@@ -480,12 +485,34 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.about.version": "版本",
   "settings.about.focus": "定位",
   "settings.about.focusValue": "小说写作与知识工作区",
+  "settings.about.update.checkOnStartup": "启动时检查更新",
+  "settings.about.update.checkOnStartupHint":
+    "开启后，启动数秒会安静检查 OPALUS-Releases。下载前仍需你确认。",
+  "settings.about.update.title": "更新",
+  "settings.about.update.hint":
+    "更新包经签名校验。安装包尚未 Authenticode 签名，SmartScreen 仍可能出现。",
+  "settings.about.update.check": "检查更新",
+  "settings.about.update.checking": "正在检查…",
+  "settings.about.update.found": "发现新版本 — 请在对话框中确认后安装。",
+  "settings.about.update.upToDate": "已是最新版本（或暂时无法访问更新源）。",
+  "settings.about.update.busy": "已有更新正在进行。",
+  "settings.about.update.failed": "无法检查更新。请在联网后重试。",
   "settings.about.feedback.title": "问题反馈",
   "settings.about.feedback.hint":
     "通过 OPALUS-Releases 报告 Early Access 问题。请勿粘贴 API 密钥或未公开的正文内容。",
   "settings.about.feedback.action": "打开反馈入口",
   "settings.about.feedback.error":
     "无法打开浏览器。请手动访问 github.com/fforpretty/OPALUS-Releases/issues。",
+  "update.dialog.title": "发现新版本",
+  "update.dialog.message": "OPALUS {version} 可下载并安装。",
+  "update.dialog.noNotes": "未提供发行说明。",
+  "update.dialog.later": "稍后",
+  "update.dialog.updateNow": "立即更新",
+  "update.dialog.installing": "正在安装…",
+  "update.dialog.progressBytes": "已下载 {downloaded} / {total} 字节",
+  "update.dialog.progressIndefinite": "已下载 {downloaded} 字节…",
+  "update.dialog.installError":
+    "更新失败。请检查网络后重试。签名不匹配的包不会安装。",
 
   "nav.home": "首页",
   "nav.home.description": "工作区概览",
@@ -836,13 +863,17 @@ export const zhHans: Record<MessageKey, string> = {
 
   "writing.page.note": "打开项目即可编辑分卷与章节。",
   "writing.projects.new": "新建项目",
-  "writing.projects.showArchived": "显示已归档项目",
+  "writing.projects.listScope": "项目列表",
+  "writing.projects.listActive": "活动",
+  "writing.projects.listArchived": "已归档",
+  "writing.projects.createFromActive": "请切换到「活动」再新建项目。",
   "writing.projects.loading": "正在加载项目…",
   "writing.projects.empty.title": "还没有项目",
   "writing.projects.empty.description":
-    "新建一个项目，就能按卷和章节开始写作。已归档的项目默认隐藏，可在上方勾选显示。",
-  "writing.projects.emptyFiltered.title": "没有找到项目",
-  "writing.projects.emptyFiltered.description": "没有符合当前筛选条件的项目。",
+    "新建一个项目，就能按卷和章节开始写作。已归档项目在「已归档」列表中查看。",
+  "writing.projects.emptyArchived.title": "没有已归档项目",
+  "writing.projects.emptyArchived.description":
+    "归档后的项目会出现在这里。它们会离开活动列表，但不会被删除。",
   "writing.projects.noDescription": "暂无简介",
   "writing.projects.meta.created": "创建时间",
   "writing.projects.meta.updated": "更新时间",
@@ -1354,7 +1385,11 @@ export const zhHans: Record<MessageKey, string> = {
   "simulation.sessions.title": "会话",
   "simulation.sessions.empty": "还没有会话。创建一个开始吧。",
   "simulation.sessions.new": "新建会话",
-  "simulation.sessions.showArchived": "显示已归档会话",
+  "simulation.sessions.listScope": "会话列表",
+  "simulation.sessions.listActive": "活动",
+  "simulation.sessions.listArchived": "已归档",
+  "simulation.sessions.createFromActive": "请切换到「活动」再新建会话。",
+  "simulation.sessions.emptyArchived": "没有已归档会话。",
   "simulation.sessions.rename": "重命名",
   "simulation.sessions.archive": "归档会话",
   "simulation.sessions.unarchive": "取消归档",

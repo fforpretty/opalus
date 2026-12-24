@@ -13,6 +13,7 @@ export {
   resolveInitialLocale,
   setAndPersistLocale,
   setLocaleState,
+  subscribeLocale,
   writeStoredLocale,
 } from "./localeStore";
 export {

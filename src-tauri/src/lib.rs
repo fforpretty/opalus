@@ -11,6 +11,7 @@ mod repositories;
 mod services;
 mod simulation;
 mod time_util;
+mod tray;
 
 #[cfg(test)]
 mod fixtures;
@@ -31,6 +32,8 @@ use crate::services::import_staging::{self, ImportStagingStore};
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             // Soft file-logger install: failures leave no global logger and do not
             // abort setup. DB / path errors below still fail startup normally.
@@ -56,6 +59,10 @@ pub fn run() {
             import_staging::init_global(import_staging.clone());
             app.manage(import_staging);
             app.manage(crate::ai::agent::AgentRuntimeState::default());
+            // Soft tray install: missing icon must not abort startup.
+            if let Err(error) = tray::setup_tray(app) {
+                log::warn!("tray setup skipped: {error}");
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

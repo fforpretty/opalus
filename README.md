@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-**v0.6.0 Early Access** — a **proprietary** desktop writing and knowledge workspace for novelists and long-form writers.
+**v0.6.1 Early Access** — a **proprietary** desktop writing and knowledge workspace for novelists and long-form writers.
 
 OPALUS helps you manage projects, chapters, and worldbuilding in one place. When you want help, configure your own OpenAI-compatible model provider and use the docked **Agent** rail to search, ask, and propose changes that apply only after you confirm.
 
@@ -12,10 +12,10 @@ OPALUS helps you manage projects, chapters, and worldbuilding in one place. When
 
 ## Status (Early Access)
 
-- **OPALUS v0.6.0 Early Access** for **Windows x64**
-- Windows installer: **`OPALUS_0.6.0_x64-setup.exe`** (distributed from **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)**)
-- **No code signing** yet — Windows SmartScreen may warn on first run
-- **No** full cloud sync or automatic updater; optional encrypted backups to your own Google Drive
+- **OPALUS v0.6.1 Early Access** for **Windows x64**
+- Windows installer: **`OPALUS_0.6.1_x64-setup.exe`** (distributed from **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)**)
+- **No Authenticode code signing** yet — Windows SmartScreen may warn on first run
+- **In-app updates** via OPALUS-Releases (ed25519-verified); optional encrypted backups to your own Google Drive; **no** full cloud sync
 - **Optional** account identity in Settings (not required for local writing)
 - Core **Writing** and **Knowledge** work **offline**
 - **Agent** model features need a configured AI provider (and network when that provider is remote)
@@ -68,8 +68,8 @@ Known gaps: [`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md).
 
 ## Install (Windows x64)
 
-1. Open **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)** and select the **v0.6.0** Release.
-2. Download **`OPALUS_0.6.0_x64-setup.exe`**.
+1. Open **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)** and select the **v0.6.1** Release.
+2. Download **`OPALUS_0.6.1_x64-setup.exe`**.
 3. Run the installer. If **SmartScreen** appears (“Windows protected your PC”), choose **More info** → **Run anyway** only if you trust this Release from the official repository.
 4. First launch creates the local database under `%APPDATA%\com.opalus.app\`.
 
@@ -98,18 +98,18 @@ Do not paste API keys, full manuscripts, or live databases into public feedback 
 
 ## Known limitations (summary)
 
-- Unsigned installer; SmartScreen warnings are expected
+- Unsigned installer (no Authenticode); SmartScreen warnings are expected
 - No macOS/Linux packages in this release
-- No cloud sync, accounts, collaboration, or auto-update
+- No cloud sync or collaboration; optional account identity and in-app updates
 - Agent project lookup is keyword/`LIKE`, not semantic search
 - PDF import/export is lossy / plain-text oriented
 - Agent mutations apply only after your confirmation
 
 Full list: [`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md).
 
-## What’s new in v0.6.0
+## What’s new in v0.6.1
 
-**Story Simulation (Beta)** — Roleplay and Scene workspaces, session memory, Scene story-length caps, Roleplay player identity, and abortable Stop. Full notes: [`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md).
+**In-app updates**, **close to system tray**, and **Active | Archived** list toggles. Full notes: [`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md).
 
 ## User docs
 
@@ -141,7 +141,7 @@ npm run tauri build
 Typical artifacts:
 
 - `src-tauri/target/release/opalus.exe`
-- `src-tauri/target/release/bundle/nsis/OPALUS_0.6.0_x64-setup.exe`
+- `src-tauri/target/release/bundle/nsis/OPALUS_0.6.1_x64-setup.exe`
 
 | Command | Purpose |
 |---------|---------|

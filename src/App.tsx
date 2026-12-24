@@ -36,6 +36,7 @@ import { SettingsPage } from "./pages/SettingsPage";
 import { SimulationPage } from "./pages/SimulationPage";
 import { StatisticsPage } from "./pages/StatisticsPage";
 import { WritingPage } from "./pages/WritingPage";
+import { AppUpdateHost } from "./features/update/AppUpdateHost";
 
 export function App() {
   const [activePage, setActivePage] = useState<AppPage>("home");
@@ -366,6 +367,7 @@ export function App() {
         })}
       </AppShell>
       <EditorLeaveDialog />
+      <AppUpdateHost />
     </>
   );
 }

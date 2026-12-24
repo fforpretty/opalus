@@ -2,7 +2,7 @@
 
 **Audience:** Early Access users and authorized maintainers.
 
-OPALUS **v0.6.0 Early Access** is a **proprietary desktop writing and project knowledge application** for Windows. A Windows x64 installer (`OPALUS_0.6.0_x64-setup.exe`) is distributed from **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)**. This is **not** a finished commercial product: there is **no code signing**, **no automatic updater**, and **no promise of production-grade support**. Optional Google Drive backup uploads encrypted `.opbackup` packages only—it is **not** full bidirectional cloud sync. Source code is not publicly licensed or distributed.
+OPALUS **v0.6.1 Early Access** is a **proprietary desktop writing and project knowledge application** for Windows. A Windows x64 installer (`OPALUS_0.6.1_x64-setup.exe`) is distributed from **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)**. This is **not** a finished commercial product: there is **no Authenticode code signing**, and **no promise of production-grade support**. Optional in-app updates verify packages with Tauri ed25519 signatures (ADR-044). Optional Google Drive backup uploads encrypted `.opbackup` packages only—it is **not** full bidirectional cloud sync. Source code is not publicly licensed or distributed.
 
 This document lists capabilities that are **out of scope or unfinished today**. Do not treat roadmap ideas elsewhere in the repository as shipped features.
 
@@ -10,8 +10,10 @@ This document lists capabilities that are **out of scope or unfinished today**. 
 
 ## Distribution and platforms
 
-- **Unsigned installers.** Windows SmartScreen may warn on first run.
-- **No MSI / MSIX** packages and **no automatic updater**.
+- **No Authenticode / EV code signing.** Windows SmartScreen may warn on first run of a setup EXE (including after an in-app update installs a new unsigned installer).
+- **In-app updates** (when the installed build includes the updater): check on startup (optional) or from Settings → About; download only after you confirm. Packages are verified with an ed25519 public key embedded in the app. Updates require network access to OPALUS-Releases.
+- Builds **without** the updater plugin cannot self-update; install a containing release manually once.
+- **No MSI / MSIX** packages.
 - **No macOS or Linux** distribution packages in this release stage.
 - Building from source is limited to authorized maintainers with repository access; it is not a public distribution path.
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { ArchiveListToggle } from "../../components/ArchiveListToggle";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { DialogBackdrop } from "../../components/DialogBackdrop";
 import { EmptyState } from "../../components/EmptyState";
@@ -25,7 +26,6 @@ import {
   deleteSimulationParticipant,
   deleteSimulationSession,
   dismissSceneMemoryCandidate,
-  getSimulationSession,
   listSceneMemories,
   listSceneMemoryCandidates,
   listSceneMemoryExtractions,
@@ -306,7 +306,7 @@ export function SimulationWorkspace({
   const [renameBusy, setRenameBusy] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmState>({ kind: "closed" });
   const [confirmBusy, setConfirmBusy] = useState(false);
-  const [showArchived, setShowArchived] = useState(false);
+  const [listScope, setListScope] = useState<"active" | "archived">("active");
   const [archiveBusyId, setArchiveBusyId] = useState<string | null>(null);
 
   const projectIdRef = useRef(project.id);
@@ -520,38 +520,29 @@ export function SimulationWorkspace({
 
   const refreshSessions = useCallback(async () => {
     const projectId = project.id;
-    const currentId = activeSessionIdRef.current;
     setLoadingSessions(true);
     setListError(null);
     try {
-      const listed = await listSimulationSessions(projectId, showArchived);
+      const listedRaw = await listSimulationSessions(
+        projectId,
+        listScope === "archived",
+      );
       if (projectIdRef.current !== projectId) {
         return;
       }
-      let nextSessions = listed;
-      if (currentId && !listed.some((item) => item.id === currentId)) {
-        try {
-          const held = await getSimulationSession(currentId);
-          if (
-            projectIdRef.current === projectId &&
-            held.project_id === projectId
-          ) {
-            nextSessions = [...listed, held].sort((a, b) =>
-              b.updated_at.localeCompare(a.updated_at),
-            );
-          }
-        } catch {
-          // Current session gone; fall through to listed selection.
-        }
-      }
+      const listed =
+        listScope === "archived"
+          ? listedRaw.filter((item) => item.status === "archived")
+          : listedRaw.filter((item) => item.status !== "archived");
       if (projectIdRef.current !== projectId) {
         return;
       }
-      setSessions(nextSessions);
+      setSessions(listed);
       setActiveSessionId((current) => {
-        if (current && nextSessions.some((item) => item.id === current)) {
+        if (current && listed.some((item) => item.id === current)) {
           return current;
         }
+        // Scope switch: pick the first session in this list (do not mix scopes in the rail).
         return listed[0]?.id ?? null;
       });
     } catch (error) {
@@ -564,7 +555,7 @@ export function SimulationWorkspace({
         setLoadingSessions(false);
       }
     }
-  }, [project.id, showArchived, t]);
+  }, [project.id, listScope, t]);
 
   const loadThread = useCallback(
     async (sessionId: string) => {
@@ -635,7 +626,7 @@ export function SimulationWorkspace({
     setPlayerIdentityBusy(false);
     setRenameId(null);
     setConfirm({ kind: "closed" });
-    setShowArchived(false);
+    setListScope("active");
     setArchiveBusyId(null);
   }, [project.id]);
 
@@ -891,25 +882,21 @@ export function SimulationWorkspace({
       if (projectIdRef.current !== project.id) {
         return;
       }
-      setSessions((prev) => {
-        const mapped = prev.map((item) =>
-          item.id === updated.id ? updated : item,
+      const belongsInScope =
+        listScope === "archived"
+          ? updated.status === "archived"
+          : updated.status !== "archived";
+      if (belongsInScope) {
+        setSessions((prev) =>
+          prev
+            .map((item) => (item.id === updated.id ? updated : item))
+            .sort((a, b) => b.updated_at.localeCompare(a.updated_at)),
         );
-        if (showArchived || updated.status !== "archived") {
-          return mapped.sort((a, b) =>
-            b.updated_at.localeCompare(a.updated_at),
-          );
-        }
-        // Keep the open archived session visible even when the filter hides archives.
-        if (activeSessionIdRef.current === updated.id) {
-          return mapped.sort((a, b) =>
-            b.updated_at.localeCompare(a.updated_at),
-          );
-        }
-        return mapped
-          .filter((item) => item.id !== updated.id)
-          .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
-      });
+      } else {
+        // Follow the session into the matching exclusive list (never mix scopes).
+        setActiveSessionId(updated.id);
+        setListScope(updated.status === "archived" ? "archived" : "active");
+      }
     } catch (error) {
       if (projectIdRef.current === project.id) {
         setWorkspaceError(t(simulationErrorMessageKey(error)));
@@ -1968,6 +1955,12 @@ export function SimulationWorkspace({
             <button
               type="button"
               className="button--quiet button--sm"
+              disabled={listScope === "archived"}
+              title={
+                listScope === "archived"
+                  ? t("simulation.sessions.createFromActive")
+                  : undefined
+              }
               onClick={() => {
                 setCreateError(null);
                 setCreateOpen(true);
@@ -1977,18 +1970,23 @@ export function SimulationWorkspace({
               {t("simulation.sessions.new")}
             </button>
           </div>
-          <label className="simulation-sessions__filter">
-            <input
-              type="checkbox"
-              checked={showArchived}
-              onChange={(event) => setShowArchived(event.target.checked)}
+          <div className="simulation-sessions__filter">
+            <ArchiveListToggle
+              value={listScope}
+              onChange={setListScope}
+              activeLabel={t("simulation.sessions.listActive")}
+              archivedLabel={t("simulation.sessions.listArchived")}
+              ariaLabel={t("simulation.sessions.listScope")}
             />
-            <span>{t("simulation.sessions.showArchived")}</span>
-          </label>
+          </div>
           {loadingSessions ? (
             <p className="settings-note">{t("writing.projects.opening")}</p>
           ) : sessions.length === 0 ? (
-            <p className="settings-note">{t("simulation.sessions.empty")}</p>
+            <p className="settings-note">
+              {listScope === "archived"
+                ? t("simulation.sessions.emptyArchived")
+                : t("simulation.sessions.empty")}
+            </p>
           ) : (
             <ul className="simulation-session-list">
               {sessions.map((session) => {

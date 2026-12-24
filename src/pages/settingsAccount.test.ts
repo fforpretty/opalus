@@ -163,10 +163,10 @@ describe("account signed-in helpers", () => {
 describe("sessionStatusLabel i18n", () => {
   it("has English and Chinese labels", () => {
     setLocaleState("en-US");
-    expect(sessionStatusLabel("valid")).toMatch(/valid/i);
+    expect(sessionStatusLabel("valid")).toMatch(/active/i);
     setLocaleState("zh-Hans");
-    expect(sessionStatusLabel("valid")).toContain("有效");
-    expect(sessionStatusLabel("network_error")).toContain("会话");
+    expect(sessionStatusLabel("valid")).toContain("正常");
+    expect(sessionStatusLabel("network_error")).toContain("无法确认");
   });
 });
 
@@ -178,7 +178,7 @@ describe("sign-out messaging contract", () => {
       "en-US",
     );
     expect(incompleteEn).not.toBe(successEn);
-    expect(incompleteEn.toLowerCase()).toContain("could not fully clear");
+    expect(incompleteEn.toLowerCase()).toContain("leftover sign-in");
 
     const successZh = t("settings.account.signOut.success", "zh-Hans");
     const incompleteZh = t(
@@ -186,6 +186,6 @@ describe("sign-out messaging contract", () => {
       "zh-Hans",
     );
     expect(incompleteZh).not.toBe(successZh);
-    expect(incompleteZh).toContain("未能完全清除");
+    expect(incompleteZh).toMatch(/残留|重新打开/);
   });
 });

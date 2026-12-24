@@ -4,7 +4,7 @@
 
 OPALUS is a **desktop writing and project knowledge application**. You organize novels (or other long-form work) with volumes and chapters, keep worldbuilding in a project knowledge base, and optionally use the docked **Agent** rail with materials grounded in **saved** project content.
 
-This guide describes **behavior that exists in OPALUS v0.6.0 Early Access**. See [`LIMITATIONS.md`](./LIMITATIONS.md) for what is out of scope.
+This guide describes **behavior that exists in OPALUS v0.6.1 Early Access**. See [`LIMITATIONS.md`](./LIMITATIONS.md) for what is out of scope.
 
 ---
 
@@ -31,10 +31,10 @@ Release notes: [`RELEASE_NOTES.md`](./RELEASE_NOTES.md).
 
 ### Install from OPALUS-Releases (recommended for most users)
 
-When a **v0.6.0** Release is published on [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases):
+When a **v0.6.1** Release is published on [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases):
 
 1. Open the **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)** page.
-2. Download **`OPALUS_0.6.0_x64-setup.exe`** (Windows x64).
+2. Download **`OPALUS_0.6.1_x64-setup.exe`** (Windows x64).
 3. Run the installer.
 
 **SmartScreen (unsigned installer):** OPALUS Early Access builds are **not code-signed**. Windows may show **“Windows protected your PC—*. If you downloaded the file from the official [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases) page, you can choose **More info** →**Run anyway**. Do not run installers from unknown mirrors.
@@ -46,6 +46,10 @@ When a **v0.6.0** Release is published on [OPALUS-Releases](https://github.com/f
 1. Install Node.js, Rust (Windows **MSVC** toolchain), and ensure WebView2 is available.
 2. Clone the repository and run `npm install`.
 3. Development: `npm run tauri dev`. Release bundle: `npm run tauri build`.
+
+### Updates (in-app)
+
+Builds that include the updater can check [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases) after launch (optional; Settings → About) and prompt when a newer version exists. Download and install run **only after you confirm**. Packages are verified with an embedded ed25519 public key. Installers are still not Authenticode-signed, so SmartScreen may appear. See [`LIMITATIONS.md`](./LIMITATIONS.md).
 
 ### First launch and data location
 
@@ -70,7 +74,7 @@ Logs (when file logging starts) usually go under:
 
 ### Projects, volumes, and chapters
 
-- **Projects** hold one body of work. You can create, rename, and archive projects (archived projects limit writes).
+- **Projects** hold one body of work. You can create, rename, and archive projects (archived projects limit writes). The project list toggles between **Active** and **Archived** views (they are not mixed).
 - **Volumes** group chapters inside a project.
 - **Chapters** can be nested. The editor stores Markdown in the chapter’s saved `content`.
 - Drag the grip on a volume or chapter row to **reorder**. Drop a chapter on another volume’s header (or empty volume area) to **move it across volumes** (subtree moves with it).

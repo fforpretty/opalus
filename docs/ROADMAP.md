@@ -294,6 +294,7 @@ Tasks:
 - [ ] Write user documentation.
 - [ ] Prepare GitHub release.
 - [ ] Publish initial version.
+- [x] **Auto-update (ADR-044):** Tauri updater + OPALUS-Releases `latest.json`; launch prompt + Settings check; ed25519 only (no Authenticode).
 
 Deliverable:
 

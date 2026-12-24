@@ -24,6 +24,9 @@ experiments/
 .env
 .env.*
 !.env.example
+.secrets/
+*.key
+*.key.pub
 
 # Dependencies and build
 node_modules/

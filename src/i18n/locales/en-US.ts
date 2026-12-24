@@ -417,7 +417,12 @@ export const enUS = {
   "settings.account.validation.otpRequired": "Enter the verification code.",
 
   "settings.general.title": "General",
-  "settings.general.description": "Theme and interface language.",
+  "settings.general.description": "Theme, language, and window behavior.",
+  "settings.window.minimizeOnClose": "Close to system tray",
+  "settings.window.minimizeOnCloseHint":
+    "When on, × hides OPALUS to the tray. To quit: turn this off and close again, or use Exit in the tray menu.",
+  "tray.menu.show": "Show OPALUS",
+  "tray.menu.quit": "Exit OPALUS",
 
   "settings.workspace.title": "Workspace",
   "settings.workspace.description":
@@ -526,12 +531,34 @@ export const enUS = {
   "settings.about.focus": "Focus",
   "settings.about.focusValue":
     "Novel writing and knowledge workspace",
+  "settings.about.update.checkOnStartup": "Check for updates on startup",
+  "settings.about.update.checkOnStartupHint":
+    "When on, OPALUS quietly checks OPALUS-Releases a few seconds after launch. You still confirm before any download.",
+  "settings.about.update.title": "Updates",
+  "settings.about.update.hint":
+    "Downloads are signed and verified. Installers are not Authenticode-signed; SmartScreen may still appear.",
+  "settings.about.update.check": "Check for updates",
+  "settings.about.update.checking": "Checking…",
+  "settings.about.update.found": "A newer version is available — confirm in the dialog to install.",
+  "settings.about.update.upToDate": "You are on the latest version (or no update feed is reachable).",
+  "settings.about.update.busy": "An update is already in progress.",
+  "settings.about.update.failed": "Could not check for updates. Try again when online.",
   "settings.about.feedback.title": "Feedback",
   "settings.about.feedback.hint":
     "Report Early Access bugs via OPALUS-Releases. Do not paste API keys or private manuscript text.",
   "settings.about.feedback.action": "Open feedback",
   "settings.about.feedback.error":
     "Could not open the browser. Visit github.com/fforpretty/OPALUS-Releases/issues manually.",
+  "update.dialog.title": "Update available",
+  "update.dialog.message": "OPALUS {version} is ready to download and install.",
+  "update.dialog.noNotes": "No release notes were provided.",
+  "update.dialog.later": "Later",
+  "update.dialog.updateNow": "Update now",
+  "update.dialog.installing": "Installing…",
+  "update.dialog.progressBytes": "Downloaded {downloaded} of {total} bytes",
+  "update.dialog.progressIndefinite": "Downloaded {downloaded} bytes…",
+  "update.dialog.installError":
+    "Update failed. Check your network and try again. A bad or mismatched signature will not install.",
   "nav.home": "Home",
   "nav.home.description": "Workspace overview",
   "nav.writing": "Writing",
@@ -898,14 +925,17 @@ export const enUS = {
 
   "writing.page.note": "Open a project to write volumes and chapters.",
   "writing.projects.new": "New project",
-  "writing.projects.showArchived": "Show archived projects",
+  "writing.projects.listScope": "Project list",
+  "writing.projects.listActive": "Active",
+  "writing.projects.listArchived": "Archived",
+  "writing.projects.createFromActive": "Switch to Active to create a project.",
   "writing.projects.loading": "Loading projects…",
   "writing.projects.empty.title": "No projects yet",
   "writing.projects.empty.description":
-    "Create a project to start writing by volume and chapter. Archived projects stay hidden until you tick the filter above.",
-  "writing.projects.emptyFiltered.title": "No projects found",
-  "writing.projects.emptyFiltered.description":
-    "Nothing matches the current filter.",
+    "Create a project to start writing by volume and chapter. Archived projects live under the Archived tab.",
+  "writing.projects.emptyArchived.title": "No archived projects",
+  "writing.projects.emptyArchived.description":
+    "Archived projects appear here. They leave the Active list but are not deleted.",
   "writing.projects.noDescription": "No description yet",
   "writing.projects.meta.created": "Created",
   "writing.projects.meta.updated": "Updated",
@@ -1439,7 +1469,11 @@ export const enUS = {
   "simulation.sessions.title": "Sessions",
   "simulation.sessions.empty": "No sessions yet. Create one to begin.",
   "simulation.sessions.new": "New session",
-  "simulation.sessions.showArchived": "Show archived sessions",
+  "simulation.sessions.listScope": "Session list",
+  "simulation.sessions.listActive": "Active",
+  "simulation.sessions.listArchived": "Archived",
+  "simulation.sessions.createFromActive": "Switch to Active to create a session.",
+  "simulation.sessions.emptyArchived": "No archived sessions.",
   "simulation.sessions.rename": "Rename",
   "simulation.sessions.archive": "Archive session",
   "simulation.sessions.unarchive": "Unarchive session",

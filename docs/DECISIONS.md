@@ -1,7 +1,7 @@
 # OPALUS — Architecture Decisions
 
 **Version:** 0.4  
-**Status:** Through Phase 5.4 (AI MVP Q&A); Phase 7 Agent ADRs (028–031); ADR-028/029 revised 7-C-B4 (Global Agent); UI contract ADR-027; ADR-033 chapter attach; proprietary product ADR-040
+**Status:** Through Phase 5.4 (AI MVP Q&A); Phase 7 Agent ADRs (028–031); ADR-028/029 revised 7-C-B4 (Global Agent); UI contract ADR-027; ADR-033 chapter attach; proprietary product ADR-040; auto-update ADR-044
 
 This file records choices that other documents depend on. Update it when a decision changes. Do not treat it as a backlog of features.
 
@@ -1002,4 +1002,20 @@ A Proposal is a **user-visible intent to mutate**, not a mutation — used for D
 4. The same knowledge entry cannot be both NPC and `user_avatar` in one session.
 
 **Why:** Writers need an editable “who I am” card for Roleplay without requiring a Knowledge entry, while keeping AI portrayal scoped to NPC cast.
+
+---
+
+## ADR-044 — In-app auto-update (Tauri updater + GitHub Releases)
+
+**Status:** Accepted.
+
+**Decision:**
+
+1. Use **Tauri 2** `tauri-plugin-updater` + `tauri-plugin-process` for Windows NSIS updates. Update packages are verified with **ed25519** signatures (`pubkey` in `tauri.conf.json`). Private signing keys **never** enter the application repository.
+2. Update metadata is a **static** `latest.json` on **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases)** (`…/releases/latest/download/latest.json`). No custom update server in MVP.
+3. **UX:** On launch (if the user preference allows), check for updates after the UI is ready. If a newer version exists, **prompt** with version + notes. Download and install **only after** the user confirms. Windows `installMode` is **`passive`**, then **relaunch**. Settings → About offers a manual check and a “check on startup” toggle (localStorage; default on).
+4. **Authenticode / EV code signing** is **out of scope** for this ADR. SmartScreen warnings may still appear on first install of a new setup EXE. Updater signature verification is independent of Authenticode.
+5. Builds that ship the updater must set `bundle.createUpdaterArtifacts: true` and sign with `TAURI_SIGNING_PRIVATE_KEY` (see `docs/ops/release_updater.md`). Clients without the updater plugin must install a containing build manually once before in-app updates work.
+
+**Why:** Early Access users need a trusted path to receive fixes without hunting GitHub Releases, while keeping signing keys offline and avoiding Authenticode cost until the product is ready.
 

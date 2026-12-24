@@ -97,7 +97,7 @@ export function KnowledgePage({
   const [confirm, setConfirm] = useState<ConfirmState>({ kind: "closed" });
   const [confirmBusy, setConfirmBusy] = useState(false);
   const [actionError, setActionError] = useState<unknown | null>(null);
-  const [showArchived, setShowArchived] = useState(false);
+  const [listScope, setListScope] = useState<"active" | "archived">("active");
   const [pendingEntryId, setPendingEntryId] = useState<string | null>(null);
   const onDeepLinkConsumedRef = useRef(onDeepLinkConsumed);
   onDeepLinkConsumedRef.current = onDeepLinkConsumed;
@@ -142,14 +142,18 @@ export function KnowledgePage({
     setLoading(true);
     setListError(null);
     try {
-      const rows = await listProjects(showArchived);
-      setProjects(rows);
+      const rows = await listProjects(listScope === "archived");
+      setProjects(
+        listScope === "archived"
+          ? rows.filter((project) => project.status === "archived")
+          : rows,
+      );
     } catch (error) {
       setListError(error);
     } finally {
       setLoading(false);
     }
-  }, [showArchived]);
+  }, [listScope]);
 
   useEffect(() => {
     void refreshProjects();
@@ -332,8 +336,8 @@ export function KnowledgePage({
               projects={projects}
               loading={loading}
               error={listError != null ? translate("errors.generic") : null}
-              showArchived={showArchived}
-              onShowArchivedChange={setShowArchived}
+              listScope={listScope}
+              onListScopeChange={setListScope}
               onCreate={() => {
                 setDialogError(null);
                 setDialog({ kind: "create" });

@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-**v0.6.0 Early Access** — 面向小说与长文作者的**专有闭源**桌面写作与知识工作台。
+**v0.6.1 Early Access** — 面向小说与长文作者的**专有闭源**桌面写作与知识工作台。
 
 OPALUS 帮你在同一处管理项目、章节与世界观设定。需要时，可在设置中接入你自己的 OpenAI 兼容模型服务，用可收起的 **Agent** 侧栏协助检索、提问与确认后的写入。
 
@@ -12,10 +12,10 @@ OPALUS 帮你在同一处管理项目、章节与世界观设定。需要时，�
 
 ## 状态（Early Access）
 
-- **OPALUS v0.6.0 Early Access**，面向 **Windows x64**
-- Windows 安装包：`OPALUS_0.6.0_x64-setup.exe`（请从 **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)** 下载）
-- **尚无代码签名** — 首次运行可能触发 Windows SmartScreen 警告
-- **暂无**完整云同步与自动更新；可选将加密备份上传到你自己的 Google Drive
+- **OPALUS v0.6.1 Early Access**，面向 **Windows x64**
+- Windows 安装包：`OPALUS_0.6.1_x64-setup.exe`（请从 **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)** 下载）
+- **尚无 Authenticode 代码签名** — 首次运行可能触发 Windows SmartScreen 警告
+- **应用内更新**经 OPALUS-Releases（ed25519 校验）；可选将加密备份上传到你自己的 Google Drive；**暂无**完整云同步
 - 设置中提供**可选**账号身份（本地写作不强制登录）
 - 核心 **写作** 与 **知识库** 可 **离线** 使用
 - **Agent** 需配置模型服务（远程服务还需网络）
@@ -68,8 +68,8 @@ OPALUS 帮你在同一处管理项目、章节与世界观设定。需要时，�
 
 ## 安装（Windows x64）
 
-1. 打开 **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)**，选择 **v0.6.0** Release。
-2. 下载 **`OPALUS_0.6.0_x64-setup.exe`**。
+1. 打开 **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)**，选择 **v0.6.1** Release。
+2. 下载 **`OPALUS_0.6.1_x64-setup.exe`**。
 3. 运行安装程序。若出现 **SmartScreen**（“Windows 已保护你的电脑”），仅在确认来自本仓库官方 Release 时，选择 **更多信息** → **仍要运行**。
 4. 首次启动会在 `%APPDATA%\com.opalus.app\` 下创建本地数据库。
 
@@ -98,18 +98,18 @@ OPALUS 帮你在同一处管理项目、章节与世界观设定。需要时，�
 
 ## 已知限制（摘要）
 
-- 安装包未签名；SmartScreen 警告属预期现象
+- 安装包无 Authenticode 签名；SmartScreen 警告属预期现象
 - 本发行版不提供 macOS / Linux 安装包
-- 无云同步、账户、协作或自动更新
+- 无云同步或协作；可选账号身份与应用内更新
 - Agent 检索为关键词匹配，非语义检索
 - PDF 导入导出偏有损 / 纯文本
 - Agent 的写入与危险操作必须经你确认
 
 完整列表：[`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md)。
 
-## v0.6.0 更新摘要
+## v0.6.1 更新摘要
 
-**故事演绎（Beta）** — 角色扮演与场景工作区、会话记忆、场景剧情长度、角色扮演身份卡，以及可中止的停止。完整说明：[`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md)。
+**应用内更新**、**关闭时收到托盘**，以及列表的**进行中 | 已归档**切换。完整说明：[`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md)。
 
 ## 用户文档
 
@@ -141,7 +141,7 @@ npm run tauri build
 常见产物：
 
 - `src-tauri/target/release/opalus.exe`
-- `src-tauri/target/release/bundle/nsis/OPALUS_0.6.0_x64-setup.exe`
+- `src-tauri/target/release/bundle/nsis/OPALUS_0.6.1_x64-setup.exe`
 
 | 命令 | 用途 |
 |------|------|

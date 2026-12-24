@@ -72,6 +72,17 @@ import {
   type ThemePreference,
 } from "../preferences/themeStore";
 import {
+  getMinimizeOnClose,
+  setAndPersistMinimizeOnClose,
+  subscribeMinimizeOnClose,
+} from "../preferences/minimizeOnCloseStore";
+import {
+  getUpdateCheckOnStartup,
+  setAndPersistUpdateCheckOnStartup,
+  subscribeUpdateCheckOnStartup,
+} from "../preferences/updateCheckStore";
+import { requestManualUpdateCheck } from "../features/update/updateHostBridge";
+import {
   KNOWLEDGE_DETAIL_OPEN_KEY,
   KNOWLEDGE_ENTRIES_OPEN_KEY,
   KNOWLEDGE_FILTERS_OPEN_KEY,
@@ -175,6 +186,16 @@ export function SettingsPage({
   const { locale, setLocale } = useLocale();
   const [section, setSection] = useState<SettingsSectionId>("general");
   const [theme, setTheme] = useState<ThemePreference>(() => getThemePreference());
+  const [minimizeOnClose, setMinimizeOnClose] = useState(() =>
+    getMinimizeOnClose(),
+  );
+  const [updateCheckOnStartup, setUpdateCheckOnStartup] = useState(() =>
+    getUpdateCheckOnStartup(),
+  );
+  const [updateCheckBusy, setUpdateCheckBusy] = useState(false);
+  const [updateCheckStatus, setUpdateCheckStatus] = useState<string | null>(
+    null,
+  );
   const [autosaveEnabled, setAutosaveEnabled] = useState(() =>
     getAutosaveEnabled(),
   );
@@ -240,6 +261,14 @@ export function SettingsPage({
 
   useEffect(() => {
     return subscribeThemePreference(setTheme);
+  }, []);
+
+  useEffect(() => {
+    return subscribeUpdateCheckOnStartup(setUpdateCheckOnStartup);
+  }, []);
+
+  useEffect(() => {
+    return subscribeMinimizeOnClose(setMinimizeOnClose);
   }, []);
 
   useEffect(() => {
@@ -510,6 +539,37 @@ export function SettingsPage({
     }
   }
 
+  async function handleCheckForUpdate() {
+    if (updateCheckBusy) {
+      return;
+    }
+    setUpdateCheckBusy(true);
+    setUpdateCheckStatus(null);
+    try {
+      const result = await requestManualUpdateCheck();
+      switch (result) {
+        case "available":
+          setUpdateCheckStatus(t("settings.about.update.found"));
+          break;
+        case "none":
+          setUpdateCheckStatus(t("settings.about.update.upToDate"));
+          break;
+        case "busy":
+          setUpdateCheckStatus(t("settings.about.update.busy"));
+          break;
+        case "unavailable":
+        case "error":
+        default:
+          setUpdateCheckStatus(t("settings.about.update.failed"));
+          break;
+      }
+    } catch {
+      setUpdateCheckStatus(t("settings.about.update.failed"));
+    } finally {
+      setUpdateCheckBusy(false);
+    }
+  }
+
   async function handleOpenFeedback() {
     if (feedbackBusy) {
       return;
@@ -629,6 +689,31 @@ export function SettingsPage({
                     ))}
                   </select>
                 </SettingsSelectRow>
+                <SettingsToggleRow
+                  id="settings-minimize-on-close"
+                  label={t("settings.window.minimizeOnClose")}
+                  hint={t("settings.window.minimizeOnCloseHint")}
+                  hintId="settings-minimize-on-close-hint"
+                  checked={minimizeOnClose}
+                  onCheckedChange={(value) => {
+                    setAndPersistMinimizeOnClose(value);
+                    setMinimizeOnClose(value);
+                    void (async () => {
+                      const {
+                        ensureAppTray,
+                        hideAppTray,
+                        restoreMainWindowFromTray,
+                      } = await import("../features/tray/appTray");
+                      if (value) {
+                        await ensureAppTray();
+                      } else {
+                        // Restore first so turning the option off cannot strand a hidden window.
+                        await restoreMainWindowFromTray();
+                        await hideAppTray();
+                      }
+                    })();
+                  }}
+                />
               </div>
             </SettingsPanel>
           ) : null}
@@ -1078,6 +1163,44 @@ export function SettingsPage({
                 </div>
 
                 <div className="settings-stack">
+                  <SettingsToggleRow
+                    id="settings-update-check-startup"
+                    label={t("settings.about.update.checkOnStartup")}
+                    hint={t("settings.about.update.checkOnStartupHint")}
+                    hintId="settings-update-check-startup-hint"
+                    checked={updateCheckOnStartup}
+                    onCheckedChange={(value) => {
+                      setAndPersistUpdateCheckOnStartup(value);
+                      setUpdateCheckOnStartup(value);
+                    }}
+                  />
+                  <div className="settings-row settings-row--about-feedback">
+                    <div className="settings-row__copy">
+                      <p className="settings-row__label">
+                        {t("settings.about.update.title")}
+                      </p>
+                      <p className="settings-row__hint">
+                        {t("settings.about.update.hint")}
+                      </p>
+                    </div>
+                    <div className="settings-row__control settings-row__control--actions">
+                      <button
+                        type="button"
+                        className="button--secondary button--sm"
+                        disabled={updateCheckBusy || dialogBusy}
+                        onClick={() => void handleCheckForUpdate()}
+                      >
+                        {updateCheckBusy
+                          ? t("settings.about.update.checking")
+                          : t("settings.about.update.check")}
+                      </button>
+                    </div>
+                  </div>
+                  {updateCheckStatus ? (
+                    <p className="settings-note" role="status">
+                      {updateCheckStatus}
+                    </p>
+                  ) : null}
                   <div className="settings-row settings-row--about-feedback">
                     <div className="settings-row__copy">
                       <p className="settings-row__label">
