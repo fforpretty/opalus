@@ -30,14 +30,26 @@ import {
   subscribeAutosaveEnabled,
 } from "../preferences/autosaveStore";
 import {
+  getCustomEditorFontDisplayName,
+  importAndApplyCustomEditorFont,
+  removeCustomEditorFont,
+  subscribeCustomEditorFontDisplayName,
+} from "../preferences/customEditorFont";
+import {
+  EDITOR_FONT_FAMILIES,
+  getEditorFontFamily,
   getEditorFontScale,
   getEditorLineHeight,
+  isEditorFontFamily,
   isEditorFontScale,
   isEditorLineHeight,
+  setAndPersistEditorFontFamily,
   setAndPersistEditorFontScale,
   setAndPersistEditorLineHeight,
+  subscribeEditorFontFamily,
   subscribeEditorFontScale,
   subscribeEditorLineHeight,
+  type EditorFontFamily,
   type EditorFontScale,
   type EditorLineHeight,
 } from "../preferences/editorTypographyStore";
@@ -134,6 +146,13 @@ import {
   applyLanguageSelection,
   LANGUAGE_OPTIONS,
 } from "./settingsLanguage";
+import {
+  filterSettingsSearchCatalog,
+  matchingSettingsSections,
+  normalizeSettingsQuery,
+  type SettingsSearchEntry,
+  type SettingsSectionId,
+} from "./settingsSearch";
 
 type DataOpStatus =
   | { kind: "idle" }
@@ -171,14 +190,15 @@ const FOCUS_IDLE_THRESHOLD_LABEL_KEYS: Record<
   600000: "settings.workspace.focusIdle.10m",
 };
 
-type SettingsSectionId =
-  | "general"
-  | "editor"
-  | "workspace"
-  | "ai"
-  | "account"
-  | "data"
-  | "about";
+const SECTION_NAV_LABEL_KEYS: Record<SettingsSectionId, MessageKey> = {
+  general: "settings.nav.general",
+  editor: "settings.nav.editor",
+  workspace: "settings.nav.workspace",
+  ai: "settings.nav.ai",
+  account: "settings.nav.account",
+  data: "settings.nav.data",
+  about: "settings.nav.about",
+};
 
 export type SettingsPageProps = {
   onRestoreSucceeded: () => void;
@@ -192,6 +212,8 @@ export function SettingsPage({
   const t = useT();
   const { locale, setLocale } = useLocale();
   const [section, setSection] = useState<SettingsSectionId>("general");
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchInputId = useId();
   const [theme, setTheme] = useState<ThemePreference>(() => getThemePreference());
   const [uiFontSize, setUiFontSize] = useState<UiFontSize>(() =>
     getUiFontSize(),
@@ -212,6 +234,14 @@ export function SettingsPage({
   const [autosaveDelayMs, setAutosaveDelayMs] = useState(() =>
     getAutosaveDelayMs(),
   );
+  const [fontFamily, setFontFamily] = useState<EditorFontFamily>(() =>
+    getEditorFontFamily(),
+  );
+  const [customFontName, setCustomFontName] = useState<string | null>(() =>
+    getCustomEditorFontDisplayName(),
+  );
+  const [fontImportBusy, setFontImportBusy] = useState(false);
+  const [fontImportError, setFontImportError] = useState(false);
   const [fontScale, setFontScale] = useState<EditorFontScale>(() =>
     getEditorFontScale(),
   );
@@ -295,6 +325,14 @@ export function SettingsPage({
 
   useEffect(() => {
     return subscribeAutosaveDelayMs(setAutosaveDelayMs);
+  }, []);
+
+  useEffect(() => {
+    return subscribeEditorFontFamily(setFontFamily);
+  }, []);
+
+  useEffect(() => {
+    return subscribeCustomEditorFontDisplayName(setCustomFontName);
   }, []);
 
   useEffect(() => {
@@ -633,21 +671,72 @@ export function SettingsPage({
     { id: "about", icon: "info", labelKey: "settings.nav.about" },
   ];
 
+  const normalizedSearch = normalizeSettingsQuery(searchQuery);
+  const searchActive = normalizedSearch.length > 0;
+  const searchHits = searchActive
+    ? filterSettingsSearchCatalog(searchQuery, t)
+    : [];
+  const matchedSections = searchActive
+    ? matchingSettingsSections(searchQuery, t)
+    : null;
+  const visibleNavItems =
+    matchedSections === null
+      ? navItems
+      : navItems.filter((item) => matchedSections.has(item.id));
+
+  function openSearchHit(entry: SettingsSearchEntry) {
+    setSection(entry.section);
+    setSearchQuery("");
+  }
+
   return (
     <div className="page-stack settings-page">
       <div className="settings-shell">
         <nav className="settings-nav" aria-label={t("settings.nav.aria")}>
-          {navItems.map((item) => (
+          <div className="settings-search">
+            <label className="visually-hidden" htmlFor={searchInputId}>
+              {t("settings.search.label")}
+            </label>
+            <div className="settings-search__field">
+              <Icon name="search" size={14} className="settings-search__icon" />
+              <input
+                id={searchInputId}
+                type="search"
+                className="settings-search__input"
+                value={searchQuery}
+                placeholder={t("settings.search.placeholder")}
+                autoComplete="off"
+                spellCheck={false}
+                onChange={(event) => setSearchQuery(event.target.value)}
+              />
+              {searchQuery ? (
+                <button
+                  type="button"
+                  className="settings-search__clear"
+                  aria-label={t("settings.search.clear")}
+                  onClick={() => setSearchQuery("")}
+                >
+                  <Icon name="close" size={14} />
+                </button>
+              ) : null}
+            </div>
+          </div>
+          {visibleNavItems.map((item) => (
             <button
               key={item.id}
               type="button"
               className={
-                section === item.id
+                !searchActive && section === item.id
                   ? "settings-nav__item is-active"
                   : "settings-nav__item"
               }
-              aria-current={section === item.id ? "page" : undefined}
-              onClick={() => setSection(item.id)}
+              aria-current={
+                !searchActive && section === item.id ? "page" : undefined
+              }
+              onClick={() => {
+                setSection(item.id);
+                setSearchQuery("");
+              }}
             >
               <Icon name={item.icon} size={16} />
               <span>{t(item.labelKey)}</span>
@@ -656,7 +745,39 @@ export function SettingsPage({
         </nav>
 
         <div className="settings-main">
-          {section === "general" ? (
+          {searchActive ? (
+            <SettingsPanel
+              title={t("settings.search.results")}
+              description={
+                searchHits.length === 0
+                  ? t("settings.search.noResults", { query: searchQuery.trim() })
+                  : t("settings.search.resultsHint")
+              }
+            >
+              {searchHits.length > 0 ? (
+                <ul className="settings-search-results">
+                  {searchHits.map((entry) => (
+                    <li key={entry.id}>
+                      <button
+                        type="button"
+                        className="settings-search-results__item"
+                        onClick={() => openSearchHit(entry)}
+                      >
+                        <span className="settings-search-results__label">
+                          {t(entry.labelKey)}
+                        </span>
+                        <span className="settings-search-results__section">
+                          {t(SECTION_NAV_LABEL_KEYS[entry.section])}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </SettingsPanel>
+          ) : null}
+
+          {!searchActive && section === "general" ? (
             <SettingsPanel
               title={t("settings.general.title")}
               description={t("settings.general.description")}
@@ -762,7 +883,7 @@ export function SettingsPage({
             </SettingsPanel>
           ) : null}
 
-          {section === "editor" ? (
+          {!searchActive && section === "editor" ? (
             <SettingsPanel
               title={t("settings.editor.title")}
               description={t("settings.editor.description")}
@@ -799,6 +920,106 @@ export function SettingsPage({
                     ))}
                   </select>
                 </SettingsSelectRow>
+                <SettingsSelectRow label={t("settings.editor.fontFamily")}>
+                  <select
+                    value={
+                      fontFamily === "custom" && !customFontName
+                        ? "serif"
+                        : fontFamily
+                    }
+                    aria-label={t("settings.editor.fontFamily")}
+                    onChange={(event) => {
+                      const next = event.target.value;
+                      if (isEditorFontFamily(next)) {
+                        setAndPersistEditorFontFamily(next);
+                      }
+                    }}
+                  >
+                    {EDITOR_FONT_FAMILIES.map((family) => (
+                      <option key={family} value={family}>
+                        {t(`settings.editor.fontFamily.${family}`)}
+                      </option>
+                    ))}
+                    {customFontName ? (
+                      <option value="custom">
+                        {t("settings.editor.fontFamily.custom", {
+                          name: customFontName,
+                        })}
+                      </option>
+                    ) : null}
+                  </select>
+                </SettingsSelectRow>
+                <div className="settings-row">
+                  <div className="settings-row__copy">
+                    <p className="settings-row__label">
+                      {t("settings.editor.fontImport")}
+                    </p>
+                    <p className="settings-row__hint">
+                      {t("settings.editor.fontImport.hint")}
+                    </p>
+                    {fontImportError ? (
+                      <p className="settings-row__hint settings-row__hint--error">
+                        {t("settings.editor.fontImport.failed")}
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className="settings-row__control settings-row__control--actions">
+                    <button
+                      type="button"
+                      className="button--secondary button--sm"
+                      disabled={fontImportBusy}
+                      onClick={() => {
+                        void (async () => {
+                          setFontImportError(false);
+                          setFontImportBusy(true);
+                          try {
+                            const selected = await open({
+                              multiple: false,
+                              filters: [
+                                {
+                                  name: "Fonts",
+                                  extensions: ["ttf", "otf", "woff", "woff2"],
+                                },
+                              ],
+                            });
+                            if (typeof selected !== "string" || !selected) {
+                              return;
+                            }
+                            await importAndApplyCustomEditorFont(selected);
+                          } catch {
+                            setFontImportError(true);
+                          } finally {
+                            setFontImportBusy(false);
+                          }
+                        })();
+                      }}
+                    >
+                      {t("settings.editor.fontImport")}
+                    </button>
+                    {customFontName ? (
+                      <button
+                        type="button"
+                        className="button--secondary button--sm"
+                        disabled={fontImportBusy}
+                        onClick={() => {
+                          void (async () => {
+                            setFontImportError(false);
+                            setFontImportBusy(true);
+                            try {
+                              await removeCustomEditorFont();
+                            } catch {
+                              setFontImportError(true);
+                            } finally {
+                              setFontImportBusy(false);
+                            }
+                          })();
+                        }}
+                      >
+                        {t("settings.editor.fontRemove")}
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
                 <SettingsSelectRow label={t("settings.editor.fontScale")}>
                   <select
                     value={fontScale}
@@ -852,7 +1073,7 @@ export function SettingsPage({
             </SettingsPanel>
           ) : null}
 
-          {section === "workspace" ? (
+          {!searchActive && section === "workspace" ? (
             <SettingsPanel
               title={t("settings.workspace.title")}
               description={t("settings.workspace.description")}
@@ -1023,7 +1244,7 @@ export function SettingsPage({
             </SettingsPanel>
           ) : null}
 
-          {section === "ai" ? (
+          {!searchActive && section === "ai" ? (
             <SettingsPanel
               title={t("settings.nav.ai")}
               description={t("settings.ai.sectionDescription")}
@@ -1077,7 +1298,7 @@ export function SettingsPage({
             </SettingsPanel>
           ) : null}
 
-          {section === "account" ? (
+          {!searchActive && section === "account" ? (
             <SettingsPanel
               title={t("settings.account.title")}
               description={t("settings.account.description")}
@@ -1086,7 +1307,7 @@ export function SettingsPage({
             </SettingsPanel>
           ) : null}
 
-          {section === "data" ? (
+          {!searchActive && section === "data" ? (
             <SettingsPanel
               title={t("settings.data.title")}
               description={t("settings.data.description")}
@@ -1185,7 +1406,7 @@ export function SettingsPage({
             </SettingsPanel>
           ) : null}
 
-          {section === "about" ? (
+          {!searchActive && section === "about" ? (
             <SettingsPanel
               title={t("settings.about.title")}
               description={t("settings.about.description")}

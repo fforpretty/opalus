@@ -7,6 +7,7 @@ pub mod backup;
 pub mod book_structure;
 pub mod cloud_backup;
 pub mod encrypted_backup;
+pub mod editor_font;
 pub mod chapters;
 pub mod db_lock;
 pub mod export;

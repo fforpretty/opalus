@@ -39,8 +39,6 @@ export function StatisticsDonut({
       <div className="statistics-donut__chart">
         <svg
           className="statistics-donut__svg"
-          width={SIZE}
-          height={SIZE}
           viewBox={`0 0 ${SIZE} ${SIZE}`}
           role="img"
           aria-hidden="true"

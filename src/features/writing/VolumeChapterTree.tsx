@@ -754,6 +754,21 @@ export function VolumeChapterTree({
     });
   }
 
+  function startNewCustomMatterPage(volume: Volume, sectionLabel: string) {
+    setSectionMenu(null);
+    setDialogError(null);
+    setError(null);
+    setChapterDialog({
+      kind: "create",
+      volumeId: volume.id,
+      parentId: null,
+      context: {
+        type: "root",
+        volumeTitle: sectionLabel,
+      },
+    });
+  }
+
   async function handleVolumeSubmit(values: VolumeFormValues) {
     setDialogBusy(true);
     setDialogError(null);
@@ -1180,17 +1195,7 @@ export function VolumeChapterTree({
             </header>
             {!collapsedSections.front ? (
               <>
-                {sectionMenu === "front" &&
-                projectWritable &&
-                (
-                  [
-                    "title_page",
-                    "copyright",
-                    "dedication",
-                    "toc",
-                    "preface",
-                  ] as ChapterRole[]
-                ).some((role) => !existingRoles.has(role)) ? (
+                {sectionMenu === "front" && projectWritable ? (
                   <div className="tree-matter-menu" role="menu">
                     {(
                       [
@@ -1213,6 +1218,19 @@ export function VolumeChapterTree({
                           {roleLabel(role)}
                         </button>
                       ))}
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="tree-matter-menu__item"
+                      onClick={() =>
+                        startNewCustomMatterPage(
+                          frontVolume,
+                          translate("writing.tree.section.front"),
+                        )
+                      }
+                    >
+                      {translate("writing.tree.customMatter")}
+                    </button>
                   </div>
                 ) : null}
                 <div className="tree-section__body">
@@ -1601,6 +1619,19 @@ export function VolumeChapterTree({
                           {roleLabel(role)}
                         </button>
                       ))}
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="tree-matter-menu__item"
+                      onClick={() =>
+                        startNewCustomMatterPage(
+                          backVolume,
+                          translate("writing.tree.section.back"),
+                        )
+                      }
+                    >
+                      {translate("writing.tree.customMatter")}
+                    </button>
                   </div>
                 ) : null}
                 <div className="tree-section__body">
