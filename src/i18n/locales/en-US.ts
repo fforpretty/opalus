@@ -267,6 +267,13 @@ export const enUS = {
   "settings.appearance.theme.light": "Light",
   "settings.appearance.theme.dark": "Dark",
   "settings.appearance.theme.system": "System",
+  "settings.appearance.uiFontSize": "Interface text size",
+  "settings.appearance.uiFontSizeHint":
+    "Scales menus, sidebars, and controls. Editor size stays under Editor settings.",
+  "settings.appearance.uiFontSize.sm": "Small",
+  "settings.appearance.uiFontSize.md": "Default",
+  "settings.appearance.uiFontSize.lg": "Large",
+  "settings.appearance.uiFontSize.xl": "Extra large",
 
   "settings.language.title": "Language",
   "settings.language.description": "Interface language preferences.",
@@ -417,7 +424,8 @@ export const enUS = {
   "settings.account.validation.otpRequired": "Enter the verification code.",
 
   "settings.general.title": "General",
-  "settings.general.description": "Theme, language, and window behavior.",
+  "settings.general.description":
+    "Theme, interface text size, language, and window behavior.",
   "settings.window.minimizeOnClose": "Close to system tray",
   "settings.window.minimizeOnCloseHint":
     "When on, × hides OPALUS to the tray. To quit: turn this off and close again, or use Exit in the tray menu.",
@@ -988,6 +996,10 @@ export const enUS = {
   "writing.import.fileFilter": "Text, Word, and PDF",
   "writing.export.action": "Export",
   "writing.export.project": "Export project as PDF",
+  "writing.export.body": "Export body as PDF",
+  "writing.export.front": "Export front matter as PDF",
+  "writing.export.back": "Export back matter as PDF",
+  "writing.export.volume": "Export volume as PDF",
   "writing.export.chapter": "Export chapter as PDF",
   "writing.export.dialogTitle": "Export PDF",
   "writing.export.fileFilter": "PDF",

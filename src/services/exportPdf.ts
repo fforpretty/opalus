@@ -19,3 +19,23 @@ export async function exportChapterPdf(
     destinationPath,
   });
 }
+
+export async function exportBodyPdf(
+  projectId: string,
+  destinationPath: string,
+): Promise<void> {
+  await invokeCommand<void>("export_body_pdf", {
+    projectId,
+    destinationPath,
+  });
+}
+
+export async function exportVolumePdf(
+  volumeId: string,
+  destinationPath: string,
+): Promise<void> {
+  await invokeCommand<void>("export_volume_pdf", {
+    volumeId,
+    destinationPath,
+  });
+}

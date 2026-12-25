@@ -87,6 +87,8 @@ pub fn run() {
             commands::import::import_discard,
             commands::export::export_project_pdf,
             commands::export::export_chapter_pdf,
+            commands::export::export_body_pdf,
+            commands::export::export_volume_pdf,
             commands::backup::backup_database,
             commands::restore::restore_database,
             commands::encrypted_backup::export_encrypted_backup,

@@ -72,6 +72,13 @@ import {
   type ThemePreference,
 } from "../preferences/themeStore";
 import {
+  getUiFontSize,
+  isUiFontSize,
+  setAndPersistUiFontSize,
+  subscribeUiFontSize,
+  type UiFontSize,
+} from "../preferences/uiFontSizeStore";
+import {
   getMinimizeOnClose,
   setAndPersistMinimizeOnClose,
   subscribeMinimizeOnClose,
@@ -186,6 +193,9 @@ export function SettingsPage({
   const { locale, setLocale } = useLocale();
   const [section, setSection] = useState<SettingsSectionId>("general");
   const [theme, setTheme] = useState<ThemePreference>(() => getThemePreference());
+  const [uiFontSize, setUiFontSize] = useState<UiFontSize>(() =>
+    getUiFontSize(),
+  );
   const [minimizeOnClose, setMinimizeOnClose] = useState(() =>
     getMinimizeOnClose(),
   );
@@ -261,6 +271,10 @@ export function SettingsPage({
 
   useEffect(() => {
     return subscribeThemePreference(setTheme);
+  }, []);
+
+  useEffect(() => {
+    return subscribeUiFontSize(setUiFontSize);
   }, []);
 
   useEffect(() => {
@@ -671,6 +685,36 @@ export function SettingsPage({
                     </option>
                     <option value="system">
                       {t("settings.appearance.theme.system")}
+                    </option>
+                  </select>
+                </SettingsSelectRow>
+                <SettingsSelectRow
+                  label={t("settings.appearance.uiFontSize")}
+                  hint={t("settings.appearance.uiFontSizeHint")}
+                  hintId="settings-ui-font-size-hint"
+                >
+                  <select
+                    value={uiFontSize}
+                    aria-label={t("settings.appearance.uiFontSize")}
+                    aria-describedby="settings-ui-font-size-hint"
+                    onChange={(event) => {
+                      const next = event.target.value;
+                      if (isUiFontSize(next)) {
+                        setAndPersistUiFontSize(next);
+                      }
+                    }}
+                  >
+                    <option value="sm">
+                      {t("settings.appearance.uiFontSize.sm")}
+                    </option>
+                    <option value="md">
+                      {t("settings.appearance.uiFontSize.md")}
+                    </option>
+                    <option value="lg">
+                      {t("settings.appearance.uiFontSize.lg")}
+                    </option>
+                    <option value="xl">
+                      {t("settings.appearance.uiFontSize.xl")}
                     </option>
                   </select>
                 </SettingsSelectRow>
@@ -1360,17 +1404,23 @@ function SettingsToggleRow({
 function SettingsSelectRow({
   label,
   hint,
+  hintId,
   children,
 }: {
   label: string;
   hint?: string;
+  hintId?: string;
   children: ReactNode;
 }) {
   return (
     <div className="settings-row settings-row--select">
       <div className="settings-row__copy">
         <span className="settings-row__label">{label}</span>
-        {hint ? <p className="settings-row__hint">{hint}</p> : null}
+        {hint ? (
+          <p className="settings-row__hint" id={hintId}>
+            {hint}
+          </p>
+        ) : null}
       </div>
       <div className="settings-row__control">{children}</div>
     </div>

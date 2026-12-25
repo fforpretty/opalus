@@ -8,6 +8,7 @@ use printpdf::{BuiltinFont, Mm, PdfDocument, PdfDocumentReference};
 use rusqlite::Connection;
 
 use crate::error::AppError;
+use crate::models::{ChapterSummary, Volume, VolumeMatter};
 use crate::services::{chapter_service, project_guard, project_service, volume_service};
 
 const PAGE_WIDTH_MM: f32 = 210.0;
@@ -33,57 +34,58 @@ pub fn export_project_to_path(
     let project = project_service::get_project(connection, project_id)?;
     let volumes = volume_service::list_volumes(connection, project_id)?;
     let chapters = chapter_service::list_chapters(connection, project_id)?;
-
-    // Volumes are ordered front → body → back by list_volumes.
-    // Independent body chapters (no volume) export first, then volume-scoped chapters.
-    let body_volume_count = volumes
-        .iter()
-        .filter(|v| v.matter == crate::models::VolumeMatter::Body)
-        .count();
-    let mut sections = Vec::new();
-
-    let mut independent: Vec<_> = chapters
-        .iter()
-        .filter(|c| c.volume_id.is_none() && c.matter == crate::models::VolumeMatter::Body)
-        .collect();
-    independent.sort_by_key(|c| c.sort_order);
-    for chapter in independent {
-        let full = chapter_service::get_chapter(connection, &chapter.id)?;
-        sections.push(PdfSection {
-            heading: chapter.title.clone(),
-            body: full.content,
-        });
-    }
-
-    for volume in &volumes {
-        let mut volume_chapters: Vec<_> = chapters
-            .iter()
-            .filter(|c| c.volume_id.as_deref() == Some(volume.id.as_str()))
-            .collect();
-        volume_chapters.sort_by_key(|c| c.sort_order);
-        for chapter in volume_chapters {
-            let full = chapter_service::get_chapter(connection, &chapter.id)?;
-            let heading = if volume.matter == crate::models::VolumeMatter::Body
-                && body_volume_count > 1
-            {
-                format!("{} · {}", volume.title, chapter.title)
-            } else {
-                chapter.title.clone()
-            };
-            sections.push(PdfSection {
-                heading,
-                body: full.content,
-            });
-        }
-    }
-
+    let sections = collect_sections_for_volumes(connection, &volumes, &chapters, true)?;
     if sections.is_empty() {
         return Err(AppError::Validation(
             "project has no chapters to export".to_string(),
         ));
     }
-
     write_pdf(&project.name, &sections, destination)
+}
+
+/// Export all body-matter chapters (independent + body volumes), excluding front/back.
+pub fn export_body_to_path(
+    connection: &Connection,
+    project_id: &str,
+    destination: &str,
+) -> Result<(), AppError> {
+    project_guard::require_existing_project(connection, project_id)?;
+    let project = project_service::get_project(connection, project_id)?;
+    let volumes = volume_service::list_volumes(connection, project_id)?;
+    let chapters = chapter_service::list_chapters(connection, project_id)?;
+    let body_volumes: Vec<_> = volumes
+        .into_iter()
+        .filter(|v| v.matter == VolumeMatter::Body)
+        .collect();
+    let body_chapters: Vec<_> = chapters
+        .into_iter()
+        .filter(|c| c.matter == VolumeMatter::Body)
+        .collect();
+    let sections = collect_sections_for_volumes(connection, &body_volumes, &body_chapters, true)?;
+    if sections.is_empty() {
+        return Err(AppError::Validation(
+            "body has no chapters to export".to_string(),
+        ));
+    }
+    write_pdf(&project.name, &sections, destination)
+}
+
+pub fn export_volume_to_path(
+    connection: &Connection,
+    volume_id: &str,
+    destination: &str,
+) -> Result<(), AppError> {
+    let volume = volume_service::get_volume(connection, volume_id)?;
+    project_guard::require_existing_project(connection, &volume.project_id)?;
+    let chapters = chapter_service::list_chapters(connection, &volume.project_id)?;
+    let sections =
+        collect_sections_for_volumes(connection, std::slice::from_ref(&volume), &chapters, false)?;
+    if sections.is_empty() {
+        return Err(AppError::Validation(
+            "volume has no chapters to export".to_string(),
+        ));
+    }
+    write_pdf(&volume.title, &sections, destination)
 }
 
 pub fn export_chapter_to_path(
@@ -101,6 +103,57 @@ pub fn export_chapter_to_path(
         }],
         destination,
     )
+}
+
+/// Build PDF sections for the given volumes, optionally prepending independent body chapters.
+fn collect_sections_for_volumes(
+    connection: &Connection,
+    volumes: &[Volume],
+    chapters: &[ChapterSummary],
+    include_independent_body: bool,
+) -> Result<Vec<PdfSection>, AppError> {
+    let body_volume_count = volumes
+        .iter()
+        .filter(|v| v.matter == VolumeMatter::Body)
+        .count();
+    let mut sections = Vec::new();
+
+    if include_independent_body {
+        let mut independent: Vec<_> = chapters
+            .iter()
+            .filter(|c| c.volume_id.is_none() && c.matter == VolumeMatter::Body)
+            .collect();
+        independent.sort_by_key(|c| c.sort_order);
+        for chapter in independent {
+            let full = chapter_service::get_chapter(connection, &chapter.id)?;
+            sections.push(PdfSection {
+                heading: chapter.title.clone(),
+                body: full.content,
+            });
+        }
+    }
+
+    for volume in volumes {
+        let mut volume_chapters: Vec<_> = chapters
+            .iter()
+            .filter(|c| c.volume_id.as_deref() == Some(volume.id.as_str()))
+            .collect();
+        volume_chapters.sort_by_key(|c| c.sort_order);
+        for chapter in volume_chapters {
+            let full = chapter_service::get_chapter(connection, &chapter.id)?;
+            let heading = if volume.matter == VolumeMatter::Body && body_volume_count > 1 {
+                format!("{} · {}", volume.title, chapter.title)
+            } else {
+                chapter.title.clone()
+            };
+            sections.push(PdfSection {
+                heading,
+                body: full.content,
+            });
+        }
+    }
+
+    Ok(sections)
 }
 
 fn write_pdf(doc_title: &str, sections: &[PdfSection], destination: &str) -> Result<(), AppError> {

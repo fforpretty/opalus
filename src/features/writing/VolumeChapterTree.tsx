@@ -29,8 +29,10 @@ import {
   updateChapter,
 } from "../../services/chapters";
 import {
+  exportBodyPdf,
   exportChapterPdf,
   exportProjectPdf,
+  exportVolumePdf,
 } from "../../services/exportPdf";
 import {
   createVolume,
@@ -258,24 +260,68 @@ export function VolumeChapterTree({
     };
   }, [projectId, refresh]);
 
+  async function pickExportPdfPath(defaultName: string): Promise<string | null> {
+    return save({
+      title: translate("writing.export.dialogTitle"),
+      filters: [
+        {
+          name: translate("writing.export.fileFilter"),
+          extensions: ["pdf"],
+        },
+      ],
+      defaultPath: `${defaultName}.pdf`,
+    });
+  }
+
   async function runExportProject() {
     setError(null);
     setExportBusy(true);
     try {
-      const path = await save({
-        title: translate("writing.export.dialogTitle"),
-        filters: [
-          {
-            name: translate("writing.export.fileFilter"),
-            extensions: ["pdf"],
-          },
-        ],
-        defaultPath: `${translate("writing.export.defaultName")}.pdf`,
-      });
+      const path = await pickExportPdfPath(
+        translate("writing.export.defaultName"),
+      );
       if (path === null) {
         return;
       }
       await exportProjectPdf(projectId, path);
+    } catch {
+      setError(translate("writing.export.failed"));
+    } finally {
+      setExportBusy(false);
+    }
+  }
+
+  async function runExportBody() {
+    setError(null);
+    setExportBusy(true);
+    try {
+      const path = await pickExportPdfPath(
+        translate("writing.tree.section.body"),
+      );
+      if (path === null) {
+        return;
+      }
+      await exportBodyPdf(projectId, path);
+    } catch {
+      setError(translate("writing.export.failed"));
+    } finally {
+      setExportBusy(false);
+    }
+  }
+
+  async function runExportVolume(volume: Volume, defaultName?: string) {
+    setError(null);
+    setExportBusy(true);
+    try {
+      const path = await pickExportPdfPath(
+        defaultName ||
+          volume.title ||
+          translate("writing.export.defaultName"),
+      );
+      if (path === null) {
+        return;
+      }
+      await exportVolumePdf(volume.id, path);
     } catch {
       setError(translate("writing.export.failed"));
     } finally {
@@ -601,16 +647,9 @@ export function VolumeChapterTree({
     setError(null);
     setExportBusy(true);
     try {
-      const path = await save({
-        title: translate("writing.export.dialogTitle"),
-        filters: [
-          {
-            name: translate("writing.export.fileFilter"),
-            extensions: ["pdf"],
-          },
-        ],
-        defaultPath: `${chapter.title || translate("writing.export.defaultName")}.pdf`,
-      });
+      const path = await pickExportPdfPath(
+        chapter.title || translate("writing.export.defaultName"),
+      );
       if (path === null) {
         return;
       }
@@ -652,6 +691,18 @@ export function VolumeChapterTree({
   const bodyVolumes = useMemo(
     () => volumes.filter((volume) => volume.matter === "body"),
     [volumes],
+  );
+  const bodyChapterCount = useMemo(
+    () => chapters.filter((chapter) => chapter.matter === "body").length,
+    [chapters],
+  );
+  const frontChapterCount = useMemo(
+    () => chapters.filter((chapter) => chapter.matter === "front").length,
+    [chapters],
+  );
+  const backChapterCount = useMemo(
+    () => chapters.filter((chapter) => chapter.matter === "back").length,
+    [chapters],
   );
 
   const existingRoles = useMemo(() => {
@@ -1083,30 +1134,49 @@ export function VolumeChapterTree({
                   size={14}
                 />
               </button>
-              <button
-                type="button"
-                className="tree-section__title"
-                aria-expanded={!collapsedSections.front}
-                onClick={() => toggleSection("front")}
-              >
+              <h4 className="tree-section__title">
                 {translate("writing.tree.section.front")}
-              </button>
-              {projectWritable ? (
+              </h4>
+              <div className="tree-section__actions">
                 <button
                   type="button"
                   className="icon-button tree-section__action"
-                  title={translate("writing.tree.addMatter")}
-                  aria-label={translate("writing.tree.addMatter")}
-                  aria-expanded={sectionMenu === "front"}
-                  onClick={() =>
-                    setSectionMenu((current) =>
-                      current === "front" ? null : "front",
-                    )
+                  disabled={
+                    exportBusy ||
+                    draftBusy ||
+                    !frontVolume ||
+                    frontChapterCount === 0
                   }
+                  title={translate("writing.export.front")}
+                  aria-label={translate("writing.export.front")}
+                  onClick={() => {
+                    if (frontVolume) {
+                      void runExportVolume(
+                        frontVolume,
+                        translate("writing.tree.section.front"),
+                      );
+                    }
+                  }}
                 >
-                  <Icon name="plus" size={14} />
+                  <Icon name="download" size={14} />
                 </button>
-              ) : null}
+                {projectWritable ? (
+                  <button
+                    type="button"
+                    className="icon-button tree-section__action"
+                    title={translate("writing.tree.addMatter")}
+                    aria-label={translate("writing.tree.addMatter")}
+                    aria-expanded={sectionMenu === "front"}
+                    onClick={() =>
+                      setSectionMenu((current) =>
+                        current === "front" ? null : "front",
+                      )
+                    }
+                  >
+                    <Icon name="plus" size={14} />
+                  </button>
+                ) : null}
+              </div>
             </header>
             {!collapsedSections.front ? (
               <>
@@ -1178,31 +1248,38 @@ export function VolumeChapterTree({
                 size={14}
               />
             </button>
-            <button
-              type="button"
-              className="tree-section__title"
-              aria-expanded={!collapsedSections.body}
-              onClick={() => toggleSection("body")}
-            >
-              {translate("writing.tree.section.body")}
-            </button>
-            {projectWritable ? (
+              <h4 className="tree-section__title">
+                {translate("writing.tree.section.body")}
+              </h4>
+            <div className="tree-section__actions">
               <button
                 type="button"
                 className="icon-button tree-section__action"
-                disabled={draftBusy}
-                title={translate("writing.tree.addInBody")}
-                aria-label={translate("writing.tree.addInBody")}
-                aria-expanded={sectionMenu === "body"}
-                onClick={() =>
-                  setSectionMenu((current) =>
-                    current === "body" ? null : "body",
-                  )
-                }
+                disabled={exportBusy || draftBusy || bodyChapterCount === 0}
+                title={translate("writing.export.body")}
+                aria-label={translate("writing.export.body")}
+                onClick={() => void runExportBody()}
               >
-                <Icon name="plus" size={14} />
+                <Icon name="download" size={14} />
               </button>
-            ) : null}
+              {projectWritable ? (
+                <button
+                  type="button"
+                  className="icon-button tree-section__action"
+                  disabled={draftBusy}
+                  title={translate("writing.tree.addInBody")}
+                  aria-label={translate("writing.tree.addInBody")}
+                  aria-expanded={sectionMenu === "body"}
+                  onClick={() =>
+                    setSectionMenu((current) =>
+                      current === "body" ? null : "body",
+                    )
+                  }
+                >
+                  <Icon name="plus" size={14} />
+                </button>
+              ) : null}
+            </div>
           </header>
           {!collapsedSections.body ? (
             <>
@@ -1336,51 +1413,69 @@ export function VolumeChapterTree({
                 <span className="tree-label tree-label--volume">
                   {volume.title}
                 </span>
-                {projectWritable ? (
-                  <div className="tree-actions">
-                    <button
-                      type="button"
-                      className="icon-button"
-                      title={translate("writing.tree.addChapter")}
-                      aria-label={translate("writing.tree.addChapter")}
-                      onClick={() => {
-                        setDialogError(null);
-                        setChapterDialog({
-                          kind: "create",
-                          volumeId: volume.id,
-                          parentId: null,
-                          context: {
-                            type: "root",
-                            volumeTitle: volume.title,
-                          },
-                        });
-                      }}
-                    >
-                      <Icon name="plus" size={14} />
-                    </button>
-                    <button
-                      type="button"
-                      className="icon-button"
-                      title={translate("common.edit")}
-                      aria-label={translate("common.edit")}
-                      onClick={() => {
-                        setDialogError(null);
-                        setVolumeDialog({ kind: "edit", volume });
-                      }}
-                    >
-                      <Icon name="pencil" size={14} />
-                    </button>
-                    <button
-                      type="button"
-                      className="icon-button icon-button--danger"
-                      title={translate("common.delete")}
-                      aria-label={translate("common.delete")}
-                      onClick={() => void requestDeleteVolume(volume)}
-                    >
-                      <Icon name="trash" size={14} />
-                    </button>
-                  </div>
-                ) : null}
+                <div className="tree-actions">
+                  <button
+                    type="button"
+                    className="icon-button"
+                    title={translate("writing.export.volume")}
+                    aria-label={translate("writing.export.volume")}
+                    disabled={
+                      exportBusy ||
+                      draftBusy ||
+                      !chapters.some(
+                        (chapter) => chapter.volume_id === volume.id,
+                      )
+                    }
+                    onClick={() => void runExportVolume(volume)}
+                  >
+                    <Icon name="download" size={14} />
+                  </button>
+                  {projectWritable ? (
+                    <>
+                      <button
+                        type="button"
+                        className="icon-button"
+                        title={translate("writing.tree.addChapter")}
+                        aria-label={translate("writing.tree.addChapter")}
+                        onClick={() => {
+                          setDialogError(null);
+                          setChapterDialog({
+                            kind: "create",
+                            volumeId: volume.id,
+                            parentId: null,
+                            context: {
+                              type: "root",
+                              volumeTitle: volume.title,
+                            },
+                          });
+                        }}
+                      >
+                        <Icon name="plus" size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-button"
+                        title={translate("common.edit")}
+                        aria-label={translate("common.edit")}
+                        onClick={() => {
+                          setDialogError(null);
+                          setVolumeDialog({ kind: "edit", volume });
+                        }}
+                      >
+                        <Icon name="pencil" size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-button icon-button--danger"
+                        title={translate("common.delete")}
+                        aria-label={translate("common.delete")}
+                        onClick={() => void requestDeleteVolume(volume)}
+                      >
+                        <Icon name="trash" size={14} />
+                      </button>
+                    </>
+                  ) : null}
+                </div>
               </div>
               {!collapsed ? (
                 <div className="tree-children">
@@ -1435,30 +1530,49 @@ export function VolumeChapterTree({
                   size={14}
                 />
               </button>
-              <button
-                type="button"
-                className="tree-section__title"
-                aria-expanded={!collapsedSections.back}
-                onClick={() => toggleSection("back")}
-              >
+              <h4 className="tree-section__title">
                 {translate("writing.tree.section.back")}
-              </button>
-              {projectWritable ? (
+              </h4>
+              <div className="tree-section__actions">
                 <button
                   type="button"
                   className="icon-button tree-section__action"
-                  title={translate("writing.tree.addMatter")}
-                  aria-label={translate("writing.tree.addMatter")}
-                  aria-expanded={sectionMenu === "back"}
-                  onClick={() =>
-                    setSectionMenu((current) =>
-                      current === "back" ? null : "back",
-                    )
+                  disabled={
+                    exportBusy ||
+                    draftBusy ||
+                    !backVolume ||
+                    backChapterCount === 0
                   }
+                  title={translate("writing.export.back")}
+                  aria-label={translate("writing.export.back")}
+                  onClick={() => {
+                    if (backVolume) {
+                      void runExportVolume(
+                        backVolume,
+                        translate("writing.tree.section.back"),
+                      );
+                    }
+                  }}
                 >
-                  <Icon name="plus" size={14} />
+                  <Icon name="download" size={14} />
                 </button>
-              ) : null}
+                {projectWritable ? (
+                  <button
+                    type="button"
+                    className="icon-button tree-section__action"
+                    title={translate("writing.tree.addMatter")}
+                    aria-label={translate("writing.tree.addMatter")}
+                    aria-expanded={sectionMenu === "back"}
+                    onClick={() =>
+                      setSectionMenu((current) =>
+                        current === "back" ? null : "back",
+                      )
+                    }
+                  >
+                    <Icon name="plus" size={14} />
+                  </button>
+                ) : null}
+              </div>
             </header>
             {!collapsedSections.back ? (
               <>

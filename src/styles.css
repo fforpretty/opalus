@@ -90,6 +90,9 @@
   --window-bar-height: 36px;
   --header-height: 76px;
   --agent-panel-width: 320px;
+
+  /* UI chrome scale (settings → General). 1 keeps rem ≈ browser 16px. */
+  --ui-font-scale: 1;
   color-scheme: light;
 }
 
@@ -158,6 +161,10 @@
   box-sizing: border-box;
 }
 
+html {
+  font-size: calc(16px * var(--ui-font-scale, 1));
+}
+
 html,
 body,
 #root {
@@ -167,7 +174,8 @@ body,
 body {
   margin: 0;
   font-family: var(--font-ui);
-  font-size: 14px;
+  /* Keep body copy slightly smaller than the rem root (was hard-coded 14px). */
+  font-size: 0.875rem;
   color: var(--text);
   background: var(--bg);
   line-height: 1.5;
@@ -2666,8 +2674,6 @@ body.is-resizing-split textarea {
   margin: 0;
   flex: 1 1 auto;
   min-width: 0;
-  border: none;
-  background: transparent;
   padding: 0.1rem 0.2rem;
   font-size: 0.68rem;
   font-weight: 650;
@@ -2676,19 +2682,19 @@ body.is-resizing-split textarea {
   color: var(--color-ink-muted);
   line-height: 1.2;
   text-align: left;
-  cursor: pointer;
-  border-radius: var(--radius-xs);
 }
 
-.tree-section__title:hover,
-.tree-section__title:focus-visible {
-  color: var(--color-ink);
+.tree-section__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
+  margin-left: auto;
+  flex: 0 0 auto;
 }
 
 .tree-section__action {
   width: 24px;
   height: 24px;
-  margin-left: auto;
   color: var(--color-ink-muted);
   opacity: 0.85;
 }
@@ -2722,7 +2728,7 @@ body.is-resizing-split textarea {
 }
 
 .tree-row--volume {
-  --tree-actions-width: 4.75rem;
+  --tree-actions-width: 6.25rem;
   margin-top: 0.15rem;
 }
 
@@ -2758,12 +2764,7 @@ body.is-tree-reordering * {
 }
 
 .tree-row--draggable {
-  cursor: grab;
   touch-action: none;
-}
-
-.tree-row--draggable .tree-label {
-  cursor: grab;
 }
 
 .tree-row--draggable .tree-toggle,

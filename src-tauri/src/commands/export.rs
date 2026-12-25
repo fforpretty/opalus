@@ -32,3 +32,31 @@ pub fn export_chapter_pdf(
         &destination_path,
     )?)
 }
+
+#[tauri::command]
+pub fn export_body_pdf(
+    db: State<'_, Db>,
+    project_id: String,
+    destination_path: String,
+) -> Result<(), CommandError> {
+    let connection = lock_db(&db)?;
+    Ok(export_pdf::export_body_to_path(
+        &connection,
+        &project_id,
+        &destination_path,
+    )?)
+}
+
+#[tauri::command]
+pub fn export_volume_pdf(
+    db: State<'_, Db>,
+    volume_id: String,
+    destination_path: String,
+) -> Result<(), CommandError> {
+    let connection = lock_db(&db)?;
+    Ok(export_pdf::export_volume_to_path(
+        &connection,
+        &volume_id,
+        &destination_path,
+    )?)
+}
