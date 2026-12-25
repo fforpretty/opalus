@@ -14,6 +14,7 @@ use crate::models::ImportSplitMode;
 use crate::services::{
     chapter_service, import_service, import_staging, knowledge_entry_service,
     knowledge_type_service, project_service, relationship_service, search_service,
+    volume_service,
 };
 
 /// Execute one authorized SAFE tool. Caller must hold DB only for this call.
@@ -29,6 +30,7 @@ pub fn execute_safe_tool(
         "open_chapter" => exec_open_chapter(connection, call)?,
         "open_knowledge_entry" => exec_open_knowledge_entry(connection, call)?,
         "search_project" => exec_search_project(connection, call)?,
+        "list_volumes" => exec_list_volumes(connection, call)?,
         "list_chapters" => exec_list_chapters(connection, call)?,
         "get_chapter" => exec_get_chapter(connection, call)?,
         "list_knowledge_types" => exec_list_knowledge_types(connection, call)?,
@@ -222,6 +224,26 @@ fn exec_search_project(connection: &Connection, call: &ToolCall) -> Result<Value
     Ok(json!({ "hits": items }))
 }
 
+fn exec_list_volumes(connection: &Connection, call: &ToolCall) -> Result<Value, ToolError> {
+    let project_id = require_string_arg(call, "project_id")?;
+    let volumes = volume_service::list_volumes(connection, project_id)
+        .map_err(|e| map_app_err(&call.call_id, e))?;
+    let items: Vec<Value> = volumes
+        .into_iter()
+        .map(|v| {
+            json!({
+                "id": v.id,
+                "project_id": v.project_id,
+                "title": v.title,
+                "description": v.description,
+                "matter": v.matter,
+                "sort_order": v.sort_order,
+            })
+        })
+        .collect();
+    Ok(json!({ "volumes": items }))
+}
+
 fn exec_list_chapters(connection: &Connection, call: &ToolCall) -> Result<Value, ToolError> {
     let project_id = require_string_arg(call, "project_id")?;
     let chapters = chapter_service::list_chapters(connection, project_id)
@@ -233,9 +255,12 @@ fn exec_list_chapters(connection: &Connection, call: &ToolCall) -> Result<Value,
                 "id": c.id,
                 "project_id": c.project_id,
                 "volume_id": c.volume_id,
+                "parent_id": c.parent_id,
                 "title": c.title,
                 "sort_order": c.sort_order,
                 "status": c.status,
+                "role": c.role,
+                "matter": c.matter,
                 "word_count": c.word_count,
             })
         })
@@ -262,13 +287,23 @@ fn exec_get_chapter(connection: &Connection, call: &ToolCall) -> Result<Value, T
         .and_then(|v| v.as_bool())
         .unwrap_or(false);
 
+    let matter = match chapter.volume_id.as_deref() {
+        Some(volume_id) => volume_service::get_volume(connection, volume_id)
+            .map(|v| v.matter)
+            .unwrap_or(crate::models::VolumeMatter::Body),
+        None => crate::models::VolumeMatter::Body,
+    };
+
     let mut body = json!({
         "id": chapter.id,
         "project_id": chapter.project_id,
         "volume_id": chapter.volume_id,
+        "parent_id": chapter.parent_id,
         "title": chapter.title,
         "sort_order": chapter.sort_order,
         "status": chapter.status,
+        "role": chapter.role,
+        "matter": matter,
         "word_count": chapter.word_count,
         "updated_at": chapter.updated_at,
     });

@@ -17,8 +17,9 @@ use crate::models::{
     ENTITY_TYPE_CHAPTER, ENTITY_TYPE_KNOWLEDGE_ENTRY,
 };
 use crate::services::{
-    chapter_body_format, chapter_service, import_service, import_staging, knowledge_entry_service,
-    knowledge_type_service, project_service, relationship_service, tag_service, volume_service,
+    book_structure_service, chapter_body_format, chapter_service, import_service, import_staging,
+    knowledge_entry_service, knowledge_type_service, project_service, relationship_service,
+    tag_service, volume_service,
 };
 use super::proposal::{args_hash, now_ms, sha256_hex, Preconditions, Proposal, ProposalStatus};
 use super::protected::diff_content;
@@ -266,8 +267,25 @@ pub fn prepare_proposal(
                 },
             )
         }
+        "create_volume" => {
+            let title = req_str_arg(call, "title")?;
+            let description = opt_str_arg(call, "description").unwrap_or("");
+            (
+                format!("Create volume \"{title}\""),
+                Some(json!({
+                    "action": "create_volume",
+                    "title": title,
+                    "description": description,
+                })),
+                Preconditions {
+                    entity_kind: Some("volume".into()),
+                    project_id: Some(project_id.clone()),
+                    ..Default::default()
+                },
+            )
+        }
         "create_chapter" => {
-            let volume_id = req_str_arg(call, "volume_id")?;
+            let volume_id = opt_str_arg(call, "volume_id");
             let title = req_str_arg(call, "title")?;
             let content = opt_str_arg(call, "content").unwrap_or("");
             if content.chars().count() > crate::models::IMPORT_CREATE_CHAPTER_CONTENT_MAX {
@@ -280,32 +298,55 @@ pub fn prepare_proposal(
                     ),
                 ));
             }
-            let volume = crate::repositories::volume_repository::get_by_id(connection, volume_id)
-                .map_err(|e| map_prepare_err(&call.call_id, e))?
-                .ok_or_else(|| {
-                    ToolError::new(
-                        &call.call_id,
-                        "NOT_FOUND",
-                        format!("volume not found: {volume_id}"),
-                    )
-                })?;
-            if volume.project_id != project_id {
-                return Err(entity_mismatch(&call.call_id, "volume"));
-            }
+            let (human_summary, preview) = if let Some(volume_id) = volume_id {
+                let volume =
+                    crate::repositories::volume_repository::get_by_id(connection, volume_id)
+                        .map_err(|e| map_prepare_err(&call.call_id, e))?
+                        .ok_or_else(|| {
+                            ToolError::new(
+                                &call.call_id,
+                                "NOT_FOUND",
+                                format!("volume not found: {volume_id}"),
+                            )
+                        })?;
+                if volume.project_id != project_id {
+                    return Err(entity_mismatch(&call.call_id, "volume"));
+                }
+                (
+                    format!(
+                        "Create chapter \"{title}\" in volume \"{}\" ({} chars)",
+                        volume.title,
+                        content.chars().count()
+                    ),
+                    json!({
+                        "action": "create_chapter",
+                        "volume_id": volume_id,
+                        "volume_title": volume.title,
+                        "title": title,
+                        "content_chars": content.chars().count(),
+                        "parent_id": opt_str_arg(call, "parent_id"),
+                        "role": opt_str_arg(call, "role"),
+                    }),
+                )
+            } else {
+                (
+                    format!(
+                        "Create independent body chapter \"{title}\" ({} chars)",
+                        content.chars().count()
+                    ),
+                    json!({
+                        "action": "create_chapter",
+                        "volume_id": Value::Null,
+                        "title": title,
+                        "content_chars": content.chars().count(),
+                        "parent_id": opt_str_arg(call, "parent_id"),
+                        "role": opt_str_arg(call, "role"),
+                    }),
+                )
+            };
             (
-                format!(
-                    "Create chapter \"{title}\" in volume \"{}\" ({} chars)",
-                    volume.title,
-                    content.chars().count()
-                ),
-                Some(json!({
-                    "action": "create_chapter",
-                    "volume_id": volume_id,
-                    "volume_title": volume.title,
-                    "title": title,
-                    "content_chars": content.chars().count(),
-                    "parent_id": opt_str_arg(call, "parent_id"),
-                })),
+                human_summary,
+                Some(preview),
                 Preconditions {
                     entity_kind: Some("chapter".into()),
                     project_id: Some(project_id.clone()),
@@ -313,6 +354,81 @@ pub fn prepare_proposal(
                 },
             )
         }
+        "relocate_chapter" => {
+            let chapter_id = req_str_arg(call, "chapter_id")?;
+            let target_index = call
+                .arguments
+                .get("target_index")
+                .and_then(|v| v.as_i64())
+                .ok_or_else(|| {
+                    ToolError::new(
+                        &call.call_id,
+                        error_codes::INVALID_ARGUMENTS,
+                        "target_index is required",
+                    )
+                })?;
+            if target_index < 0 {
+                return Err(ToolError::new(
+                    &call.call_id,
+                    error_codes::INVALID_ARGUMENTS,
+                    "target_index must be >= 0",
+                ));
+            }
+            let chapter = chapter_service::get_chapter(connection, chapter_id)
+                .map_err(|e| map_prepare_err(&call.call_id, e))?;
+            if chapter.project_id != project_id {
+                return Err(entity_mismatch(&call.call_id, "chapter"));
+            }
+            let target_volume_id = opt_str_arg(call, "target_volume_id");
+            if let Some(volume_id) = target_volume_id {
+                let volume =
+                    crate::repositories::volume_repository::get_by_id(connection, volume_id)
+                        .map_err(|e| map_prepare_err(&call.call_id, e))?
+                        .ok_or_else(|| {
+                            ToolError::new(
+                                &call.call_id,
+                                "NOT_FOUND",
+                                format!("volume not found: {volume_id}"),
+                            )
+                        })?;
+                if volume.project_id != project_id {
+                    return Err(entity_mismatch(&call.call_id, "volume"));
+                }
+            }
+            let dest = match target_volume_id {
+                Some(id) => format!("volume {id}"),
+                None => "independent body".to_string(),
+            };
+            (
+                format!(
+                    "Move chapter \"{}\" to {dest} at index {target_index}",
+                    chapter.title
+                ),
+                Some(json!({
+                    "action": "relocate_chapter",
+                    "chapter_id": chapter_id,
+                    "title": chapter.title,
+                    "target_volume_id": target_volume_id,
+                    "target_parent_id": opt_str_arg(call, "target_parent_id"),
+                    "target_index": target_index,
+                })),
+                Preconditions {
+                    entity_kind: Some("chapter".into()),
+                    project_id: Some(project_id.clone()),
+                    entity_id: Some(chapter_id.to_string()),
+                    ..Default::default()
+                },
+            )
+        }
+        "regenerate_toc" => (
+            "Regenerate table of contents from body outline".to_string(),
+            Some(json!({ "action": "regenerate_toc" })),
+            Preconditions {
+                entity_kind: Some("chapter".into()),
+                project_id: Some(project_id.clone()),
+                ..Default::default()
+            },
+        ),
         "apply_staged_import" => {
             let staged_import_id = req_str_arg(call, "staged_import_id")?;
             let volume_id = req_str_arg(call, "volume_id")?;
@@ -682,14 +798,11 @@ fn prepare_create_project_proposal(call: &ToolCall, task_id: &str) -> Result<Pro
         }
     }
 
-    // Volume when any seed field is set; chapter only when title or body is set
-    // (volume_title alone must not invent an empty "Chapter 1").
+    // Import still needs a body volume. A first chapter without volume_title becomes
+    // an independent body chapter (aligned with the writing outline).
     let seed_import = staged_import_id.is_some();
-    let seed_volume = volume_title.is_some()
-        || chapter_title.is_some()
-        || chapter_content.is_some()
-        || seed_import;
     let seed_chapter = !seed_import && (chapter_title.is_some() || chapter_content.is_some());
+    let seed_volume = volume_title.is_some() || seed_import;
 
     let resolved_volume = volume_title
         .clone()
@@ -704,9 +817,14 @@ fn prepare_create_project_proposal(call: &ToolCall, task_id: &str) -> Result<Pro
             "Create project \"{name}\" with volume \"{resolved_volume}\" and import (~{} chars)",
             staged_chars.unwrap_or(0)
         )
-    } else if seed_chapter {
+    } else if seed_chapter && seed_volume {
         format!(
             "Create project \"{name}\" with volume \"{resolved_volume}\" and chapter \"{resolved_chapter}\" ({} chars)",
+            resolved_content.chars().count()
+        )
+    } else if seed_chapter {
+        format!(
+            "Create project \"{name}\" with independent chapter \"{resolved_chapter}\" ({} chars)",
             resolved_content.chars().count()
         )
     } else if seed_volume {
@@ -798,8 +916,11 @@ pub fn execute_mutating_tool(connection: &Connection, proposal: &Proposal) -> Mu
 
     match proposal.tool_id.as_str() {
         "create_project" => execute_create_project(connection, proposal),
+        "create_volume" => execute_create_volume(connection, proposal),
         "create_chapter" => execute_create_chapter(connection, proposal),
         "apply_staged_import" => execute_apply_staged_import(connection, proposal),
+        "relocate_chapter" => execute_relocate_chapter(connection, proposal),
+        "regenerate_toc" => execute_regenerate_toc(connection, proposal),
         "create_tag" => {
             let name = proposal.arguments.get("name").and_then(|v| v.as_str()).unwrap_or("");
             match tag_service::create_tag(
@@ -1169,9 +1290,37 @@ pub fn execute_mutating_tool(connection: &Connection, proposal: &Proposal) -> Mu
     }
 }
 
+fn execute_create_volume(connection: &Connection, proposal: &Proposal) -> MutationExecution {
+    let project_id = str_arg(&proposal.arguments, "project_id");
+    let title = str_arg(&proposal.arguments, "title");
+    let description = opt_str(&proposal.arguments, "description");
+    match volume_service::create_volume(
+        connection,
+        CreateVolumeInput {
+            project_id: project_id.clone(),
+            title: title.clone(),
+            description,
+        },
+    ) {
+        Ok(volume) => MutationExecution::executed(
+            json!({
+                "ok": true,
+                "project_id": project_id,
+                "volume": {
+                    "id": volume.id,
+                    "title": volume.title,
+                    "matter": volume.matter,
+                },
+            }),
+            format!("Created volume \"{}\"", volume.title),
+        ),
+        Err(err) => failed_from(err),
+    }
+}
+
 fn execute_create_chapter(connection: &Connection, proposal: &Proposal) -> MutationExecution {
     let project_id = str_arg(&proposal.arguments, "project_id");
-    let volume_id = str_arg(&proposal.arguments, "volume_id");
+    let volume_id = opt_str(&proposal.arguments, "volume_id");
     let title = str_arg(&proposal.arguments, "title");
     let content = chapter_body_format::format_chapter_body_for_editor(
         proposal
@@ -1194,7 +1343,7 @@ fn execute_create_chapter(connection: &Connection, proposal: &Proposal) -> Mutat
         connection,
         CreateChapterInput {
             project_id: project_id.clone(),
-            volume_id: Some(volume_id),
+            volume_id,
             parent_id,
             title: title.clone(),
             role,
@@ -1221,9 +1370,68 @@ fn execute_create_chapter(connection: &Connection, proposal: &Proposal) -> Mutat
             "chapter_id": summary.id,
             "title": summary.title,
             "volume_id": summary.volume_id,
+            "parent_id": summary.parent_id,
+            "role": summary.role,
+            "matter": summary.matter,
         }),
         format!("Created chapter \"{}\"", summary.title),
     )
+}
+
+fn execute_relocate_chapter(connection: &Connection, proposal: &Proposal) -> MutationExecution {
+    let project_id = str_arg(&proposal.arguments, "project_id");
+    let chapter_id = str_arg(&proposal.arguments, "chapter_id");
+    let target_volume_id = opt_str(&proposal.arguments, "target_volume_id");
+    let target_parent_id = opt_str(&proposal.arguments, "target_parent_id");
+    let target_index = proposal
+        .arguments
+        .get("target_index")
+        .and_then(|v| v.as_i64())
+        .unwrap_or(0);
+    let summary = match chapter_service::relocate_chapter(
+        connection,
+        &chapter_id,
+        target_volume_id.as_deref(),
+        target_parent_id,
+        target_index,
+    ) {
+        Ok(s) => s,
+        Err(err) => return failed_from(err),
+    };
+    if summary.project_id != project_id {
+        return MutationExecution::failed(
+            "PROJECT_ENTITY_MISMATCH",
+            "chapter does not belong to the requested project",
+        );
+    }
+    MutationExecution::executed(
+        json!({
+            "ok": true,
+            "chapter_id": summary.id,
+            "title": summary.title,
+            "volume_id": summary.volume_id,
+            "parent_id": summary.parent_id,
+            "sort_order": summary.sort_order,
+            "matter": summary.matter,
+        }),
+        format!("Moved chapter \"{}\"", summary.title),
+    )
+}
+
+fn execute_regenerate_toc(connection: &Connection, proposal: &Proposal) -> MutationExecution {
+    let project_id = str_arg(&proposal.arguments, "project_id");
+    match book_structure_service::regenerate_toc(connection, &project_id) {
+        Ok(summary) => MutationExecution::executed(
+            json!({
+                "ok": true,
+                "chapter_id": summary.id,
+                "title": summary.title,
+                "word_count": summary.word_count,
+            }),
+            format!("Regenerated TOC \"{}\"", summary.title),
+        ),
+        Err(err) => failed_from(err),
+    }
 }
 
 fn execute_apply_staged_import(
@@ -1414,11 +1622,8 @@ fn execute_create_project(connection: &Connection, proposal: &Proposal) -> Mutat
         .and_then(|v| v.as_str())
         .unwrap_or("single");
     let seed_import = staged_import_id.is_some();
-    let seed_volume = volume_title.is_some()
-        || chapter_title.is_some()
-        || chapter_content.is_some()
-        || seed_import;
     let seed_chapter = !seed_import && (chapter_title.is_some() || chapter_content.is_some());
+    let seed_volume = volume_title.is_some() || seed_import;
 
     let project = match project_service::create_project(
         connection,
@@ -1432,7 +1637,7 @@ fn execute_create_project(connection: &Connection, proposal: &Proposal) -> Mutat
         Err(err) => return failed_from(err),
     };
 
-    if !seed_volume {
+    if !seed_volume && !seed_chapter {
         return MutationExecution::executed(
             json!({
                 "ok": true,
@@ -1446,6 +1651,78 @@ fn execute_create_project(connection: &Connection, proposal: &Proposal) -> Mutat
                 "seed_import": false,
             }),
             format!("Created project \"{}\"", project.name),
+        );
+    }
+
+    if seed_chapter && !seed_volume {
+        let chapter_title = chapter_title.unwrap_or_else(|| "Chapter 1".to_string());
+        let chapter_content =
+            chapter_body_format::format_chapter_body_for_editor(&chapter_content.unwrap_or_default());
+        let chapter = match chapter_service::create_chapter(
+            connection,
+            CreateChapterInput {
+                project_id: project.id.clone(),
+                volume_id: None,
+                parent_id: None,
+                title: chapter_title,
+                role: None,
+            },
+        ) {
+            Ok(chapter) => chapter,
+            Err(err) => {
+                let _ = project_service::delete_project(connection, &project.id);
+                return failed_from(err);
+            }
+        };
+        let content_chars = if chapter_content.is_empty() {
+            0usize
+        } else {
+            match chapter_service::save_chapter_content(
+                connection,
+                SaveChapterContentInput {
+                    id: chapter.id.clone(),
+                    content: chapter_content.clone(),
+                },
+            ) {
+                Ok(saved) => {
+                    if saved.content != chapter_content {
+                        let _ = project_service::delete_project(connection, &project.id);
+                        return MutationExecution::failed(
+                            "READBACK_MISMATCH",
+                            "chapter body read-back did not match the proposed content",
+                        );
+                    }
+                    saved.content.chars().count()
+                }
+                Err(err) => {
+                    let _ = project_service::delete_project(connection, &project.id);
+                    return failed_from(err);
+                }
+            }
+        };
+        return MutationExecution::executed(
+            json!({
+                "ok": true,
+                "project": {
+                    "id": project.id,
+                    "name": project.name,
+                    "description": project.description,
+                },
+                "seeded": true,
+                "seed_chapter": true,
+                "seed_import": false,
+                "volume": Value::Null,
+                "chapter": {
+                    "id": chapter.id,
+                    "title": chapter.title,
+                    "volume_id": chapter.volume_id,
+                    "content_chars": content_chars,
+                },
+            }),
+            format!(
+                "Created project \"{}\" with independent chapter \"{}\"",
+                project.name, chapter.title
+            ),
         );
     }
 
@@ -1657,27 +1934,26 @@ pub fn maybe_complete_create_project_from_user_message(
         .and_then(|v| v.as_str())
         .map(str::to_string);
 
-    let volume = if let Some(volume_id) = existing_volume_id {
-        match volume_service::get_volume(connection, &volume_id) {
-            Ok(volume) => volume,
-            Err(_) => return None,
-        }
-    } else {
-        match volume_service::create_volume(
-            connection,
-            CreateVolumeInput {
-                project_id: project_id.clone(),
-                title: "Volume 1".into(),
-                description: None,
-            },
-        ) {
-            Ok(volume) => volume,
-            Err(_) => return None,
-        }
-    };
-    let volume_title = existing_volume_title.unwrap_or_else(|| volume.title.clone());
-
     if let Some(staged_id) = extract_staged_import_id(user_message) {
+        let volume = if let Some(volume_id) = existing_volume_id {
+            match volume_service::get_volume(connection, &volume_id) {
+                Ok(volume) => volume,
+                Err(_) => return None,
+            }
+        } else {
+            match volume_service::create_volume(
+                connection,
+                CreateVolumeInput {
+                    project_id: project_id.clone(),
+                    title: "Volume 1".into(),
+                    description: None,
+                },
+            ) {
+                Ok(volume) => volume,
+                Err(_) => return None,
+            }
+        };
+        let volume_title = existing_volume_title.unwrap_or_else(|| volume.title.clone());
         let title_hint = extract_chapter_title_hint(user_message);
         let overrides = title_hint.map(|title| vec![title]);
         return match import_service::apply_import(
@@ -1719,14 +1995,26 @@ pub fn maybe_complete_create_project_from_user_message(
         return None;
     }
     let chapter_title = title.unwrap_or_else(|| "Chapter 1".to_string());
+    let volume_id = existing_volume_id;
+    let volume_payload = if let Some(ref volume_id) = volume_id {
+        match volume_service::get_volume(connection, volume_id) {
+            Ok(volume) => json!({
+                "id": volume.id,
+                "title": existing_volume_title.unwrap_or(volume.title),
+            }),
+            Err(_) => return None,
+        }
+    } else {
+        Value::Null
+    };
     let chapter = match chapter_service::create_chapter(
         connection,
         CreateChapterInput {
             project_id: project_id.clone(),
-            volume_id: Some(volume.id.clone()),
+            volume_id,
             parent_id: None,
             title: chapter_title.clone(),
-                    role: None,
+            role: None,
         },
     ) {
         Ok(chapter) => chapter,
@@ -1760,10 +2048,11 @@ pub fn maybe_complete_create_project_from_user_message(
             "seed_chapter": true,
             "seed_import": false,
             "auto_completed": true,
-            "volume": { "id": volume.id, "title": volume_title },
+            "volume": volume_payload,
             "chapter": {
                 "id": chapter.id,
                 "title": chapter.title,
+                "volume_id": chapter.volume_id,
                 "content_chars": content_chars,
             },
         }),
@@ -1852,7 +2141,12 @@ fn str_arg(arguments: &Value, key: &str) -> String {
 }
 
 fn opt_str(arguments: &Value, key: &str) -> Option<String> {
-    arguments.get(key).and_then(|v| v.as_str()).map(str::to_string)
+    arguments
+        .get(key)
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
 }
 
 #[cfg(test)]
@@ -1984,6 +2278,87 @@ mod tests {
         assert_eq!(projects.len(), 1);
         let volumes = volume_service::list_volumes(&conn, &projects[0].id).unwrap();
         assert!(volumes.is_empty());
+    }
+
+    #[test]
+    fn create_project_chapter_seed_is_independent_without_volume_title() {
+        let conn = open_memory_migrated().unwrap();
+        let proposal = prepare_proposal(
+            &conn,
+            &decl("create_project"),
+            &call(
+                "create_project",
+                json!({
+                    "name": "Lone Draft",
+                    "chapter_title": "开篇",
+                    "chapter_content": "第一句。"
+                }),
+            ),
+            "t0",
+        )
+        .unwrap();
+        assert!(proposal.human_summary.contains("independent"));
+        let mut accepted = proposal;
+        accepted.accept(false);
+        let exec = execute_mutating_tool(&conn, &accepted);
+        assert_eq!(exec.status, ProposalStatus::Executed);
+        let projects = project_service::list_projects(&conn, false).unwrap();
+        assert_eq!(projects.len(), 1);
+        let volumes = volume_service::list_volumes(&conn, &projects[0].id).unwrap();
+        assert!(volumes.is_empty());
+        let chapters = chapter_service::list_chapters(&conn, &projects[0].id).unwrap();
+        assert_eq!(chapters.len(), 1);
+        assert_eq!(chapters[0].title, "开篇");
+        assert!(chapters[0].volume_id.is_none());
+        assert_eq!(chapters[0].matter, crate::models::VolumeMatter::Body);
+    }
+
+    #[test]
+    fn create_independent_chapter_without_volume_id() {
+        let (conn, project_id, _, _) = setup();
+        let proposal = prepare_proposal(
+            &conn,
+            &decl("create_chapter"),
+            &call(
+                "create_chapter",
+                json!({
+                    "project_id": project_id,
+                    "title": "独立章",
+                    "content": "正文。"
+                }),
+            ),
+            "t0",
+        )
+        .unwrap();
+        assert!(proposal.human_summary.contains("independent"));
+        let mut accepted = proposal;
+        accepted.accept(false);
+        let exec = execute_mutating_tool(&conn, &accepted);
+        assert_eq!(exec.status, ProposalStatus::Executed);
+        assert!(exec.payload.get("volume_id").unwrap().is_null());
+        let chapters = chapter_service::list_chapters(&conn, &project_id).unwrap();
+        assert!(chapters.iter().any(|c| c.title == "独立章" && c.volume_id.is_none()));
+    }
+
+    #[test]
+    fn create_volume_then_list() {
+        let (conn, project_id, _, _) = setup();
+        let proposal = prepare_proposal(
+            &conn,
+            &decl("create_volume"),
+            &call(
+                "create_volume",
+                json!({ "project_id": project_id, "title": "卷二" }),
+            ),
+            "t0",
+        )
+        .unwrap();
+        let mut accepted = proposal;
+        accepted.accept(false);
+        let exec = execute_mutating_tool(&conn, &accepted);
+        assert_eq!(exec.status, ProposalStatus::Executed);
+        let volumes = volume_service::list_volumes(&conn, &project_id).unwrap();
+        assert!(volumes.iter().any(|v| v.title == "卷二"));
     }
 
     #[test]

@@ -156,9 +156,18 @@ pub fn default_safe_declarations() -> Vec<ToolDeclaration> {
             requires_project: true,
         },
         ToolDeclaration {
+            id: ToolId::new("list_volumes"),
+            name: "list_volumes".into(),
+            description: "List volumes for a project (id, title, matter front|body|back, order). Front/back volumes hold publishing pages; body volumes hold numbered book volumes. Independent body chapters may have volume_id null — use list_chapters for those.".into(),
+            parameters: project_id_required_params(),
+            risk_tier: RiskTier::Safe,
+            scope_class: ScopeClass::ProjectContent,
+            requires_project: true,
+        },
+        ToolDeclaration {
             id: ToolId::new("list_chapters"),
             name: "list_chapters".into(),
-            description: "List chapters for a project (metadata: id, title, volume, order). Does not return full body text.".into(),
+            description: "List chapters for a project (metadata: id, title, volume_id, parent_id, role, matter, order). volume_id may be null for independent body chapters. Does not return full body text.".into(),
             parameters: project_id_required_params(),
             risk_tier: RiskTier::Safe,
             scope_class: ScopeClass::ProjectContent,
@@ -167,7 +176,7 @@ pub fn default_safe_declarations() -> Vec<ToolDeclaration> {
         ToolDeclaration {
             id: ToolId::new("get_chapter"),
             name: "get_chapter".into(),
-            description: "Get chapter metadata and an optional truncated body excerpt. Body is never unbounded; use max_content_chars.".into(),
+            description: "Get chapter metadata (including parent_id, role, matter; volume_id may be null) and an optional truncated body excerpt. Body is never unbounded; use max_content_chars.".into(),
             parameters: json!({
                 "type": "object",
                 "properties": {
@@ -341,7 +350,7 @@ pub fn default_mutating_declarations() -> Vec<ToolDeclaration> {
         ToolDeclaration {
             id: ToolId::new("create_project"),
             name: "create_project".into(),
-            description: "Create a new writing project (global WRITE; works without a bound project). When the user wants a first chapter in the same request, finish it in THIS call: pass chapter_title + chapter_content, or staged_import_id for attached/pasted drafts. Do not create an empty project and wait for a follow-up tool. volume_title alone does not invent an empty chapter.".into(),
+            description: "Create a new writing project (global WRITE; works without a bound project). When the user wants a first chapter in the same request, finish it in THIS call: pass chapter_title + chapter_content (seeds an independent body chapter unless volume_title is also set), or staged_import_id for attached/pasted drafts (always creates a body volume). Do not create an empty project and wait for a follow-up tool. volume_title alone does not invent an empty chapter.".into(),
             parameters: json!({
                 "type": "object",
                 "properties": {
@@ -392,14 +401,39 @@ pub fn default_mutating_declarations() -> Vec<ToolDeclaration> {
             scope_class: ScopeClass::GlobalMetadata,
             requires_project: false,
         },
+        // ——— WRITE: volume create ———
+        ToolDeclaration {
+            id: ToolId::new("create_volume"),
+            name: "create_volume".into(),
+            description: "Create a body volume in the project (numbered book volumes only; front/back sections already exist). Use when the user wants a new volume before adding chapters to it.".into(),
+            parameters: project_scoped_params(
+                json!({
+                    "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+                    "description": {
+                        "type": "string",
+                        "maxLength": 2000,
+                        "description": "Optional volume description."
+                    }
+                }),
+                &["title"],
+            ),
+            risk_tier: RiskTier::Write,
+            scope_class: ScopeClass::ProjectContent,
+            requires_project: true,
+        },
         // ——— WRITE: chapter create + staged import ———
         ToolDeclaration {
             id: ToolId::new("create_chapter"),
             name: "create_chapter".into(),
-            description: "Create a chapter in a volume (default: body matter). Optional publishing role for front/back matter volumes (title_page, copyright, dedication, toc, preface, afterword, acknowledgments, appendix, author_bio). Optional initial Markdown body with blank lines between paragraphs (max 32000 chars). For large drafts, stage via import and use apply_staged_import instead.".into(),
+            description: "Create a chapter. Omit volume_id for an independent body chapter (matches the writing outline). Pass a body volume_id to place it in a volume, or a front/back volume_id for publishing pages. Optional role for front/back (title_page, copyright, dedication, toc, preface, afterword, acknowledgments, appendix, author_bio); omit role for a custom front/back page. Optional initial Markdown body with blank lines between paragraphs (max 32000 chars). For large drafts, stage via import and use apply_staged_import instead.".into(),
             parameters: project_scoped_params(
                 json!({
-                    "volume_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+                    "volume_id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64,
+                        "description": "Optional. Omit for an independent body chapter. Required for front/back matter pages and for chapters inside a body volume."
+                    },
                     "title": { "type": "string", "minLength": 1, "maxLength": 200 },
                     "content": {
                         "type": "string",
@@ -418,10 +452,10 @@ pub fn default_mutating_declarations() -> Vec<ToolDeclaration> {
                             "title_page", "copyright", "dedication", "toc", "preface",
                             "afterword", "acknowledgments", "appendix", "author_bio"
                         ],
-                        "description": "Optional publishing role. Body chapters omit this. Front/back roles must match the target volume matter."
+                        "description": "Optional publishing role. Body chapters omit this. Front/back roles must match the target volume matter. Omit for a custom front/back page."
                     }
                 }),
-                &["volume_id", "title"],
+                &["title"],
             ),
             risk_tier: RiskTier::Write,
             scope_class: ScopeClass::ProjectContent,
@@ -448,6 +482,46 @@ pub fn default_mutating_declarations() -> Vec<ToolDeclaration> {
                 }),
                 &["staged_import_id", "volume_id"],
             ),
+            risk_tier: RiskTier::Write,
+            scope_class: ScopeClass::ProjectContent,
+            requires_project: true,
+        },
+        ToolDeclaration {
+            id: ToolId::new("relocate_chapter"),
+            name: "relocate_chapter".into(),
+            description: "Move a chapter (and its subtree) to another volume/parent group or to independent body (omit target_volume_id). target_index is the 0-based position among siblings in the destination group.".into(),
+            parameters: project_scoped_params(
+                json!({
+                    "chapter_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+                    "target_volume_id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64,
+                        "description": "Optional destination volume. Omit to place as an independent body chapter."
+                    },
+                    "target_parent_id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64,
+                        "description": "Optional parent chapter in the destination group."
+                    },
+                    "target_index": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "0-based index among siblings after the move."
+                    }
+                }),
+                &["chapter_id", "target_index"],
+            ),
+            risk_tier: RiskTier::Write,
+            scope_class: ScopeClass::ProjectContent,
+            requires_project: true,
+        },
+        ToolDeclaration {
+            id: ToolId::new("regenerate_toc"),
+            name: "regenerate_toc".into(),
+            description: "Rebuild the table-of-contents chapter body from the current body outline. Requires an existing toc role chapter in front matter.".into(),
+            parameters: project_scoped_params(json!({}), &[]),
             risk_tier: RiskTier::Write,
             scope_class: ScopeClass::ProjectContent,
             requires_project: true,
@@ -702,12 +776,13 @@ mod tests {
     #[test]
     fn default_registry_is_all_safe_and_unique() {
         let reg = build_default_safe_registry();
-        assert_eq!(reg.len(), 13);
+        assert_eq!(reg.len(), 14);
         for d in reg.iter() {
             assert_eq!(d.risk_tier, RiskTier::Safe);
         }
         let project_tools = [
             "search_project",
+            "list_volumes",
             "list_chapters",
             "get_chapter",
             "list_knowledge_types",
@@ -737,6 +812,24 @@ mod tests {
     #[test]
     fn provider_callable_matches_all_default_safe() {
         let reg = build_default_safe_registry();
-        assert_eq!(reg.provider_callable_declarations().len(), 13);
+        assert_eq!(reg.provider_callable_declarations().len(), 14);
+    }
+
+    #[test]
+    fn create_chapter_volume_id_is_optional() {
+        let reg = build_default_agent_registry();
+        let decl = reg.get_str("create_chapter").unwrap();
+        let required = decl
+            .parameters
+            .get("required")
+            .and_then(|v| v.as_array())
+            .expect("required");
+        let required: Vec<&str> = required
+            .iter()
+            .filter_map(|v| v.as_str())
+            .collect();
+        assert!(required.contains(&"project_id"));
+        assert!(required.contains(&"title"));
+        assert!(!required.contains(&"volume_id"));
     }
 }
