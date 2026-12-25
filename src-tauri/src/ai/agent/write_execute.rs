@@ -1185,13 +1185,19 @@ fn execute_create_chapter(connection: &Connection, proposal: &Proposal) -> Mutat
         .get("parent_id")
         .and_then(|v| v.as_str())
         .map(str::to_string);
+    let role = proposal
+        .arguments
+        .get("role")
+        .and_then(|v| v.as_str())
+        .and_then(crate::models::ChapterRole::parse);
     let summary = match chapter_service::create_chapter(
         connection,
         CreateChapterInput {
             project_id: project_id.clone(),
-            volume_id,
+            volume_id: Some(volume_id),
             parent_id,
             title: title.clone(),
+            role,
         },
     ) {
         Ok(s) => s,
@@ -1539,9 +1545,10 @@ fn execute_create_project(connection: &Connection, proposal: &Proposal) -> Mutat
         connection,
         CreateChapterInput {
             project_id: project.id.clone(),
-            volume_id: volume.id.clone(),
+            volume_id: Some(volume.id.clone()),
             parent_id: None,
             title: chapter_title,
+                    role: None,
         },
     ) {
         Ok(chapter) => chapter,
@@ -1716,9 +1723,10 @@ pub fn maybe_complete_create_project_from_user_message(
         connection,
         CreateChapterInput {
             project_id: project_id.clone(),
-            volume_id: volume.id.clone(),
+            volume_id: Some(volume.id.clone()),
             parent_id: None,
             title: chapter_title.clone(),
+                    role: None,
         },
     ) {
         Ok(chapter) => chapter,
@@ -1883,10 +1891,11 @@ mod tests {
             &conn,
             CreateChapterInput {
                 project_id: project.id.clone(),
-                volume_id: volume.id,
+                volume_id: Some(volume.id),
                 title: "C".into(),
                 parent_id: None,
-            },
+                        role: None,
+        },
         )
         .unwrap();
         let type_id = knowledge_type_service::list_knowledge_types(&conn, &project.id).unwrap()[0]

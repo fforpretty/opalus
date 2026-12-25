@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OPALUS · Desktop writing & knowledge workspace</title>
+    <meta
+      name="description"
+      content="OPALUS brings long-form writing, worldbuilding knowledge, and AI story play into one Windows workbench. Local-first; optional encrypted Drive backup—no real-time cloud sync."
+    />
+    <link rel="alternate" hreflang="en" href="index.html" />
+    <link rel="alternate" hreflang="zh-Hans" href="../index.html" />
+    <link rel="icon" href="../media/opalus-mark.png" type="image/png" />
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="nav" id="top">
+      <div class="wrap nav__inner">
+        <a class="nav__brand" href="index.html">
+          <img src="../media/opalus-mark.png" width="24" height="24" alt="" />
+          OPALUS
+        </a>
+        <div class="nav__end">
+          <nav class="nav__links" aria-label="Primary">
+            <a href="#collections">Features</a>
+            <a href="#exhibition">Screens</a>
+            <a href="#path">Workflow</a>
+            <a href="#acquire">Download</a>
+            <a href="#faq">FAQ</a>
+            <a href="privacy.html">Privacy</a>
+          </nav>
+          <nav class="nav__lang" aria-label="Language">
+            <a href="../index.html" lang="zh-Hans" hreflang="zh-Hans">中文</a>
+            <span class="sep" aria-hidden="true">·</span>
+            <a href="index.html" lang="en" aria-current="page">EN</a>
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero" aria-label="Hero">
+        <div class="hero__plane" aria-hidden="true">
+          <img
+            src="../media/screenshots/01-writing.png"
+            width="1600"
+            height="1000"
+            alt=""
+          />
+        </div>
+        <div class="hero__content">
+          <p class="plaque">OPALUS · Early Access</p>
+          <h1>OPALUS</h1>
+          <p class="hero__lead">
+            Long-form writing, worldbuilding, one workbench.
+            A Windows desktop app for novelists—your manuscript is the exhibit;
+            tools stay quiet.
+          </p>
+          <div class="actions">
+            <a
+              class="btn btn--ink"
+              href="https://github.com/fforpretty/OPALUS-Releases/releases/latest"
+              rel="noopener noreferrer"
+              >Download latest</a
+            >
+            <a class="btn btn--line" href="#exhibition">See the UI</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="manifesto" aria-labelledby="manifesto-title">
+        <div class="wrap manifesto reveal">
+          <div>
+            <hr class="rule" />
+            <h2 class="visually-hidden" id="manifesto-title">Positioning</h2>
+            <p class="manifesto__quote">
+              Not just a Markdown editor—a studio that hangs long-form writing,
+              worldbuilding, and AI story play on one wall.
+            </p>
+          </div>
+          <div class="manifesto__body">
+            <p>
+              Your data stays on your machine by default. Writing and Knowledge
+              work offline; connect your own model provider when you want help.
+            </p>
+            <p>
+              <strong>OPALUS does not provide real-time cloud sync.</strong>
+              You may save encrypted backup packages to your own Google Drive and
+              restore them when needed.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section--rail" id="collections" aria-labelledby="collections-title">
+        <div class="wrap">
+          <header class="section__head reveal">
+            <hr class="rule" />
+            <p class="plaque">Features</p>
+            <h2 id="collections-title">What you get</h2>
+            <p>
+              Available in v0.6.1 Early Access. Writing and Knowledge work offline;
+              Agent and Simulation need your AI provider.
+            </p>
+          </header>
+          <div class="collections">
+            <article class="collection reveal">
+              <div class="collection__index">01 · Writing</div>
+              <div>
+                <h3>Writing</h3>
+                <p>
+                  Projects, volumes, nested chapters, Markdown editor, autosave,
+                  find &amp; replace, drag-and-drop outline, import/export
+                  (txt / md / docx / pdf).
+                </p>
+              </div>
+            </article>
+            <article class="collection reveal">
+              <div class="collection__index">02 · Knowledge</div>
+              <div>
+                <h3>Knowledge</h3>
+                <p>
+                  Characters, places, lore types, tags, relationship graph, and
+                  chapter links—including cross-project picks.
+                </p>
+              </div>
+            </article>
+            <article class="collection reveal">
+              <div class="collection__index">03 · Agent</div>
+              <div>
+                <h3>Agent</h3>
+                <p>
+                  Docked multi-chat over saved project content. Writes apply only
+                  after you confirm; DANGER needs strong confirmation; WRITE is
+                  undoable.
+                </p>
+              </div>
+            </article>
+            <article class="collection reveal">
+              <div class="collection__index">04 · Simulation</div>
+              <div>
+                <h3>Story Simulation</h3>
+                <p>
+                  Beta Roleplay with Knowledge cast (single / multi-character),
+                  session memory, regenerate / continue / edit &amp; resend.
+                </p>
+              </div>
+            </article>
+            <article class="collection reveal">
+              <div class="collection__index">05 · Backup</div>
+              <div>
+                <h3>Backup</h3>
+                <p>
+                  Local backup/restore, password-protected
+                  <code>.opbackup</code>, optional upload to
+                  <strong>your</strong> Google Drive—not real-time sync.
+                </p>
+              </div>
+            </article>
+            <article class="collection reveal">
+              <div class="collection__index">06 · Updates</div>
+              <div>
+                <h3>In-app updates</h3>
+                <p>
+                  Check from launch or Settings → About; confirm before download;
+                  packages verified with ed25519 via <code>latest.json</code>.
+                </p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="exhibition" aria-labelledby="exhibition-title">
+        <div class="wrap">
+          <header class="section__head reveal">
+            <hr class="rule" />
+            <p class="plaque">Screenshots</p>
+            <h2 id="exhibition-title">Product screens</h2>
+            <p>
+              Slots for real in-app captures. See
+              <code>media/screenshots/README.md</code> for the shot list.
+            </p>
+          </header>
+          <div class="exhibit">
+            <figure class="exhibit__piece exhibit__piece--hero reveal">
+              <div class="shot">
+                <span class="shot__ph">Pending · 01-writing.png<br />Writing workspace</span>
+                <img
+                  src="../media/screenshots/01-writing.png"
+                  width="1600"
+                  height="1000"
+                  alt="OPALUS writing workspace"
+                  loading="lazy"
+                />
+              </div>
+              <figcaption>
+                <strong>Writing</strong>
+                <span>Volumes · chapters · prose</span>
+              </figcaption>
+            </figure>
+            <figure class="exhibit__piece reveal">
+              <div class="shot">
+                <span class="shot__ph">Pending · 02-knowledge.png<br />Knowledge</span>
+                <img
+                  src="../media/screenshots/02-knowledge.png"
+                  width="1600"
+                  height="1000"
+                  alt="OPALUS knowledge base"
+                  loading="lazy"
+                />
+              </div>
+              <figcaption>
+                <strong>Knowledge</strong>
+                <span>Lore &amp; relations</span>
+              </figcaption>
+            </figure>
+            <figure class="exhibit__piece reveal">
+              <div class="shot">
+                <span class="shot__ph">Pending · 03-agent.png<br />Writing + Agent</span>
+                <img
+                  src="../media/screenshots/03-agent.png"
+                  width="1600"
+                  height="1000"
+                  alt="OPALUS Agent rail"
+                  loading="lazy"
+                />
+              </div>
+              <figcaption>
+                <strong>Agent</strong>
+                <span>Confirm before write</span>
+              </figcaption>
+            </figure>
+          </div>
+          <div class="exhibit" style="margin-top: 1.25rem">
+            <figure class="exhibit__piece reveal">
+              <div class="shot">
+                <span class="shot__ph">Pending · 04-simulation.png<br />Roleplay</span>
+                <img
+                  src="../media/screenshots/04-simulation.png"
+                  width="1600"
+                  height="1000"
+                  alt="OPALUS story simulation"
+                  loading="lazy"
+                />
+              </div>
+              <figcaption>
+                <strong>Simulation</strong>
+                <span>Roleplay · Beta</span>
+              </figcaption>
+            </figure>
+            <figure class="exhibit__piece reveal">
+              <div class="shot">
+                <span class="shot__ph">Pending · 05-backup.png<br />Settings · Data</span>
+                <img
+                  src="../media/screenshots/05-backup.png"
+                  width="1600"
+                  height="1000"
+                  alt="OPALUS backup settings"
+                  loading="lazy"
+                />
+              </div>
+              <figcaption>
+                <strong>Backup</strong>
+                <span>Local · encrypted · Drive</span>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section--rail" id="audience" aria-labelledby="audience-title">
+        <div class="wrap">
+          <header class="section__head reveal">
+            <hr class="rule" />
+            <p class="plaque">For writers</p>
+            <h2 id="audience-title">Who it’s for</h2>
+            <p>Built for authors who manage long manuscripts and living lore.</p>
+          </header>
+          <div class="profiles reveal">
+            <article class="profile">
+              <h3>Novelists</h3>
+              <p>Volumes, chapters, counts, and local progress—not another sticky note.</p>
+            </article>
+            <article class="profile">
+              <h3>Worldbuilders</h3>
+              <p>Characters and places linked to chapters, searchable from Agent.</p>
+            </article>
+            <article class="profile">
+              <h3>Careful AI users</h3>
+              <p>Your model, your key; writes stay visible, confirmed, and undoable.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="path" aria-labelledby="path-title">
+        <div class="wrap">
+          <header class="section__head reveal">
+            <hr class="rule" />
+            <p class="plaque">Workflow</p>
+            <h2 id="path-title">A typical path</h2>
+            <p>From empty project to a maintainable novel and lore library.</p>
+          </header>
+          <ol class="path reveal">
+            <li>
+              <strong>Create a project</strong>
+              <span>Outline volumes and chapters; start Markdown prose.</span>
+            </li>
+            <li>
+              <strong>Capture lore</strong>
+              <span>Build characters and places; link them to chapters.</span>
+            </li>
+            <li>
+              <strong>Ask Agent</strong>
+              <span>Search saved content; apply writes only after you confirm.</span>
+            </li>
+            <li>
+              <strong>Play &amp; back up</strong>
+              <span>Roleplay with cast; back up locally or encrypted Drive packages.</span>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="section section--raised" id="acquire" aria-labelledby="acquire-title">
+        <div class="wrap">
+          <div class="acquire reveal">
+            <div>
+              <p class="plaque">Download</p>
+              <h2 id="acquire-title">Get Early Access</h2>
+              <p class="acquire__lead">
+                Current version <strong>v0.6.1</strong> (Windows x64). The installer
+                is not Authenticode-signed—SmartScreen may appear. Download only from
+                the official Release.
+              </p>
+              <div class="actions">
+                <a
+                  class="btn btn--ink"
+                  href="https://github.com/fforpretty/OPALUS-Releases/releases/latest"
+                  rel="noopener noreferrer"
+                  >Open latest Release</a
+                >
+                <a
+                  class="btn btn--line"
+                  href="https://github.com/fforpretty/OPALUS-Releases/releases/download/v0.6.1/OPALUS_0.6.1_x64-setup.exe"
+                  rel="noopener noreferrer"
+                  >Download installer</a
+                >
+              </div>
+            </div>
+            <div>
+              <ul class="acquire__meta">
+                <li>
+                  <span class="k">OS</span>
+                  <span class="v">Windows x64</span>
+                </li>
+                <li>
+                  <span class="k">Runtime</span>
+                  <span class="v">Edge WebView2 (installer may download if missing)</span>
+                </li>
+                <li>
+                  <span class="k">Network</span>
+                  <span class="v">Offline for local writing; needed for AI / updates / Drive</span>
+                </li>
+                <li>
+                  <span class="k">Account</span>
+                  <span class="v">Optional—writing works without signing in</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="faq" aria-labelledby="faq-title">
+        <div class="wrap faq">
+          <header class="section__head reveal">
+            <hr class="rule" />
+            <p class="plaque">FAQ</p>
+            <h2 id="faq-title">FAQ</h2>
+            <p>The essentials in under a minute.</p>
+          </header>
+
+          <details class="reveal">
+            <summary>Where is my data? Do you upload manuscripts?</summary>
+            <p>
+              Writing and Knowledge live in a local SQLite file (for example
+              <code>%APPDATA%\com.opalus.app\opalus.sqlite</code>). OPALUS does not
+              automatically upload your prose to our servers.
+            </p>
+          </details>
+          <details class="reveal">
+            <summary>Is there cloud sync? What about Google Drive?</summary>
+            <p>
+              <strong>OPALUS does not provide real-time cloud sync.</strong>
+              You may save encrypted <code>.opbackup</code> packages to your own
+              Google Drive and restore them when needed. Devices do not stay in sync
+              automatically.
+            </p>
+          </details>
+          <details class="reveal">
+            <summary>Whose AI model? Do I need an account?</summary>
+            <p>
+              Agent / Simulation use the OpenAI-compatible provider
+              <strong>you configure</strong>. Account identity is optional. API keys
+              live in Windows Credential Manager.
+            </p>
+          </details>
+          <details class="reveal">
+            <summary>How do updates work?</summary>
+            <p>
+              From v0.6.1 you can check in-app (confirm before download); packages are
+              ed25519-verified. You can always install manually from GitHub Releases.
+            </p>
+          </details>
+          <details class="reveal">
+            <summary>SmartScreen says “Windows protected your PC”?</summary>
+            <p>
+              Expected for unsigned Early Access builds. Choose
+              <strong>More info → Run anyway</strong> only if the file came from
+              <a
+                href="https://github.com/fforpretty/OPALUS-Releases/releases"
+                rel="noopener noreferrer"
+                >official OPALUS-Releases</a
+              >.
+            </p>
+          </details>
+        </div>
+      </section>
+
+      <section class="section section--rail" id="feedback" aria-labelledby="feedback-title">
+        <div class="wrap reveal">
+          <header class="section__head">
+            <hr class="rule" />
+            <p class="plaque">Feedback</p>
+            <h2 id="feedback-title">Feedback</h2>
+            <p>
+              Early Access bug reports welcome. Include OPALUS and Windows versions.
+              Do not attach API keys or private manuscripts.
+            </p>
+          </header>
+          <div class="actions">
+            <a
+              class="btn btn--ink"
+              href="https://github.com/fforpretty/OPALUS-Releases/issues"
+              rel="noopener noreferrer"
+              >GitHub Issues</a
+            >
+            <a class="btn btn--line" href="privacy.html">Privacy policy</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="wrap footer">
+      <span>© OPALUS · Proprietary desktop software · Windows x64 Early Access</span>
+      <span>
+        <a href="privacy.html">Privacy</a>
+        ·
+        <a href="https://github.com/fforpretty/OPALUS-Releases" rel="noopener noreferrer"
+          >Releases</a
+        >
+        ·
+        <a href="#top">Back to top</a>
+      </span>
+    </footer>
+
+    <style>
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+    </style>
+    <script src="../site.js" defer></script>
+  </body>
+</html>

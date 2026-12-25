@@ -148,10 +148,11 @@ mod tests {
             &conn,
             CreateChapterInput {
                 project_id: project.id.clone(),
-                volume_id: volume.id,
+                volume_id: Some(volume.id),
                 parent_id: None,
                 title: "CmdToken Chapter".to_string(),
-            },
+                        role: None,
+        },
         )
         .expect("chapter");
         chapter_service::save_chapter_content(

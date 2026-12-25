@@ -601,10 +601,11 @@ mod tests {
             &conn,
             CreateChapterInput {
                 project_id: project.id.clone(),
-                volume_id: volume.id,
+                volume_id: Some(volume.id),
                 title: "C".into(),
                 parent_id: None,
-            },
+                        role: None,
+        },
         )
         .unwrap();
         chapter_service::save_chapter_content(
@@ -669,10 +670,11 @@ mod tests {
             &conn,
             CreateChapterInput {
                 project_id: a.id,
-                volume_id: volume.id,
+                volume_id: Some(volume.id),
                 title: "C".into(),
                 parent_id: None,
-            },
+                        role: None,
+        },
         )
         .unwrap();
         let call = ToolCall {

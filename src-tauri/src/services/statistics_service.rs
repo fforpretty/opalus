@@ -362,10 +362,11 @@ mod tests {
             connection,
             CreateChapterInput {
                 project_id: project.id.clone(),
-                volume_id: volume.id,
+                volume_id: Some(volume.id),
                 parent_id: None,
                 title: "Ch 1".to_string(),
-            },
+                        role: None,
+        },
         )
         .expect("chapter");
         (project.id, chapter.id)

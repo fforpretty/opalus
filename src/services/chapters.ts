@@ -12,15 +12,18 @@ export function getChapter(id: string): Promise<Chapter> {
 
 export function createChapter(input: {
   projectId: string;
-  volumeId: string;
+  /** Omit / null for an independent body chapter. */
+  volumeId?: string | null;
   parentId?: string | null;
   title: string;
+  role?: import("../types/chapter").ChapterRole | null;
 }): Promise<ChapterSummary> {
   return invokeCommand<ChapterSummary>("create_chapter", {
     projectId: input.projectId,
-    volumeId: input.volumeId,
+    volumeId: input.volumeId ?? null,
     parentId: input.parentId ?? null,
     title: input.title,
+    role: input.role ?? null,
   });
 }
 
@@ -73,13 +76,14 @@ export function reorderChapter(
 
 export function relocateChapter(input: {
   id: string;
-  volumeId: string;
+  /** Null places the chapter as an independent body chapter. */
+  volumeId?: string | null;
   parentId?: string | null;
   targetIndex: number;
 }): Promise<ChapterSummary> {
   return invokeCommand<ChapterSummary>("relocate_chapter", {
     id: input.id,
-    volumeId: input.volumeId,
+    volumeId: input.volumeId ?? null,
     parentId: input.parentId ?? null,
     targetIndex: input.targetIndex,
   });

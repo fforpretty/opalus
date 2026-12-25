@@ -136,6 +136,14 @@ const MIGRATIONS: &[(&str, &str)] = &[
         "0031_simulation_user_avatar_unique",
         include_str!("../migrations/0031_simulation_user_avatar_unique.sql"),
     ),
+    (
+        "0032_book_matter",
+        include_str!("../migrations/0032_book_matter.sql"),
+    ),
+    (
+        "0033_chapter_volume_optional",
+        include_str!("../migrations/0033_chapter_volume_optional.sql"),
+    ),
 ];
 
 /// Known migration version ids in apply order (derived from [`MIGRATIONS`], not a second list).
@@ -382,6 +390,7 @@ fn apply_migrations(connection: &Connection) -> Result<(), AppError> {
                 "0023_simulation_roleplay_mode"
                     | "0027_simulation_scene_memory_origins"
                     | "0030_simulation_story_length_unlimited"
+                    | "0033_chapter_volume_optional"
             );
             if disable_fk {
                 connection.pragma_update(None, "foreign_keys", "OFF")?;

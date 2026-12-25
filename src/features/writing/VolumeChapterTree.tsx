@@ -16,6 +16,10 @@ import {
 } from "../agent/agentDataChanged";
 import { getLocale, t, useT } from "../../i18n";
 import {
+  createMatterChapter,
+  ensureBookSections,
+} from "../../services/bookStructure";
+import {
   createChapter,
   deleteChapter,
   listChapters,
@@ -36,8 +40,9 @@ import {
   reorderVolume,
   updateVolume,
 } from "../../services/volumes";
-import type { ChapterSummary } from "../../types/chapter";
+import type { ChapterRole, ChapterSummary } from "../../types/chapter";
 import type { Volume } from "../../types/volume";
+import { matterChapterDisplayTitle } from "./writingLabels";
 import {
   ChapterFormDialog,
   type ChapterFormValues,
@@ -72,15 +77,18 @@ type VolumeDialog =
   | { kind: "create" }
   | { kind: "edit"; volume: Volume };
 
+/** Tree grouping key for chapters with no volume. */
+const INDEPENDENT_VOLUME_KEY = "";
+
 type ChapterDialog =
   | { kind: "closed" }
   | {
       kind: "create";
-      volumeId: string;
+      volumeId: string | null;
       parentId: string | null;
       context:
         | { type: "child"; title: string }
-        | { type: "root"; volumeTitle: string };
+        | { type: "root"; volumeTitle: string | null };
     }
   | { kind: "edit"; chapter: ChapterSummary };
 
@@ -103,7 +111,7 @@ type ChapterDrag =
   | {
       kind: "chapter";
       id: string;
-      volumeId: string;
+      volumeId: string | null;
       parentId: string | null;
       fromIndex: number;
     }
@@ -116,11 +124,17 @@ type ChapterDrag =
 type DropHint =
   | {
       kind: "chapter";
-      volumeId: string;
+      volumeId: string | null;
       parentId: string | null;
       index: number;
     }
   | { kind: "volume"; index: number };
+
+function chapterVolumeKey(volumeId: string | null | undefined): string {
+  return volumeId ?? INDEPENDENT_VOLUME_KEY;
+}
+
+const ROW_DRAG_THRESHOLD_PX = 4;
 
 export function VolumeChapterTree({
   projectId,
@@ -148,6 +162,20 @@ export function VolumeChapterTree({
   /** Pointer-drag payload (HTML5 DnD is unreliable in Tauri WebView2). */
   const draggingRef = useRef<ChapterDrag | null>(null);
   const dropHintRef = useRef<DropHint | null>(null);
+  const pendingDragRef = useRef<{
+    payload: ChapterDrag;
+    pointerId: number;
+    startX: number;
+    startY: number;
+    row: HTMLDivElement;
+  } | null>(null);
+  /** Suppress click after a completed drag gesture. */
+  const suppressClickRef = useRef(false);
+  const rowDragListenersRef = useRef<{
+    move: (event: PointerEvent) => void;
+    up: (event: PointerEvent) => void;
+    cancel: () => void;
+  } | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState<DeleteConfirm>({
     kind: "closed",
@@ -155,6 +183,20 @@ export function VolumeChapterTree({
   const [dialogBusy, setDialogBusy] = useState(false);
   const [confirmBusy, setConfirmBusy] = useState(false);
   const [dialogError, setDialogError] = useState<string | null>(null);
+  const [sectionMenu, setSectionMenu] = useState<
+    "front" | "body" | "back" | null
+  >(null);
+  const [collapsedSections, setCollapsedSections] = useState<
+    Record<"front" | "body" | "back", boolean>
+  >({ front: false, body: false, back: false });
+
+  function toggleSection(section: "front" | "body" | "back") {
+    setCollapsedSections((current) => ({
+      ...current,
+      [section]: !current[section],
+    }));
+    setSectionMenu((current) => (current === section ? null : current));
+  }
 
   const refreshGenerationRef = useRef(0);
 
@@ -163,6 +205,9 @@ export function VolumeChapterTree({
     setLoading(true);
     setError(null);
     try {
+      if (projectWritable) {
+        await ensureBookSections(projectId);
+      }
       const [nextVolumes, nextChapters] = await Promise.all([
         listVolumes(projectId),
         listChapters(projectId),
@@ -182,7 +227,7 @@ export function VolumeChapterTree({
         setLoading(false);
       }
     }
-  }, [projectId]);
+  }, [projectId, projectWritable]);
 
   useEffect(() => {
     void refresh();
@@ -238,7 +283,20 @@ export function VolumeChapterTree({
     }
   }
 
+  function detachRowDragListeners() {
+    const listeners = rowDragListenersRef.current;
+    if (!listeners) {
+      return;
+    }
+    window.removeEventListener("pointermove", listeners.move);
+    window.removeEventListener("pointerup", listeners.up);
+    window.removeEventListener("pointercancel", listeners.cancel);
+    rowDragListenersRef.current = null;
+  }
+
   function clearDrag() {
+    detachRowDragListeners();
+    pendingDragRef.current = null;
     draggingRef.current = null;
     dropHintRef.current = null;
     setDragging(null);
@@ -251,15 +309,20 @@ export function VolumeChapterTree({
     setDropHint(next);
   }
 
-  function beginPointerDrag(
-    payload: ChapterDrag,
-    event: ReactPointerEvent<HTMLButtonElement>,
-  ) {
-    if (event.button !== 0 || reorderBusy || draftBusy) {
+  function isRowDragExcludedTarget(target: EventTarget | null): boolean {
+    if (!(target instanceof Element)) {
+      return true;
+    }
+    return Boolean(target.closest(".tree-actions, .tree-toggle, .icon-button"));
+  }
+
+  function activatePendingDrag() {
+    const pending = pendingDragRef.current;
+    if (!pending || draggingRef.current) {
       return;
     }
-    event.preventDefault();
-    event.stopPropagation();
+    const payload = pending.payload;
+    pendingDragRef.current = null;
     draggingRef.current = payload;
     setDragging(payload);
     const initialHint: DropHint =
@@ -273,7 +336,93 @@ export function VolumeChapterTree({
         : { kind: "volume", index: payload.fromIndex };
     setDropHintBoth(initialHint);
     document.body.classList.add("is-tree-reordering");
-    event.currentTarget.setPointerCapture(event.pointerId);
+    try {
+      pending.row.setPointerCapture(pending.pointerId);
+    } catch {
+      // Capture may fail if the pointer was already released.
+    }
+  }
+
+  function beginRowPointerDrag(
+    payload: ChapterDrag,
+    event: ReactPointerEvent<HTMLDivElement>,
+  ) {
+    if (
+      event.button !== 0 ||
+      reorderBusy ||
+      draftBusy ||
+      !projectWritable ||
+      isRowDragExcludedTarget(event.target)
+    ) {
+      return;
+    }
+    detachRowDragListeners();
+    suppressClickRef.current = false;
+    pendingDragRef.current = {
+      payload,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      row: event.currentTarget,
+    };
+
+    const onMove = (moveEvent: PointerEvent) => {
+      if (moveEvent.pointerId !== event.pointerId) {
+        return;
+      }
+      const pending = pendingDragRef.current;
+      if (pending && !draggingRef.current) {
+        const dx = moveEvent.clientX - pending.startX;
+        const dy = moveEvent.clientY - pending.startY;
+        if (
+          dx * dx + dy * dy >=
+          ROW_DRAG_THRESHOLD_PX * ROW_DRAG_THRESHOLD_PX
+        ) {
+          activatePendingDrag();
+        }
+      }
+      if (!draggingRef.current) {
+        return;
+      }
+      moveEvent.preventDefault();
+      updatePointerDropTarget(moveEvent.clientX, moveEvent.clientY);
+    };
+
+    const onUp = (upEvent: PointerEvent) => {
+      if (upEvent.pointerId !== event.pointerId) {
+        return;
+      }
+      const wasDragging = draggingRef.current !== null;
+      const pending = pendingDragRef.current;
+      pendingDragRef.current = null;
+      detachRowDragListeners();
+      if (pending) {
+        try {
+          pending.row.releasePointerCapture(upEvent.pointerId);
+        } catch {
+          // Capture may never have been taken.
+        }
+      } else if (wasDragging) {
+        try {
+          event.currentTarget.releasePointerCapture(upEvent.pointerId);
+        } catch {
+          // Capture may already be released.
+        }
+      }
+      if (wasDragging) {
+        suppressClickRef.current = true;
+        finishPointerDrag();
+      }
+    };
+
+    const onCancel = () => {
+      clearDrag();
+    };
+
+    rowDragListenersRef.current = { move: onMove, up: onUp, cancel: onCancel };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onCancel);
   }
 
   function updatePointerDropTarget(clientX: number, clientY: number) {
@@ -314,12 +463,14 @@ export function VolumeChapterTree({
       return;
     }
     if (kind === "chapter") {
-      const volumeId = hit.dataset.treeVolumeId ?? "";
-      const parentRaw = hit.dataset.treeParentId ?? "";
-      const parentId = parentRaw === "" ? null : parentRaw;
-      if (!volumeId) {
+      // Empty string means independent (no volume); dataset always present.
+      const volumeRaw = hit.dataset.treeVolumeId;
+      if (volumeRaw === undefined) {
         return;
       }
+      const volumeId = volumeRaw === "" ? null : volumeRaw;
+      const parentRaw = hit.dataset.treeParentId ?? "";
+      const parentId = parentRaw === "" ? null : parentRaw;
       if (
         parentId !== null &&
         isChapterInSubtree(chapters, drag.id, parentId)
@@ -335,14 +486,9 @@ export function VolumeChapterTree({
     }
   }
 
-  function finishPointerDrag(event: ReactPointerEvent<HTMLButtonElement>) {
+  function finishPointerDrag() {
     const drag = draggingRef.current;
     const hint = dropHintRef.current;
-    try {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    } catch {
-      // Capture may already be released.
-    }
     if (!drag || !hint) {
       clearDrag();
       return;
@@ -401,7 +547,7 @@ export function VolumeChapterTree({
 
   async function commitChapterRelocate(
     id: string,
-    volumeId: string,
+    volumeId: string | null,
     parentId: string | null,
     toIndex: number,
   ) {
@@ -418,10 +564,12 @@ export function VolumeChapterTree({
         parentId,
         targetIndex: toIndex,
       });
-      setCollapsedVolumes((current) => ({
-        ...current,
-        [volumeId]: false,
-      }));
+      if (volumeId) {
+        setCollapsedVolumes((current) => ({
+          ...current,
+          [volumeId]: false,
+        }));
+      }
       await refresh();
     } catch {
       setError(t("errors.generic", getLocale()));
@@ -477,7 +625,7 @@ export function VolumeChapterTree({
   const chaptersByParent = useMemo(() => {
     const map = new Map<string, ChapterSummary[]>();
     for (const chapter of chapters) {
-      const key = `${chapter.volume_id}::${chapter.parent_id ?? "root"}`;
+      const key = `${chapterVolumeKey(chapter.volume_id)}::${chapter.parent_id ?? "root"}`;
       const list = map.get(key) ?? [];
       list.push(chapter);
       map.set(key, list);
@@ -487,6 +635,73 @@ export function VolumeChapterTree({
     }
     return map;
   }, [chapters]);
+
+  const independentRootChapters = useMemo(
+    () => chaptersByParent.get(`${INDEPENDENT_VOLUME_KEY}::root`) ?? [],
+    [chaptersByParent],
+  );
+
+  const frontVolume = useMemo(
+    () => volumes.find((volume) => volume.matter === "front") ?? null,
+    [volumes],
+  );
+  const backVolume = useMemo(
+    () => volumes.find((volume) => volume.matter === "back") ?? null,
+    [volumes],
+  );
+  const bodyVolumes = useMemo(
+    () => volumes.filter((volume) => volume.matter === "body"),
+    [volumes],
+  );
+
+  const existingRoles = useMemo(() => {
+    const roles = new Set<ChapterRole>();
+    for (const chapter of chapters) {
+      if (chapter.role) {
+        roles.add(chapter.role);
+      }
+    }
+    return roles;
+  }, [chapters]);
+
+  function roleLabel(role: ChapterRole): string {
+    return translate(`writing.role.${role}`);
+  }
+
+  function chapterLabel(chapter: ChapterSummary): string {
+    return matterChapterDisplayTitle(chapter.role, chapter.title);
+  }
+
+  async function addMatterRole(role: ChapterRole) {
+    setSectionMenu(null);
+    setError(null);
+    try {
+      const created = await createMatterChapter({
+        projectId,
+        role,
+        title: roleLabel(role),
+      });
+      await refresh();
+      onSelectChapter(created);
+    } catch {
+      setError(t("errors.generic", getLocale()));
+    }
+  }
+
+  function startNewBodyChapter() {
+    setSectionMenu(null);
+    setDialogError(null);
+    setError(null);
+    setChapterDialog({
+      kind: "create",
+      volumeId: null,
+      parentId: null,
+      context: {
+        type: "root",
+        volumeTitle: null,
+      },
+    });
+  }
 
   async function handleVolumeSubmit(values: VolumeFormValues) {
     setDialogBusy(true);
@@ -618,11 +833,16 @@ export function VolumeChapterTree({
     }
   }
 
-  function renderChapterNodes(volumeId: string, parentId: string | null, depth: number) {
-    const key = `${volumeId}::${parentId ?? "root"}`;
+  function renderChapterNodes(
+    volumeId: string | null,
+    parentId: string | null,
+    depth: number,
+  ) {
+    const volumeKey = chapterVolumeKey(volumeId);
+    const key = `${volumeKey}::${parentId ?? "root"}`;
     const nodes = chaptersByParent.get(key) ?? [];
     return nodes.map((chapter, index) => {
-      const childKey = `${volumeId}::${chapter.id}`;
+      const childKey = `${volumeKey}::${chapter.id}`;
       const hasChildren = (chaptersByParent.get(childKey) ?? []).length > 0;
       const collapsed = Boolean(collapsedChapters[chapter.id]);
       const selected = selectedChapterId === chapter.id;
@@ -640,6 +860,7 @@ export function VolumeChapterTree({
           dragging.fromIndex !== index);
       const rowClass = [
         "tree-row",
+        projectWritable ? "tree-row--draggable" : "",
         selected ? "is-selected" : "",
         isDragging ? "is-dragging" : "",
         isDropTarget ? "is-drop-target" : "",
@@ -650,47 +871,29 @@ export function VolumeChapterTree({
         <div key={chapter.id} className="tree-node" style={{ ["--depth" as string]: depth }}>
           <div
             className={rowClass}
+            title={
+              projectWritable
+                ? translate("writing.tree.dragReorder")
+                : undefined
+            }
             data-tree-drop=""
             data-tree-kind="chapter"
             data-tree-index={index}
-            data-tree-volume-id={volumeId}
+            data-tree-volume-id={volumeKey}
             data-tree-parent-id={parentId ?? ""}
+            onPointerDown={(event) => {
+              beginRowPointerDrag(
+                {
+                  kind: "chapter",
+                  id: chapter.id,
+                  volumeId,
+                  parentId,
+                  fromIndex: index,
+                },
+                event,
+              );
+            }}
           >
-            {projectWritable ? (
-              <button
-                type="button"
-                className="tree-drag-handle"
-                title={translate("writing.tree.dragReorder")}
-                aria-label={translate("writing.tree.dragReorder")}
-                disabled={reorderBusy || draftBusy}
-                onPointerDown={(event) => {
-                  beginPointerDrag(
-                    {
-                      kind: "chapter",
-                      id: chapter.id,
-                      volumeId,
-                      parentId,
-                      fromIndex: index,
-                    },
-                    event,
-                  );
-                }}
-                onPointerMove={(event) => {
-                  if (!draggingRef.current) {
-                    return;
-                  }
-                  updatePointerDropTarget(event.clientX, event.clientY);
-                }}
-                onPointerUp={(event) => {
-                  finishPointerDrag(event);
-                }}
-                onPointerCancel={() => {
-                  clearDrag();
-                }}
-              >
-                <Icon name="grip" size={16} />
-              </button>
-            ) : null}
             {hasChildren ? (
               <button
                 type="button"
@@ -719,9 +922,15 @@ export function VolumeChapterTree({
             <button
               type="button"
               className="tree-label"
-              onClick={() => onSelectChapter(chapter)}
+              onClick={() => {
+                if (suppressClickRef.current) {
+                  suppressClickRef.current = false;
+                  return;
+                }
+                onSelectChapter(chapter);
+              }}
             >
-              {chapter.title}
+              {chapterLabel(chapter)}
             </button>
             <div className="tree-actions">
               <button
@@ -736,23 +945,25 @@ export function VolumeChapterTree({
               </button>
               {projectWritable ? (
                 <>
-                  <button
-                    type="button"
-                    className="icon-button"
-                    title={translate("writing.tree.addChild")}
-                    aria-label={translate("writing.tree.addChild")}
-                    onClick={() => {
-                      setDialogError(null);
-                      setChapterDialog({
-                        kind: "create",
-                        volumeId,
-                        parentId: chapter.id,
-                        context: { type: "child", title: chapter.title },
-                      });
-                    }}
-                  >
-                    <Icon name="plus" size={14} />
-                  </button>
+                  {chapter.matter === "body" ? (
+                    <button
+                      type="button"
+                      className="icon-button"
+                      title={translate("writing.tree.addChild")}
+                      aria-label={translate("writing.tree.addChild")}
+                      onClick={() => {
+                        setDialogError(null);
+                        setChapterDialog({
+                          kind: "create",
+                          volumeId,
+                          parentId: chapter.id,
+                          context: { type: "child", title: chapter.title },
+                        });
+                      }}
+                    >
+                      <Icon name="plus" size={14} />
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     className="icon-button"
@@ -792,9 +1003,11 @@ export function VolumeChapterTree({
         ? translate("writing.tree.childOf", {
             title: chapterDialog.context.title,
           })
-        : translate("writing.tree.rootIn", {
-            title: chapterDialog.context.volumeTitle,
-          })
+        : chapterDialog.context.volumeTitle
+          ? translate("writing.tree.rootIn", {
+              title: chapterDialog.context.volumeTitle,
+            })
+          : translate("writing.tree.rootIndependent")
       : chapterDialog.kind === "edit"
         ? translate("writing.tree.editing", {
             title: chapterDialog.chapter.title,
@@ -820,31 +1033,16 @@ export function VolumeChapterTree({
             <Icon name="download" size={15} />
           </button>
           {projectWritable ? (
-            <>
-              <button
-                type="button"
-                className="icon-button"
-                disabled={draftBusy || volumes.length === 0}
-                title={translate("writing.import.action")}
-                aria-label={translate("writing.import.action")}
-                onClick={() => setImportOpen(true)}
-              >
-                <Icon name="upload" size={15} />
-              </button>
-              <button
-                type="button"
-                className="icon-button"
-                disabled={draftBusy}
-                title={translate("writing.tree.newVolume")}
-                aria-label={translate("writing.tree.newVolume")}
-                onClick={() => {
-                  setDialogError(null);
-                  setVolumeDialog({ kind: "create" });
-                }}
-              >
-                <Icon name="plus" size={15} />
-              </button>
-            </>
+            <button
+              type="button"
+              className="icon-button"
+              disabled={draftBusy || bodyVolumes.length === 0}
+              title={translate("writing.import.action")}
+              aria-label={translate("writing.import.action")}
+              onClick={() => setImportOpen(true)}
+            >
+              <Icon name="upload" size={15} />
+            </button>
           ) : null}
         </div>
       </div>
@@ -854,7 +1052,11 @@ export function VolumeChapterTree({
       ) : null}
       {error ? <p className="status status--error">{error}</p> : null}
 
-      {!loading && volumes.length === 0 ? (
+      {!loading &&
+      bodyVolumes.length === 0 &&
+      independentRootChapters.length === 0 &&
+      !frontVolume &&
+      !backVolume ? (
         <EmptyState
           title={translate("writing.tree.empty.title")}
           description={translate("writing.tree.empty.description")}
@@ -862,7 +1064,204 @@ export function VolumeChapterTree({
       ) : null}
 
       <div className="tree-list">
-        {volumes.map((volume, volumeIndex) => {
+        {frontVolume ? (
+          <section className="tree-section" aria-label={translate("writing.tree.section.front")}>
+            <header className="tree-section__head">
+              <button
+                type="button"
+                className="tree-section__fold"
+                aria-expanded={!collapsedSections.front}
+                aria-label={
+                  collapsedSections.front
+                    ? translate("writing.tree.expand")
+                    : translate("writing.tree.collapse")
+                }
+                onClick={() => toggleSection("front")}
+              >
+                <Icon
+                  name={collapsedSections.front ? "chevronRight" : "chevronDown"}
+                  size={14}
+                />
+              </button>
+              <button
+                type="button"
+                className="tree-section__title"
+                aria-expanded={!collapsedSections.front}
+                onClick={() => toggleSection("front")}
+              >
+                {translate("writing.tree.section.front")}
+              </button>
+              {projectWritable ? (
+                <button
+                  type="button"
+                  className="icon-button tree-section__action"
+                  title={translate("writing.tree.addMatter")}
+                  aria-label={translate("writing.tree.addMatter")}
+                  aria-expanded={sectionMenu === "front"}
+                  onClick={() =>
+                    setSectionMenu((current) =>
+                      current === "front" ? null : "front",
+                    )
+                  }
+                >
+                  <Icon name="plus" size={14} />
+                </button>
+              ) : null}
+            </header>
+            {!collapsedSections.front ? (
+              <>
+                {sectionMenu === "front" &&
+                projectWritable &&
+                (
+                  [
+                    "title_page",
+                    "copyright",
+                    "dedication",
+                    "toc",
+                    "preface",
+                  ] as ChapterRole[]
+                ).some((role) => !existingRoles.has(role)) ? (
+                  <div className="tree-matter-menu" role="menu">
+                    {(
+                      [
+                        "title_page",
+                        "copyright",
+                        "dedication",
+                        "toc",
+                        "preface",
+                      ] as ChapterRole[]
+                    )
+                      .filter((role) => !existingRoles.has(role))
+                      .map((role) => (
+                        <button
+                          key={role}
+                          type="button"
+                          role="menuitem"
+                          className="tree-matter-menu__item"
+                          onClick={() => void addMatterRole(role)}
+                        >
+                          {roleLabel(role)}
+                        </button>
+                      ))}
+                  </div>
+                ) : null}
+                <div className="tree-section__body">
+                  {(chaptersByParent.get(`${frontVolume.id}::root`) ?? [])
+                    .length === 0 ? (
+                    <p className="tree-empty">
+                      {translate("writing.tree.noMatter")}
+                    </p>
+                  ) : (
+                    renderChapterNodes(frontVolume.id, null, 0)
+                  )}
+                </div>
+              </>
+            ) : null}
+          </section>
+        ) : null}
+
+        <section className="tree-section" aria-label={translate("writing.tree.section.body")}>
+          <header className="tree-section__head">
+            <button
+              type="button"
+              className="tree-section__fold"
+              aria-expanded={!collapsedSections.body}
+              aria-label={
+                collapsedSections.body
+                  ? translate("writing.tree.expand")
+                  : translate("writing.tree.collapse")
+              }
+              onClick={() => toggleSection("body")}
+            >
+              <Icon
+                name={collapsedSections.body ? "chevronRight" : "chevronDown"}
+                size={14}
+              />
+            </button>
+            <button
+              type="button"
+              className="tree-section__title"
+              aria-expanded={!collapsedSections.body}
+              onClick={() => toggleSection("body")}
+            >
+              {translate("writing.tree.section.body")}
+            </button>
+            {projectWritable ? (
+              <button
+                type="button"
+                className="icon-button tree-section__action"
+                disabled={draftBusy}
+                title={translate("writing.tree.addInBody")}
+                aria-label={translate("writing.tree.addInBody")}
+                aria-expanded={sectionMenu === "body"}
+                onClick={() =>
+                  setSectionMenu((current) =>
+                    current === "body" ? null : "body",
+                  )
+                }
+              >
+                <Icon name="plus" size={14} />
+              </button>
+            ) : null}
+          </header>
+          {!collapsedSections.body ? (
+            <>
+              {sectionMenu === "body" && projectWritable ? (
+                <div className="tree-matter-menu" role="menu">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="tree-matter-menu__item"
+                    disabled={draftBusy}
+                    onClick={() => startNewBodyChapter()}
+                  >
+                    {translate("writing.tree.addChapter")}
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="tree-matter-menu__item"
+                    disabled={draftBusy}
+                    onClick={() => {
+                      setSectionMenu(null);
+                      setDialogError(null);
+                      setVolumeDialog({ kind: "create" });
+                    }}
+                  >
+                    {translate("writing.tree.newVolume")}
+                  </button>
+                </div>
+              ) : null}
+              <div className="tree-section__body">
+        {independentRootChapters.length > 0 ? (
+          <div className="tree-children tree-children--independent">
+            {renderChapterNodes(null, null, 0)}
+          </div>
+        ) : null}
+        {projectWritable &&
+        dragging?.kind === "chapter" &&
+        independentRootChapters.length === 0 ? (
+          <p
+            className={[
+              "tree-empty",
+              dropHint?.kind === "chapter" &&
+              dropHint.volumeId === null &&
+              dropHint.parentId === null
+                ? "is-drop-target"
+                : "",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+            data-tree-drop=""
+            data-tree-kind="chapter"
+            data-tree-index={0}
+            data-tree-volume-id=""
+            data-tree-parent-id=""
+          >
+            {translate("writing.tree.rootIndependent")}
+          </p>
+        ) : null}
+        {bodyVolumes.map((volume, volumeIndex) => {
           const collapsed = Boolean(collapsedVolumes[volume.id]);
           const rootChapters =
             chaptersByParent.get(`${volume.id}::root`) ?? [];
@@ -885,6 +1284,7 @@ export function VolumeChapterTree({
           const volumeRowClass = [
             "tree-row",
             "tree-row--volume",
+            projectWritable ? "tree-row--draggable" : "",
             isDragging ? "is-dragging" : "",
             isVolumeReorderTarget || isChapterIntoVolumeTarget
               ? "is-drop-target"
@@ -893,48 +1293,30 @@ export function VolumeChapterTree({
             .filter(Boolean)
             .join(" ");
           return (
-            <section key={volume.id} className="tree-volume">
+            <div key={volume.id} className="tree-volume">
               <div
                 className={volumeRowClass}
+                title={
+                  projectWritable
+                    ? translate("writing.tree.dragReorder")
+                    : undefined
+                }
                 data-tree-drop=""
                 data-tree-kind="volume"
                 data-tree-index={volumeIndex}
                 data-tree-root-append-index={rootAppendIndex}
                 data-tree-volume-id={volume.id}
+                onPointerDown={(event) => {
+                  beginRowPointerDrag(
+                    {
+                      kind: "volume",
+                      id: volume.id,
+                      fromIndex: volumeIndex,
+                    },
+                    event,
+                  );
+                }}
               >
-                {projectWritable ? (
-                  <button
-                    type="button"
-                    className="tree-drag-handle"
-                    title={translate("writing.tree.dragReorder")}
-                    aria-label={translate("writing.tree.dragReorder")}
-                    disabled={reorderBusy || draftBusy}
-                    onPointerDown={(event) => {
-                      beginPointerDrag(
-                        {
-                          kind: "volume",
-                          id: volume.id,
-                          fromIndex: volumeIndex,
-                        },
-                        event,
-                      );
-                    }}
-                    onPointerMove={(event) => {
-                      if (!draggingRef.current) {
-                        return;
-                      }
-                      updatePointerDropTarget(event.clientX, event.clientY);
-                    }}
-                    onPointerUp={(event) => {
-                      finishPointerDrag(event);
-                    }}
-                    onPointerCancel={() => {
-                      clearDrag();
-                    }}
-                  >
-                    <Icon name="grip" size={16} />
-                  </button>
-                ) : null}
                 <button
                   type="button"
                   className="tree-toggle"
@@ -1023,9 +1405,104 @@ export function VolumeChapterTree({
                   )}
                 </div>
               ) : null}
-            </section>
+            </div>
           );
         })}
+            {bodyVolumes.length === 0 && independentRootChapters.length === 0 ? (
+              <p className="tree-empty">{translate("writing.tree.noChapters")}</p>
+            ) : null}
+              </div>
+            </>
+          ) : null}
+        </section>
+
+        {backVolume ? (
+          <section className="tree-section" aria-label={translate("writing.tree.section.back")}>
+            <header className="tree-section__head">
+              <button
+                type="button"
+                className="tree-section__fold"
+                aria-expanded={!collapsedSections.back}
+                aria-label={
+                  collapsedSections.back
+                    ? translate("writing.tree.expand")
+                    : translate("writing.tree.collapse")
+                }
+                onClick={() => toggleSection("back")}
+              >
+                <Icon
+                  name={collapsedSections.back ? "chevronRight" : "chevronDown"}
+                  size={14}
+                />
+              </button>
+              <button
+                type="button"
+                className="tree-section__title"
+                aria-expanded={!collapsedSections.back}
+                onClick={() => toggleSection("back")}
+              >
+                {translate("writing.tree.section.back")}
+              </button>
+              {projectWritable ? (
+                <button
+                  type="button"
+                  className="icon-button tree-section__action"
+                  title={translate("writing.tree.addMatter")}
+                  aria-label={translate("writing.tree.addMatter")}
+                  aria-expanded={sectionMenu === "back"}
+                  onClick={() =>
+                    setSectionMenu((current) =>
+                      current === "back" ? null : "back",
+                    )
+                  }
+                >
+                  <Icon name="plus" size={14} />
+                </button>
+              ) : null}
+            </header>
+            {!collapsedSections.back ? (
+              <>
+                {sectionMenu === "back" && projectWritable ? (
+                  <div className="tree-matter-menu" role="menu">
+                    {(
+                      [
+                        "afterword",
+                        "acknowledgments",
+                        "appendix",
+                        "author_bio",
+                      ] as ChapterRole[]
+                    )
+                      .filter(
+                        (role) =>
+                          role === "appendix" || !existingRoles.has(role),
+                      )
+                      .map((role) => (
+                        <button
+                          key={role}
+                          type="button"
+                          role="menuitem"
+                          className="tree-matter-menu__item"
+                          onClick={() => void addMatterRole(role)}
+                        >
+                          {roleLabel(role)}
+                        </button>
+                      ))}
+                  </div>
+                ) : null}
+                <div className="tree-section__body">
+                  {(chaptersByParent.get(`${backVolume.id}::root`) ?? [])
+                    .length === 0 ? (
+                    <p className="tree-empty">
+                      {translate("writing.tree.noBackMatter")}
+                    </p>
+                  ) : (
+                    renderChapterNodes(backVolume.id, null, 0)
+                  )}
+                </div>
+              </>
+            ) : null}
+          </section>
+        ) : null}
       </div>
 
       {volumeDialog.kind !== "closed" ? (
@@ -1084,11 +1561,17 @@ export function VolumeChapterTree({
       {importOpen ? (
         <ImportTextDialog
           projectId={projectId}
-          volumes={volumes}
+          volumes={bodyVolumes}
           defaultVolumeId={
-            chapters.find((c) => c.id === selectedChapterId)?.volume_id ??
-            volumes[0]?.id ??
-            null
+            (() => {
+              const selected = chapters.find(
+                (c) => c.id === selectedChapterId,
+              );
+              if (selected?.matter === "body" && selected.volume_id) {
+                return selected.volume_id;
+              }
+              return bodyVolumes[0]?.id ?? null;
+            })()
           }
           onClose={() => setImportOpen(false)}
           onImported={(chapterIds) => {

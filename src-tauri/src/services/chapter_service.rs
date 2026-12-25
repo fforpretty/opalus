@@ -3,8 +3,8 @@ use uuid::Uuid;
 
 use crate::error::AppError;
 use crate::models::{
-    Chapter, ChapterStatus, ChapterSummary, CreateChapterInput, DeletePreview, MoveDirection,
-    SaveChapterContentInput, UpdateChapterInput,
+    Chapter, ChapterRole, ChapterStatus, ChapterSummary, CreateChapterInput, DeletePreview,
+    MoveDirection, SaveChapterContentInput, UpdateChapterInput, VolumeMatter,
 };
 use crate::repositories::{chapter_repository, relationship_repository, volume_repository};
 use crate::services::project_guard;
@@ -32,39 +32,65 @@ pub fn create_chapter(
     project_guard::require_writable_project(connection, &input.project_id)?;
     let title = normalize_title(&input.title)?;
     let parent_id = normalize_parent_id(input.parent_id);
+    let volume_id = normalize_volume_id(input.volume_id);
 
     let tx = connection.unchecked_transaction()?;
-    let volume = volume_repository::get_by_id(&tx, &input.volume_id)?
-        .ok_or_else(|| AppError::NotFound(format!("volume not found: {}", input.volume_id)))?;
-    if volume.project_id != input.project_id {
-        return Err(AppError::Validation(
-            "volume does not belong to the given project".to_string(),
-        ));
+    let matter = if let Some(ref volume_id) = volume_id {
+        let volume = volume_repository::get_by_id(&tx, volume_id)?
+            .ok_or_else(|| AppError::NotFound(format!("volume not found: {volume_id}")))?;
+        if volume.project_id != input.project_id {
+            return Err(AppError::Validation(
+                "volume does not belong to the given project".to_string(),
+            ));
+        }
+        volume.matter
+    } else {
+        // Independent chapters live in the body section.
+        VolumeMatter::Body
+    };
+
+    validate_role_for_matter(input.role, matter)?;
+    if let Some(role) = input.role {
+        if role != ChapterRole::Appendix {
+            if chapter_repository::find_by_role(&tx, &input.project_id, role)?.is_some() {
+                return Err(AppError::Validation(format!(
+                    "chapter role already exists: {}",
+                    role.as_str()
+                )));
+            }
+        }
     }
 
     if let Some(ref parent) = parent_id {
-        validate_parent(&tx, parent, &input.project_id, &input.volume_id, None)?;
+        validate_parent(
+            &tx,
+            parent,
+            &input.project_id,
+            volume_id.as_deref(),
+            None,
+        )?;
     }
 
     let now = utc_now_iso();
     let sort_order =
-        chapter_repository::next_sort_order(&tx, &input.volume_id, parent_id.as_deref())?;
+        chapter_repository::next_sort_order(&tx, volume_id.as_deref(), parent_id.as_deref())?;
     let chapter = Chapter {
         id: Uuid::new_v4().to_string(),
         project_id: input.project_id,
-        volume_id: input.volume_id,
+        volume_id,
         parent_id,
         title,
         content: String::new(),
         sort_order,
         status: ChapterStatus::Draft,
+        role: input.role,
         word_count: 0,
         created_at: now.clone(),
         updated_at: now,
     };
     chapter_repository::insert(&tx, &chapter)?;
     tx.commit()?;
-    Ok(ChapterSummary::from(chapter))
+    Ok(chapter.into_summary(matter))
 }
 
 pub fn update_chapter(
@@ -84,7 +110,7 @@ pub fn update_chapter(
             &tx,
             parent,
             &existing.project_id,
-            &existing.volume_id,
+            existing.volume_id.as_deref(),
             Some(&existing.id),
         )?;
     }
@@ -97,7 +123,8 @@ pub fn update_chapter(
     };
     chapter_repository::update_title_and_parent(&tx, &chapter)?;
     tx.commit()?;
-    Ok(ChapterSummary::from(chapter))
+    let matter = chapter_repository::get_matter_for_chapter(connection, &chapter.id)?;
+    Ok(chapter.into_summary(matter))
 }
 
 pub fn save_chapter_content(
@@ -197,7 +224,7 @@ pub fn move_chapter(
     let tx = connection.unchecked_transaction()?;
     let siblings = chapter_repository::list_sibling_sort_rows(
         &tx,
-        &chapter.volume_id,
+        chapter.volume_id.as_deref(),
         chapter.parent_id.as_deref(),
     )?;
     let Some(index) = siblings.iter().position(|item| item.id == id) else {
@@ -219,9 +246,7 @@ pub fn move_chapter(
     }
 
     tx.commit()?;
-    let chapter = chapter_repository::get_by_id(connection, id)?
-        .ok_or_else(|| AppError::NotFound(format!("chapter not found: {id}")))?;
-    Ok(ChapterSummary::from(chapter))
+    summary_for_id(connection, id)
 }
 
 /// Move a chapter among its siblings to `target_index` (0-based, clamped).
@@ -237,7 +262,7 @@ pub fn reorder_chapter(
     let tx = connection.unchecked_transaction()?;
     let mut siblings = chapter_repository::list_sibling_sort_rows(
         &tx,
-        &chapter.volume_id,
+        chapter.volume_id.as_deref(),
         chapter.parent_id.as_deref(),
     )?;
     let Some(from) = siblings.iter().position(|item| item.id == id) else {
@@ -258,18 +283,17 @@ pub fn reorder_chapter(
     }
 
     tx.commit()?;
-    let chapter = chapter_repository::get_by_id(connection, id)?
-        .ok_or_else(|| AppError::NotFound(format!("chapter not found: {id}")))?;
-    Ok(ChapterSummary::from(chapter))
+    summary_for_id(connection, id)
 }
 
 /// Move a chapter (and its subtree) into another volume / parent group at `target_index`.
 ///
+/// `target_volume_id = None` places the chapter as an independent body chapter.
 /// Same volume + same parent delegates to [`reorder_chapter`].
 pub fn relocate_chapter(
     connection: &Connection,
     id: &str,
-    target_volume_id: &str,
+    target_volume_id: Option<&str>,
     target_parent_id: Option<String>,
     target_index: i64,
 ) -> Result<ChapterSummary, AppError> {
@@ -278,18 +302,29 @@ pub fn relocate_chapter(
     project_guard::require_writable_project(connection, &chapter.project_id)?;
 
     let target_parent_id = normalize_parent_id(target_parent_id);
-    let same_group = chapter.volume_id == target_volume_id
+    let same_group = chapter.volume_id.as_deref() == target_volume_id
         && chapter.parent_id.as_deref() == target_parent_id.as_deref();
     if same_group {
         return reorder_chapter(connection, id, target_index);
     }
 
-    let volume = volume_repository::get_by_id(connection, target_volume_id)?
-        .ok_or_else(|| AppError::NotFound(format!("volume not found: {target_volume_id}")))?;
-    if volume.project_id != chapter.project_id {
-        return Err(AppError::Validation(
-            "volume does not belong to the same project".to_string(),
-        ));
+    let matter = if let Some(volume_id) = target_volume_id {
+        let volume = volume_repository::get_by_id(connection, volume_id)?
+            .ok_or_else(|| AppError::NotFound(format!("volume not found: {volume_id}")))?;
+        if volume.project_id != chapter.project_id {
+            return Err(AppError::Validation(
+                "volume does not belong to the same project".to_string(),
+            ));
+        }
+        volume.matter
+    } else {
+        VolumeMatter::Body
+    };
+
+    if matter != VolumeMatter::Body {
+        if let Some(role) = chapter.role {
+            validate_role_for_matter(Some(role), matter)?;
+        }
     }
 
     let tx = connection.unchecked_transaction()?;
@@ -306,7 +341,7 @@ pub fn relocate_chapter(
     let now = utc_now_iso();
     let old_siblings = chapter_repository::list_sibling_sort_rows(
         &tx,
-        &chapter.volume_id,
+        chapter.volume_id.as_deref(),
         chapter.parent_id.as_deref(),
     )?;
     let mut old_remaining = Vec::with_capacity(old_siblings.len().saturating_sub(1));
@@ -319,13 +354,20 @@ pub fn relocate_chapter(
         chapter_repository::set_sort_order(&tx, &sibling.id, index as i64, &now)?;
     }
 
-    if chapter.volume_id != target_volume_id {
+    if chapter.volume_id.as_deref() != target_volume_id {
         chapter_repository::set_volume_for_subtree(&tx, id, target_volume_id, &now)?;
     }
     chapter_repository::set_parent(&tx, id, target_parent_id.as_deref(), &now)?;
 
-    let mut new_siblings =
-        chapter_repository::list_sibling_sort_rows(&tx, target_volume_id, target_parent_id.as_deref())?;
+    if matter == VolumeMatter::Body {
+        chapter_repository::clear_roles_for_subtree(&tx, id, &now)?;
+    }
+
+    let mut new_siblings = chapter_repository::list_sibling_sort_rows(
+        &tx,
+        target_volume_id,
+        target_parent_id.as_deref(),
+    )?;
     let Some(from) = new_siblings.iter().position(|item| item.id == id) else {
         return Err(AppError::NotFound(format!("chapter not found: {id}")));
     };
@@ -337,16 +379,41 @@ pub fn relocate_chapter(
     }
 
     tx.commit()?;
+    summary_for_id(connection, id)
+}
+
+fn summary_for_id(connection: &Connection, id: &str) -> Result<ChapterSummary, AppError> {
     let chapter = chapter_repository::get_by_id(connection, id)?
         .ok_or_else(|| AppError::NotFound(format!("chapter not found: {id}")))?;
-    Ok(ChapterSummary::from(chapter))
+    let matter = chapter_repository::get_matter_for_chapter(connection, id)?;
+    Ok(chapter.into_summary(matter))
+}
+
+pub(crate) fn validate_role_for_matter(
+    role: Option<ChapterRole>,
+    matter: VolumeMatter,
+) -> Result<(), AppError> {
+    match (role, matter) {
+        (None, _) => Ok(()),
+        (Some(_), VolumeMatter::Body) => Err(AppError::Validation(
+            "body chapters cannot have a publishing role".to_string(),
+        )),
+        (Some(role), matter) if role.allowed_matter() != matter => Err(AppError::Validation(
+            format!(
+                "role {} does not belong in {} matter",
+                role.as_str(),
+                matter.as_str()
+            ),
+        )),
+        (Some(_), _) => Ok(()),
+    }
 }
 
 fn validate_parent(
     connection: &Connection,
     parent_id: &str,
     project_id: &str,
-    volume_id: &str,
+    volume_id: Option<&str>,
     current_id: Option<&str>,
 ) -> Result<(), AppError> {
     if let Some(current) = current_id {
@@ -364,7 +431,7 @@ fn validate_parent(
 
     let parent = chapter_repository::get_by_id(connection, parent_id)?
         .ok_or_else(|| AppError::NotFound(format!("parent chapter not found: {parent_id}")))?;
-    if parent.project_id != project_id || parent.volume_id != volume_id {
+    if parent.project_id != project_id || parent.volume_id.as_deref() != volume_id {
         return Err(AppError::Validation(
             "parent chapter must belong to the same project and volume".to_string(),
         ));
@@ -384,6 +451,17 @@ fn normalize_title(title: &str) -> Result<String, AppError> {
 
 fn normalize_parent_id(parent_id: Option<String>) -> Option<String> {
     parent_id.and_then(|value| {
+        let trimmed = value.trim();
+        if trimmed.is_empty() {
+            None
+        } else {
+            Some(trimmed.to_string())
+        }
+    })
+}
+
+fn normalize_volume_id(volume_id: Option<String>) -> Option<String> {
+    volume_id.and_then(|value| {
         let trimmed = value.trim();
         if trimmed.is_empty() {
             None

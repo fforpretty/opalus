@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy Policy · OPALUS</title>
+    <meta
+      name="description"
+      content="OPALUS privacy policy: local data, optional account, and Google Drive encrypted backup."
+    />
+    <link rel="alternate" hreflang="en" href="privacy.html" />
+    <link rel="alternate" hreflang="zh-Hans" href="../privacy.html" />
+    <link rel="icon" href="../media/opalus-mark.png" type="image/png" />
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body class="page">
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="nav" id="top">
+      <div class="wrap nav__inner">
+        <a class="nav__brand" href="index.html">
+          <img src="../media/opalus-mark.png" width="24" height="24" alt="" />
+          OPALUS
+        </a>
+        <div class="nav__end">
+          <nav class="nav__links" aria-label="Primary">
+            <a href="index.html#collections">Features</a>
+            <a href="index.html#acquire">Download</a>
+            <a href="privacy.html" aria-current="page">Privacy</a>
+            <a
+              href="https://github.com/fforpretty/OPALUS-Releases/issues"
+              rel="noopener noreferrer"
+              >Feedback</a
+            >
+          </nav>
+          <nav class="nav__lang" aria-label="Language">
+            <a href="../privacy.html" lang="zh-Hans" hreflang="zh-Hans">中文</a>
+            <span class="sep" aria-hidden="true">·</span>
+            <a href="privacy.html" lang="en" aria-current="page">EN</a>
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <main class="page__main" id="main">
+      <article class="doc-frame">
+        <p class="plaque">Policy</p>
+        <h1>Privacy Policy</h1>
+        <p class="doc-meta">Last updated: 2026-12-24 · Early Access</p>
+
+        <p>
+          OPALUS is a <strong>Windows desktop application</strong> for individual
+          writers. This policy explains how we handle information related to the
+          app. Core writing and knowledge features work
+          <strong>without signing in or connecting to the network</strong>.
+        </p>
+
+        <h2>1. What information we process</h2>
+        <ul>
+          <li>
+            <strong>Local creative data</strong>: projects, chapters, knowledge,
+            and related content stay in a local database on your computer (for
+            example <code>%APPDATA%\com.opalus.app\opalus.sqlite</code>) and are
+            not automatically uploaded to OPALUS operator servers.
+          </li>
+          <li>
+            <strong>Optional account</strong>: if you register or sign in, we
+            process the email and auth session you provide for identity and
+            optional cloud features (such as Drive backup authorization). The
+            account does <strong>not</strong> host or sync your manuscript text.
+          </li>
+          <li>
+            <strong>Credentials</strong>: AI provider API keys, account sessions,
+            and Google Drive tokens are stored in the OS credential store (e.g.
+            Windows Credential Manager), not as plaintext in the local database.
+          </li>
+          <li>
+            <strong>Your configured AI provider</strong>: when using Agent,
+            prompt materials go to the
+            <strong>model endpoint you configure</strong>. OPALUS does not run a
+            general cloud LLM and does not send manuscripts to us by default.
+          </li>
+          <li>
+            <strong>Optional Google Drive backup</strong>:
+            <strong>OPALUS does not provide real-time cloud sync</strong> and
+            does not automatically sync manuscripts across devices. With your
+            explicit authorization, the app may upload
+            <strong>encrypted backup packages</strong> (<code>.opbackup</code>)
+            to <strong>your own</strong> Google Drive and restore them when you
+            choose. We request limited scopes (for example
+            <code>drive.file</code>), not full Drive access. You set and keep the
+            encryption passphrase; losing it may make backups unrecoverable.
+          </li>
+          <li>
+            <strong>Logs</strong>: the app may write diagnostic logs locally (for
+            example <code>%LOCALAPPDATA%\com.opalus.app\logs\</code>) for
+            troubleshooting; they are not uploaded by default.
+          </li>
+        </ul>
+
+        <h2>2. How we use information</h2>
+        <ul>
+          <li>To provide writing, knowledge, statistics, and Agent features on your device;</li>
+          <li>To authenticate your account when you choose to sign in;</li>
+          <li>
+            To create / list / restore / delete backup files in the authorized
+            Drive scope when you connect Google Drive;
+          </li>
+          <li>To communicate with the AI provider you configure.</li>
+        </ul>
+        <p>
+          We do not sell your personal data or use local manuscripts for ad
+          targeting.
+        </p>
+
+        <h2>3. Third parties</h2>
+        <ul>
+          <li>
+            <strong>Auth provider</strong> (the Auth backend you configure):
+            registration, sign-in, email verification, sessions, and account
+            deletion.
+          </li>
+          <li>
+            <strong>Google</strong>: only when you connect cloud backup, via
+            OAuth and the Drive API. See also the
+            <a href="https://policies.google.com/privacy" rel="noopener noreferrer"
+              >Google Privacy Policy</a
+            >.
+          </li>
+          <li>
+            <strong>Your chosen AI provider</strong>: processes prompt content
+            under their own policies.
+          </li>
+        </ul>
+
+        <h2>4. Storage and retention</h2>
+        <ul>
+          <li>
+            Local data is under your control; uninstall may keep app data unless
+            you choose to delete it.
+          </li>
+          <li>
+            Account data is handled after you delete the account or per the auth
+            provider’s policies.
+          </li>
+          <li>
+            Drive backup files live under your Google account and can be managed
+            in-app or in Drive.
+          </li>
+        </ul>
+
+        <h2>5. Your choices</h2>
+        <ul>
+          <li>Use local features without registering;</li>
+          <li>Skip Google Drive entirely;</li>
+          <li>
+            Clear API keys, sign out, disconnect Drive, or delete your OPALUS
+            account in Settings;
+          </li>
+          <li>
+            Stop using the app and delete local data / Drive backups at any time.
+          </li>
+        </ul>
+
+        <h2>6. Children</h2>
+        <p>
+          The app is intended for general writers, not as a service directed to
+          children. Contact us below if you believe we processed related
+          information in error.
+        </p>
+
+        <h2>7. Policy updates</h2>
+        <p>
+          Early Access features may change. We will update this page; for
+          material changes we will try to notify via the app or website.
+        </p>
+
+        <h2>8. Contact</h2>
+        <p>
+          Privacy questions:
+          <a href="mailto:yizhong383@gmail.com">yizhong383@gmail.com</a>
+        </p>
+      </article>
+    </main>
+
+    <footer class="wrap footer">
+      <span>
+        <a href="index.html">opalus.ink</a>
+        · Desktop writing &amp; knowledge workspace for novelists
+      </span>
+      <span>
+        <a href="index.html#acquire">Download</a>
+        ·
+        <a href="https://github.com/fforpretty/OPALUS-Releases" rel="noopener noreferrer"
+          >Releases</a
+        >
+      </span>
+    </footer>
+
+    <script src="../site.js" defer></script>
+  </body>
+</html>

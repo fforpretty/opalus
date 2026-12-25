@@ -1,9 +1,8 @@
 import { createChapter, listChapters } from "../../services/chapters";
-import { createVolume, listVolumes } from "../../services/volumes";
 import type { ChapterSummary } from "../../types/chapter";
 
 export type WritingDraftTitles = {
-  /** Fallback volume title when the project has no volumes yet. */
+  /** @deprecated Kept for call-site compatibility; volumes are no longer auto-created. */
   volume: string;
   /** Title for a newly created draft document. */
   chapter: string;
@@ -18,31 +17,24 @@ export function pickDefaultChapter(
   if (chapters.length === 0) {
     return null;
   }
-  return [...chapters].sort((a, b) =>
+  const body = chapters.filter((chapter) => chapter.matter === "body");
+  const pool = body.length > 0 ? body : chapters;
+  return [...pool].sort((a, b) =>
     b.updated_at.localeCompare(a.updated_at),
   )[0];
 }
 
 /**
- * Create a writable root document under an existing volume, or under a new
- * default volume when the project has none. Keeps the volume/chapter schema
- * while letting freeform writers start without a manual setup ritual.
+ * Create a writable independent root document (no volume).
+ * Freeform writers can start without a volume setup ritual.
  */
 export async function createWritingDocument(
   projectId: string,
   titles: WritingDraftTitles,
 ): Promise<ChapterSummary> {
-  const volumes = await listVolumes(projectId);
-  const volume =
-    volumes[0] ??
-    (await createVolume({
-      projectId,
-      title: titles.volume,
-    }));
-
   return createChapter({
     projectId,
-    volumeId: volume.id,
+    volumeId: null,
     parentId: null,
     title: titles.chapter,
   });
@@ -52,12 +44,19 @@ async function ensureWritingDraftUnlocked(
   projectId: string,
   titles: WritingDraftTitles,
 ): Promise<ChapterSummary> {
-  const existing = pickDefaultChapter(await listChapters(projectId));
-  if (existing) {
-    return existing;
+  const chapters = await listChapters(projectId);
+  const bodyExisting = pickDefaultChapter(
+    chapters.filter((chapter) => chapter.matter === "body"),
+  );
+  if (bodyExisting) {
+    return bodyExisting;
   }
   // Re-check after the lock wait / before create to absorb races.
-  const again = pickDefaultChapter(await listChapters(projectId));
+  const again = pickDefaultChapter(
+    (await listChapters(projectId)).filter(
+      (chapter) => chapter.matter === "body",
+    ),
+  );
   if (again) {
     return again;
   }
@@ -66,7 +65,7 @@ async function ensureWritingDraftUnlocked(
 
 /**
  * Ensure the project has something to write in: reuse the latest chapter, or
- * create a default volume + untitled document when empty.
+ * create an independent untitled document when empty.
  * Concurrent calls for the same project share one in-flight promise.
  */
 export async function ensureWritingDraft(

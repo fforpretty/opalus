@@ -8,204 +8,157 @@
       name="description"
       content="OPALUS 桌面写作应用的隐私权政策：本地数据、可选账号与 Google Drive 云备份说明。"
     />
-    <style>
-      :root {
-        color-scheme: light;
-        --bg: #f3eee4;
-        --ink: #1c1917;
-        --muted: #57534e;
-        --line: #d6d0c4;
-        --accent: #a67c52;
-        --card: #faf7f1;
-      }
-
-      * {
-        box-sizing: border-box;
-      }
-
-      body {
-        margin: 0;
-        min-height: 100vh;
-        padding: 2rem 1.25rem 3rem;
-        font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-        color: var(--ink);
-        background:
-          radial-gradient(ellipse at top, #faf6ee 0%, transparent 55%),
-          var(--bg);
-      }
-
-      main {
-        width: min(42rem, 100%);
-        margin: 0 auto;
-        padding: 2rem 1.75rem 1.75rem;
-        background: var(--card);
-        border: 1px solid var(--line);
-        border-radius: 12px;
-      }
-
-      .brand {
-        margin: 0 0 0.35rem;
-        font-size: 0.8rem;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        color: var(--accent);
-      }
-
-      h1 {
-        margin: 0 0 0.35rem;
-        font-size: 1.55rem;
-        font-weight: 650;
-        line-height: 1.3;
-      }
-
-      .meta {
-        margin: 0 0 1.5rem;
-        color: var(--muted);
-        font-size: 0.88rem;
-      }
-
-      h2 {
-        margin: 1.5rem 0 0.55rem;
-        font-size: 1.05rem;
-        font-weight: 650;
-      }
-
-      p,
-      li {
-        color: var(--muted);
-        line-height: 1.65;
-        font-size: 0.95rem;
-      }
-
-      p {
-        margin: 0 0 0.75rem;
-      }
-
-      ul {
-        margin: 0 0 0.75rem;
-        padding-left: 1.2rem;
-      }
-
-      li {
-        margin: 0.3rem 0;
-      }
-
-      a {
-        color: #6b4f33;
-      }
-
-      footer {
-        margin-top: 1.75rem;
-        padding-top: 1rem;
-        border-top: 1px solid var(--line);
-        font-size: 0.82rem;
-        color: var(--muted);
-      }
-    </style>
+    <link rel="alternate" hreflang="zh-Hans" href="privacy.html" />
+    <link rel="alternate" hreflang="en" href="en/privacy.html" />
+    <link rel="icon" href="media/opalus-mark.png" type="image/png" />
+    <link rel="stylesheet" href="styles.css" />
   </head>
-  <body>
-    <main>
-      <p class="brand">OPALUS</p>
-      <h1>隐私权政策</h1>
-      <p class="meta">最近更新：2026-12-20 · Early Access</p>
+  <body class="page">
+    <a class="skip" href="#main">跳到主要内容</a>
 
-      <p>
-        OPALUS 是一款面向个人写作者的
-        <strong>Windows 桌面应用</strong>。本政策说明我们如何处理与应用相关的信息。核心写作与知识库可在<strong>不登录账号、不连接网络</strong>的情况下使用。
-      </p>
+    <header class="nav" id="top">
+      <div class="wrap nav__inner">
+        <a class="nav__brand" href="index.html">
+          <img src="media/opalus-mark.png" width="24" height="24" alt="" />
+          OPALUS
+        </a>
+        <div class="nav__end">
+          <nav class="nav__links" aria-label="主导航">
+            <a href="index.html#collections">功能</a>
+            <a href="index.html#acquire">下载</a>
+            <a href="privacy.html" aria-current="page">隐私</a>
+            <a
+              href="https://github.com/fforpretty/OPALUS-Releases/issues"
+              rel="noopener noreferrer"
+              >反馈</a
+            >
+          </nav>
+          <nav class="nav__lang" aria-label="语言">
+            <a href="privacy.html" lang="zh-Hans" aria-current="page">中文</a>
+            <span class="sep" aria-hidden="true">·</span>
+            <a href="en/privacy.html" lang="en" hreflang="en">EN</a>
+          </nav>
+        </div>
+      </div>
+    </header>
 
-      <h2>1. 我们处理哪些信息</h2>
-      <ul>
-        <li>
-          <strong>本地创作数据</strong>：项目、章节、知识库等内容默认保存在你电脑上的本地数据库（例如
-          <code>%APPDATA%\com.opalus.app\opalus.sqlite</code>），不会自动上传到
-          OPALUS 运营方服务器。
-        </li>
-        <li>
-          <strong>可选账号</strong>：若你注册 / 登录 OPALUS
-          账号，我们会处理你提供的邮箱与认证会话信息，用于身份验证及可选云端功能（例如云备份授权绑定）。账号<strong>不会</strong>托管或同步你的正文稿件。
-        </li>
-        <li>
-          <strong>凭据</strong>：AI 服务商 API
-          密钥、账号会话、Google Drive
-          授权等敏感凭据保存在本机系统凭据存储（如 Windows 凭据管理器）中，不会以明文写入本地数据库。
-        </li>
-        <li>
-          <strong>你配置的 AI 服务</strong>：使用 Agent
-          时，进入提示词的内容会发送到<strong>你自行配置的模型服务地址</strong>。OPALUS
-          不运营通用云端大模型，也不把稿件默认发给我们。
-        </li>
-        <li>
-          <strong>可选 Google Drive 云备份</strong>：<strong>OPALUS 不提供实时云同步</strong>，也不会在多台设备之间自动同步稿件。经你明确授权后，应用可将你创建的<strong>加密备份包</strong>（<code>.opbackup</code>）上传到<strong>你自己的</strong>
-          Google Drive，并在你需要时恢复。我们仅申请与该功能相关的有限权限（例如
-          <code>drive.file</code>），不会索取你整个网盘的读写权。加密口令由你设定并保管；丢失口令可能无法恢复备份内容。
-        </li>
-        <li>
-          <strong>日志</strong>：应用可能在本机写入诊断日志（例如
-          <code>%LOCALAPPDATA%\com.opalus.app\logs\</code>），用于排查问题；默认不上传。
-        </li>
-      </ul>
+    <main class="page__main" id="main">
+      <article class="doc-frame">
+        <p class="plaque">Wall label · Policy</p>
+        <h1>隐私权政策</h1>
+        <p class="doc-meta">最近更新：2026-12-24 · Early Access</p>
 
-      <h2>2. 我们如何使用信息</h2>
-      <ul>
-        <li>在本机提供写作、知识库、统计与 Agent 等功能；</li>
-        <li>在你选择登录时完成账号认证；</li>
-        <li>在你选择连接 Google Drive 时创建 / 列出 / 恢复 / 删除你授权范围内的备份文件；</li>
-        <li>按你的配置与你指定的 AI 服务通信。</li>
-      </ul>
-      <p>我们不会出售你的个人数据，也不会把本地稿件用于广告定向。</p>
+        <p>
+          OPALUS 是一款面向个人写作者的
+          <strong>Windows 桌面应用</strong>。本政策说明我们如何处理与应用相关的信息。核心写作与知识库可在<strong>不登录账号、不连接网络</strong>的情况下使用。
+        </p>
 
-      <h2>3. 第三方</h2>
-      <ul>
-        <li>
-          <strong>账号认证服务提供商</strong>（当前为你配置的 Auth
-          后端）：处理注册、登录、邮箱验证、会话与账号注销等。
-        </li>
-        <li>
-          <strong>Google</strong>：仅在你主动连接云备份时，按其 OAuth
-          流程与 Drive API 处理授权与文件。另请参阅
-          <a href="https://policies.google.com/privacy" rel="noopener noreferrer"
-            >Google 隐私权政策</a
-          >。
-        </li>
-        <li>
-          <strong>你选择的 AI 提供商</strong>：按其各自政策处理你发送的提示内容。
-        </li>
-      </ul>
+        <h2>1. 我们处理哪些信息</h2>
+        <ul>
+          <li>
+            <strong>本地创作数据</strong>：项目、章节、知识库等内容默认保存在你电脑上的本地数据库（例如
+            <code>%APPDATA%\com.opalus.app\opalus.sqlite</code>），不会自动上传到 OPALUS
+            运营方服务器。
+          </li>
+          <li>
+            <strong>可选账号</strong>：若你注册 / 登录 OPALUS
+            账号，我们会处理你提供的邮箱与认证会话信息，用于身份验证及可选云端功能（例如云备份授权绑定）。账号<strong>不会</strong>托管或同步你的正文稿件。
+          </li>
+          <li>
+            <strong>凭据</strong>：AI 服务商 API 密钥、账号会话、Google Drive
+            授权等敏感凭据保存在本机系统凭据存储（如 Windows
+            凭据管理器）中，不会以明文写入本地数据库。
+          </li>
+          <li>
+            <strong>你配置的 AI 服务</strong>：使用 Agent
+            时，进入提示词的内容会发送到<strong>你自行配置的模型服务地址</strong>。OPALUS
+            不运营通用云端大模型，也不把稿件默认发给我们。
+          </li>
+          <li>
+            <strong>可选 Google Drive 云备份</strong>：<strong>OPALUS 不提供实时云同步</strong>，也不会在多台设备之间自动同步稿件。经你明确授权后，应用可将你创建的<strong>加密备份包</strong>（<code>.opbackup</code>）上传到<strong>你自己的</strong>
+            Google Drive，并在你需要时恢复。我们仅申请与该功能相关的有限权限（例如
+            <code>drive.file</code>），不会索取你整个网盘的读写权。加密口令由你设定并保管；丢失口令可能无法恢复备份内容。
+          </li>
+          <li>
+            <strong>日志</strong>：应用可能在本机写入诊断日志（例如
+            <code>%LOCALAPPDATA%\com.opalus.app\logs\</code>），用于排查问题；默认不上传。
+          </li>
+        </ul>
 
-      <h2>4. 数据存放与保留</h2>
-      <ul>
-        <li>本地数据由你控制；卸载时默认可能保留应用数据，除非你选择删除。</li>
-        <li>账号数据在你注销账号或按服务商策略删除后处理。</li>
-        <li>Google Drive 上的备份文件保存在你的 Google 账号下，可由你在应用内或 Drive 中管理。</li>
-      </ul>
+        <h2>2. 我们如何使用信息</h2>
+        <ul>
+          <li>在本机提供写作、知识库、统计与 Agent 等功能；</li>
+          <li>在你选择登录时完成账号认证；</li>
+          <li>在你选择连接 Google Drive 时创建 / 列出 / 恢复 / 删除你授权范围内的备份文件；</li>
+          <li>按你的配置与你指定的 AI 服务通信。</li>
+        </ul>
+        <p>我们不会出售你的个人数据，也不会把本地稿件用于广告定向。</p>
 
-      <h2>5. 你的选择</h2>
-      <ul>
-        <li>可不注册账号，仅使用本地功能；</li>
-        <li>可不连接 Google Drive；</li>
-        <li>可在设置中清除 API 密钥、退出登录、断开 Drive，或注销 OPALUS 账号；</li>
-        <li>可随时停止使用本应用并删除本机数据 / Drive 中的备份。</li>
-      </ul>
+        <h2>3. 第三方</h2>
+        <ul>
+          <li>
+            <strong>账号认证服务提供商</strong>（当前为你配置的 Auth
+            后端）：处理注册、登录、邮箱验证、会话与账号注销等。
+          </li>
+          <li>
+            <strong>Google</strong>：仅在你主动连接云备份时，按其 OAuth 流程与 Drive API
+            处理授权与文件。另请参阅
+            <a href="https://policies.google.com/privacy" rel="noopener noreferrer"
+              >Google 隐私权政策</a
+            >。
+          </li>
+          <li>
+            <strong>你选择的 AI 提供商</strong>：按其各自政策处理你发送的提示内容。
+          </li>
+        </ul>
 
-      <h2>6. 儿童</h2>
-      <p>本应用面向一般写作者，不面向儿童提供专门服务。若你认为我们误处理了相关信息，请联系下方邮箱。</p>
+        <h2>4. 数据存放与保留</h2>
+        <ul>
+          <li>本地数据由你控制；卸载时默认可能保留应用数据，除非你选择删除。</li>
+          <li>账号数据在你注销账号或按服务商策略删除后处理。</li>
+          <li>Google Drive 上的备份文件保存在你的 Google 账号下，可由你在应用内或 Drive 中管理。</li>
+        </ul>
 
-      <h2>7. 政策更新</h2>
-      <p>
-        Early Access 阶段功能可能变化。我们会在本页面更新政策；重大变更时，尽可能通过应用或网站提示。
-      </p>
+        <h2>5. 你的选择</h2>
+        <ul>
+          <li>可不注册账号，仅使用本地功能；</li>
+          <li>可不连接 Google Drive；</li>
+          <li>可在设置中清除 API 密钥、退出登录、断开 Drive，或注销 OPALUS 账号；</li>
+          <li>可随时停止使用本应用并删除本机数据 / Drive 中的备份。</li>
+        </ul>
 
-      <h2>8. 联系我们</h2>
-      <p>
-        隐私相关询问：
-        <a href="mailto:yizhong383@gmail.com">yizhong383@gmail.com</a>
-      </p>
+        <h2>6. 儿童</h2>
+        <p>
+          本应用面向一般写作者，不面向儿童提供专门服务。若你认为我们误处理了相关信息，请联系下方邮箱。
+        </p>
 
-      <footer>
-        <a href="/">opalus.ink</a>
-        · 面向小说与长文作者的桌面写作与知识工作台
-      </footer>
+        <h2>7. 政策更新</h2>
+        <p>
+          Early Access 阶段功能可能变化。我们会在本页面更新政策；重大变更时，尽可能通过应用或网站提示。
+        </p>
+
+        <h2>8. 联系我们</h2>
+        <p>
+          隐私相关询问：
+          <a href="mailto:yizhong383@gmail.com">yizhong383@gmail.com</a>
+        </p>
+      </article>
     </main>
+
+    <footer class="wrap footer">
+      <span>
+        <a href="index.html">opalus.ink</a>
+        · 面向小说与长文作者的桌面写作与知识工作台
+      </span>
+      <span>
+        <a href="index.html#acquire">获取</a>
+        ·
+        <a href="https://github.com/fforpretty/OPALUS-Releases" rel="noopener noreferrer"
+          >Releases</a
+        >
+      </span>
+    </footer>
+
+    <script src="site.js" defer></script>
   </body>
 </html>

@@ -5,7 +5,7 @@ export type RecentlyEditedChapter = {
   id: string;
   project_id: string;
   project_name: string;
-  volume_id: string;
+  volume_id: string | null;
   title: string;
   updated_at: string;
 };

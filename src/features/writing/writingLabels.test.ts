@@ -6,11 +6,35 @@ import {
   chapterStatusLabel,
   editorSaveStatusLabel,
   leaveDialogCopy,
+  matterChapterDisplayTitle,
   volumeDeleteConfirmMessage,
 } from "./writingLabels";
 
 beforeEach(() => {
   setLocaleState("en-US");
+});
+
+describe("matterChapterDisplayTitle", () => {
+  it("uses locale role names for English seed titles", () => {
+    expect(matterChapterDisplayTitle("title_page", "Title Page", "zh-Hans")).toBe(
+      "扉页",
+    );
+    expect(matterChapterDisplayTitle("copyright", "Copyright", "zh-Hans")).toBe(
+      "版权页",
+    );
+    expect(matterChapterDisplayTitle("toc", "Contents", "en-US")).toBe(
+      "Contents",
+    );
+  });
+
+  it("keeps custom renames and appendix titles", () => {
+    expect(
+      matterChapterDisplayTitle("title_page", "我的扉页", "zh-Hans"),
+    ).toBe("我的扉页");
+    expect(matterChapterDisplayTitle("appendix", "地图", "zh-Hans")).toBe(
+      "地图",
+    );
+  });
 });
 
 describe("writing save status labels", () => {

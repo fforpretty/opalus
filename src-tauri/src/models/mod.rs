@@ -16,8 +16,8 @@ pub use ai_provider_config::{
     AiProviderConfig, AiProviderConfigDto, CreateAiProviderConfigInput, UpdateAiProviderConfigInput,
 };
 pub use chapter::{
-    Chapter, ChapterStatus, ChapterSummary, CreateChapterInput, SaveChapterContentInput,
-    UpdateChapterInput,
+    Chapter, ChapterRole, ChapterStatus, ChapterSummary, CreateChapterInput,
+    CreateMatterChapterInput, SaveChapterContentInput, UpdateChapterInput,
 };
 pub use import::{
     ImportApplyResult, ImportChapterPlanItem, ImportPreviewPlan, ImportSourceKind, ImportSplitMode,
@@ -53,4 +53,6 @@ pub use statistics::{
     WritingActivityStats, WritingDayPoint, WritingFocusStats, WritingStatistics,
 };
 pub use tag::{CreateTagInput, RenameTagInput, Tag, TagDeletePreview};
-pub use volume::{CreateVolumeInput, DeletePreview, MoveDirection, UpdateVolumeInput, Volume};
+pub use volume::{
+    CreateVolumeInput, DeletePreview, MoveDirection, UpdateVolumeInput, Volume, VolumeMatter,
+};

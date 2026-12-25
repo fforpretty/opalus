@@ -377,11 +377,16 @@ pub fn create_chapter_entry_relationship(
     relationship_repository::insert(&tx, &relationship).map_err(map_unique_relationship_error)?;
     tx.commit()?;
 
+    let matter = crate::repositories::chapter_repository::get_matter_for_chapter(
+        connection,
+        &chapter.id,
+    )?;
     Ok(to_chapter_entry_view(
         relationship,
         &chapter,
         &entry,
         input.chapter_is_source,
+        matter,
     ))
 }
 
@@ -419,11 +424,16 @@ pub fn update_chapter_entry_relationship(
     let (chapter, entry, chapter_is_source) = resolve_chapter_entry_endpoints(&tx, &updated)?;
     tx.commit()?;
 
+    let matter = crate::repositories::chapter_repository::get_matter_for_chapter(
+        connection,
+        &chapter.id,
+    )?;
     Ok(to_chapter_entry_view(
         updated,
         &chapter,
         &entry,
         chapter_is_source,
+        matter,
     ))
 }
 
@@ -555,6 +565,7 @@ fn to_chapter_entry_view(
     chapter: &Chapter,
     entry: &KnowledgeEntry,
     chapter_is_source: bool,
+    matter: crate::models::VolumeMatter,
 ) -> ChapterEntryRelationshipView {
     let direction = if chapter_is_source {
         crate::models::RELATIONSHIP_DIRECTION_OUTGOING
@@ -572,7 +583,7 @@ fn to_chapter_entry_view(
         description: relationship.description,
         created_at: relationship.created_at,
         direction: direction.to_string(),
-        chapter: ChapterSummary::from(chapter.clone()),
+        chapter: chapter.clone().into_summary(matter),
         entry: entry.into(),
     }
 }

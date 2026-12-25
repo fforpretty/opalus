@@ -1,6 +1,7 @@
 use rusqlite::Connection;
 
 use crate::db;
+use crate::error::AppError;
 use crate::models::{
     CreateChapterInput, CreateProjectInput, CreateVolumeInput, MoveDirection, ProjectStatus,
     SaveChapterContentInput, UpdateChapterInput, UpdateVolumeInput,
@@ -70,7 +71,7 @@ fn composite_fk_rejects_chapter_on_wrong_project_volume() {
 }
 
 #[test]
-fn composite_fk_rejects_parent_from_other_volume() {
+fn service_rejects_parent_from_other_volume() {
     let connection = setup();
     let project_id = seed_project(&connection);
     let volume_a = volume_service::create_volume(
@@ -96,21 +97,30 @@ fn composite_fk_rejects_parent_from_other_volume() {
         &connection,
         CreateChapterInput {
             project_id: project_id.clone(),
-            volume_id: volume_a.id.clone(),
+            volume_id: Some(volume_a.id.clone()),
             parent_id: None,
             title: "Parent".to_string(),
+            role: None,
         },
     )
     .expect("parent");
 
-    let err = connection.execute(
-        "INSERT INTO chapters (
-            id, project_id, volume_id, parent_id, title, content, sort_order, status,
-            word_count, created_at, updated_at
-         ) VALUES ('c2', ?1, ?2, ?3, 'Child', '', 0, 'draft', 0, 't', 't')",
-        rusqlite::params![project_id, volume_b.id, parent.id],
+    // Parent/volume pairing is enforced in the service layer (schema allows
+    // independent chapters, so there is no composite parent+volume FK).
+    let err = chapter_service::create_chapter(
+        &connection,
+        CreateChapterInput {
+            project_id: project_id.clone(),
+            volume_id: Some(volume_b.id.clone()),
+            parent_id: Some(parent.id.clone()),
+            title: "Child".to_string(),
+            role: None,
+        },
     );
-    assert!(err.is_err(), "parent from another volume must fail");
+    assert!(
+        matches!(err, Err(AppError::Validation(_))),
+        "parent from another volume must fail, got {err:?}"
+    );
 }
 
 #[test]
@@ -131,9 +141,10 @@ fn create_nested_chapters_and_reject_cycles() {
         &connection,
         CreateChapterInput {
             project_id: project_id.clone(),
-            volume_id: volume.id.clone(),
+            volume_id: Some(volume.id.clone()),
             parent_id: None,
             title: "Root".to_string(),
+                    role: None,
         },
     )
     .expect("root");
@@ -141,9 +152,10 @@ fn create_nested_chapters_and_reject_cycles() {
         &connection,
         CreateChapterInput {
             project_id: project_id.clone(),
-            volume_id: volume.id.clone(),
+            volume_id: Some(volume.id.clone()),
             parent_id: Some(root.id.clone()),
             title: "Child".to_string(),
+                    role: None,
         },
     )
     .expect("child");
@@ -186,9 +198,10 @@ fn delete_volume_cascades_and_preview_counts() {
         &connection,
         CreateChapterInput {
             project_id: project_id.clone(),
-            volume_id: volume.id.clone(),
+            volume_id: Some(volume.id.clone()),
             parent_id: None,
             title: "Root".to_string(),
+                    role: None,
         },
     )
     .expect("root");
@@ -196,9 +209,10 @@ fn delete_volume_cascades_and_preview_counts() {
         &connection,
         CreateChapterInput {
             project_id: project_id.clone(),
-            volume_id: volume.id.clone(),
+            volume_id: Some(volume.id.clone()),
             parent_id: Some(root.id.clone()),
             title: "Child".to_string(),
+                    role: None,
         },
     )
     .expect("child");
@@ -234,9 +248,10 @@ fn delete_chapter_cascades_subtree() {
         &connection,
         CreateChapterInput {
             project_id: project_id.clone(),
-            volume_id: volume.id.clone(),
+            volume_id: Some(volume.id.clone()),
             parent_id: None,
             title: "Root".to_string(),
+                    role: None,
         },
     )
     .expect("root");
@@ -244,9 +259,10 @@ fn delete_chapter_cascades_subtree() {
         &connection,
         CreateChapterInput {
             project_id: project_id.clone(),
-            volume_id: volume.id.clone(),
+            volume_id: Some(volume.id.clone()),
             parent_id: Some(root.id.clone()),
             title: "Child".to_string(),
+                    role: None,
         },
     )
     .expect("child");
@@ -254,9 +270,10 @@ fn delete_chapter_cascades_subtree() {
         &connection,
         CreateChapterInput {
             project_id: project_id.clone(),
-            volume_id: volume.id.clone(),
+            volume_id: Some(volume.id.clone()),
             parent_id: Some(child.id.clone()),
             title: "Grand".to_string(),
+                    role: None,
         },
     )
     .expect("grand");
@@ -307,9 +324,10 @@ fn move_boundaries_and_sibling_swap() {
         &connection,
         CreateChapterInput {
             project_id: project_id.clone(),
-            volume_id: second.id.clone(),
+            volume_id: Some(second.id.clone()),
             parent_id: None,
             title: "One".to_string(),
+                    role: None,
         },
     )
     .expect("one");
@@ -317,9 +335,10 @@ fn move_boundaries_and_sibling_swap() {
         &connection,
         CreateChapterInput {
             project_id: project_id.clone(),
-            volume_id: second.id.clone(),
+            volume_id: Some(second.id.clone()),
             parent_id: None,
             title: "Two".to_string(),
+                    role: None,
         },
     )
     .expect("two");
@@ -363,10 +382,11 @@ fn reorder_chapter_moves_to_target_index() {
                 &connection,
                 CreateChapterInput {
                     project_id: project_id.clone(),
-                    volume_id: volume.id.clone(),
+                    volume_id: Some(volume.id.clone()),
                     parent_id: None,
                     title: title.to_string(),
-                },
+                            role: None,
+        },
             )
             .expect("chapter")
             .id,
@@ -376,7 +396,7 @@ fn reorder_chapter_moves_to_target_index() {
     let titles: Vec<_> = chapter_service::list_chapters(&connection, &project_id)
         .expect("list")
         .into_iter()
-        .filter(|c| c.volume_id == volume.id)
+        .filter(|c| c.volume_id.as_deref() == Some(volume.id.as_str()))
         .map(|c| c.title)
         .collect();
     assert_eq!(titles, vec!["B", "C", "A"]);
@@ -408,9 +428,10 @@ fn relocate_chapter_moves_subtree_to_another_volume() {
         &connection,
         CreateChapterInput {
             project_id: project_id.clone(),
-            volume_id: volume_a.id.clone(),
+            volume_id: Some(volume_a.id.clone()),
             parent_id: None,
             title: "Root".to_string(),
+                    role: None,
         },
     )
     .expect("root");
@@ -418,9 +439,10 @@ fn relocate_chapter_moves_subtree_to_another_volume() {
         &connection,
         CreateChapterInput {
             project_id: project_id.clone(),
-            volume_id: volume_a.id.clone(),
+            volume_id: Some(volume_a.id.clone()),
             parent_id: Some(root.id.clone()),
             title: "Child".to_string(),
+                    role: None,
         },
     )
     .expect("child");
@@ -428,9 +450,10 @@ fn relocate_chapter_moves_subtree_to_another_volume() {
         &connection,
         CreateChapterInput {
             project_id: project_id.clone(),
-            volume_id: volume_a.id.clone(),
+            volume_id: Some(volume_a.id.clone()),
             parent_id: None,
             title: "Kept".to_string(),
+                    role: None,
         },
     )
     .expect("kept");
@@ -438,9 +461,10 @@ fn relocate_chapter_moves_subtree_to_another_volume() {
         &connection,
         CreateChapterInput {
             project_id: project_id.clone(),
-            volume_id: volume_b.id.clone(),
+            volume_id: Some(volume_b.id.clone()),
             parent_id: None,
             title: "Existing".to_string(),
+                    role: None,
         },
     )
     .expect("existing b");
@@ -448,7 +472,7 @@ fn relocate_chapter_moves_subtree_to_another_volume() {
     chapter_service::relocate_chapter(
         &connection,
         &root.id,
-        &volume_b.id,
+        Some(volume_b.id.as_str()),
         None,
         0,
     )
@@ -463,22 +487,22 @@ fn relocate_chapter_moves_subtree_to_another_volume() {
         .iter()
         .find(|c| c.id == child.id)
         .expect("moved child");
-    assert_eq!(moved_root.volume_id, volume_b.id);
+    assert_eq!(moved_root.volume_id.as_deref(), Some(volume_b.id.as_str()));
     assert_eq!(moved_root.parent_id, None);
     assert_eq!(moved_root.sort_order, 0);
-    assert_eq!(moved_child.volume_id, volume_b.id);
+    assert_eq!(moved_child.volume_id.as_deref(), Some(volume_b.id.as_str()));
     assert_eq!(moved_child.parent_id.as_deref(), Some(root.id.as_str()));
 
     let volume_a_roots: Vec<_> = chapters
         .iter()
-        .filter(|c| c.volume_id == volume_a.id && c.parent_id.is_none())
+        .filter(|c| c.volume_id.as_deref() == Some(volume_a.id.as_str()) && c.parent_id.is_none())
         .map(|c| c.title.as_str())
         .collect();
     assert_eq!(volume_a_roots, vec!["Kept"]);
 
     let volume_b_roots: Vec<_> = chapters
         .iter()
-        .filter(|c| c.volume_id == volume_b.id && c.parent_id.is_none())
+        .filter(|c| c.volume_id.as_deref() == Some(volume_b.id.as_str()) && c.parent_id.is_none())
         .map(|c| (c.title.as_str(), c.sort_order))
         .collect();
     assert_eq!(
@@ -508,10 +532,11 @@ fn move_chapter_reorders_siblings_with_large_content_unchanged() {
             &connection,
             CreateChapterInput {
                 project_id: project_id.clone(),
-                volume_id: volume.id.clone(),
+                volume_id: Some(volume.id.clone()),
                 parent_id: None,
                 title: title.to_string(),
-            },
+                        role: None,
+        },
         )
         .expect("create");
         chapter_service::save_chapter_content(
@@ -539,7 +564,9 @@ fn move_chapter_reorders_siblings_with_large_content_unchanged() {
     let after_down = chapter_service::list_chapters(&connection, &project_id).expect("list");
     let root: Vec<_> = after_down
         .iter()
-        .filter(|chapter| chapter.volume_id == volume.id && chapter.parent_id.is_none())
+        .filter(|chapter| {
+            chapter.volume_id.as_deref() == Some(volume.id.as_str()) && chapter.parent_id.is_none()
+        })
         .collect();
     assert_eq!(root.len(), 3);
     assert_eq!(root[0].id, ids[1]); // Beta
@@ -551,7 +578,9 @@ fn move_chapter_reorders_siblings_with_large_content_unchanged() {
     let after_up = chapter_service::list_chapters(&connection, &project_id).expect("list");
     let root: Vec<_> = after_up
         .iter()
-        .filter(|chapter| chapter.volume_id == volume.id && chapter.parent_id.is_none())
+        .filter(|chapter| {
+            chapter.volume_id.as_deref() == Some(volume.id.as_str()) && chapter.parent_id.is_none()
+        })
         .collect();
     assert_eq!(root[0].id, ids[0]);
     assert_eq!(root[1].id, ids[1]);
@@ -603,9 +632,10 @@ fn list_sibling_sort_rows_matches_list_siblings_order_and_excludes_other_groups(
         &connection,
         CreateChapterInput {
             project_id: project_id.clone(),
-            volume_id: volume_a.id.clone(),
+            volume_id: Some(volume_a.id.clone()),
             parent_id: None,
             title: "R1".to_string(),
+                    role: None,
         },
     )
     .expect("r1");
@@ -613,9 +643,10 @@ fn list_sibling_sort_rows_matches_list_siblings_order_and_excludes_other_groups(
         &connection,
         CreateChapterInput {
             project_id: project_id.clone(),
-            volume_id: volume_a.id.clone(),
+            volume_id: Some(volume_a.id.clone()),
             parent_id: None,
             title: "R2".to_string(),
+                    role: None,
         },
     )
     .expect("r2");
@@ -623,9 +654,10 @@ fn list_sibling_sort_rows_matches_list_siblings_order_and_excludes_other_groups(
         &connection,
         CreateChapterInput {
             project_id: project_id.clone(),
-            volume_id: volume_a.id.clone(),
+            volume_id: Some(volume_a.id.clone()),
             parent_id: Some(root_a1.id.clone()),
             title: "Child".to_string(),
+                    role: None,
         },
     )
     .expect("child");
@@ -633,9 +665,10 @@ fn list_sibling_sort_rows_matches_list_siblings_order_and_excludes_other_groups(
         &connection,
         CreateChapterInput {
             project_id: project_id.clone(),
-            volume_id: volume_b.id.clone(),
+            volume_id: Some(volume_b.id.clone()),
             parent_id: None,
             title: "OtherVol".to_string(),
+                    role: None,
         },
     )
     .expect("other");
@@ -650,9 +683,15 @@ fn list_sibling_sort_rows_matches_list_siblings_order_and_excludes_other_groups(
     )
     .expect("pad");
 
-    let full = chapter_repository::list_siblings(&connection, &volume_a.id, None).expect("full");
-    let light =
-        chapter_repository::list_sibling_sort_rows(&connection, &volume_a.id, None).expect("light");
+    let full =
+        chapter_repository::list_siblings(&connection, Some(volume_a.id.as_str()), None)
+            .expect("full");
+    let light = chapter_repository::list_sibling_sort_rows(
+        &connection,
+        Some(volume_a.id.as_str()),
+        None,
+    )
+    .expect("light");
     assert_eq!(full.len(), 2);
     assert_eq!(light.len(), 2);
     assert_eq!(light[0].id, full[0].id);
@@ -664,9 +703,12 @@ fn list_sibling_sort_rows_matches_list_siblings_order_and_excludes_other_groups(
     assert!(!light.iter().any(|row| row.id == child.id));
     assert!(!light.iter().any(|row| row.id == other_vol.id));
 
-    let nested =
-        chapter_repository::list_sibling_sort_rows(&connection, &volume_a.id, Some(&root_a1.id))
-            .expect("nested");
+    let nested = chapter_repository::list_sibling_sort_rows(
+        &connection,
+        Some(volume_a.id.as_str()),
+        Some(&root_a1.id),
+    )
+    .expect("nested");
     assert_eq!(nested.len(), 1);
     assert_eq!(nested[0].id, child.id);
 }
@@ -737,9 +779,10 @@ fn save_and_reload_chapter_markdown_content() {
         &connection,
         CreateChapterInput {
             project_id: project_id.clone(),
-            volume_id: volume.id.clone(),
+            volume_id: Some(volume.id.clone()),
             parent_id: None,
             title: "Body".to_string(),
+                    role: None,
         },
     )
     .expect("chapter");
@@ -813,9 +856,10 @@ fn save_chapter_content_rejects_missing_and_archived() {
         &connection,
         CreateChapterInput {
             project_id: project.id.clone(),
-            volume_id: volume.id,
+            volume_id: Some(volume.id),
             parent_id: None,
             title: "C".to_string(),
+                    role: None,
         },
     )
     .expect("chapter");

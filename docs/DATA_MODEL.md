@@ -49,11 +49,12 @@ Fields:
 | project_id | UUID | Parent project |
 | title | TEXT | Volume title |
 | description | TEXT | Description |
-| sort_order | INTEGER | Display order |
+| matter | TEXT | `front` / `body` / `back` (default `body`; migration `0032_book_matter`) |
+| sort_order | INTEGER | Display order within the same matter |
 | created_at | DATETIME | Creation time |
 | updated_at | DATETIME | Last modification time |
 
-A volume belongs to one project and contains multiple chapters.
+A volume belongs to one project and contains multiple chapters. Listing and PDF export order volumes as front → body → back. User-created volumes are always `body`. Each project has at most one system front volume and one system back volume (created by `ensure_book_sections`); those cannot be deleted.
 
 ### 2.3 Chapter
 
@@ -71,13 +72,16 @@ Fields:
 | content | TEXT | Markdown content |
 | sort_order | INTEGER | Display order |
 | status | TEXT | Draft / In Progress / Completed |
+| role | TEXT | Nullable publishing role (migration `0032_book_matter`) |
 | word_count | INTEGER | Word count |
 | created_at | DATETIME | Creation time |
 | updated_at | DATETIME | Last modification time |
 
+`role` values: `title_page`, `copyright`, `dedication`, `toc`, `preface` (front); `afterword`, `acknowledgments`, `appendix`, `author_bio` (back). Body chapters keep `role` null. Chapter summaries also expose derived `matter` from the parent volume.
+
 The parent_id field supports hierarchical chapters with multiple nesting levels.
 
-Chapter content is stored as Markdown in `content`. Autosave updates `content`, `word_count`, and `updated_at` in one transaction. Nested chapters must belong to the same project and volume as their parent. `parent_id` must not form a cycle. `word_count` is Unicode character length of `content` (Markdown markers included).
+Chapter content is stored as Markdown in `content`. Autosave updates `content`, `word_count`, and `updated_at` in one transaction. Nested chapters must belong to the same project and volume as their parent. `parent_id` must not form a cycle. `word_count` is Unicode character length of `content` (Markdown markers included). The table of contents is an editable chapter with `role = toc`; regenerate overwrites its content from the body outline on demand.
 
 ### 2.3.1 WritingDayStats
 

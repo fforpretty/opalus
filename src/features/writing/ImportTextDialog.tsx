@@ -38,6 +38,7 @@ export function ImportTextDialog({
 }: ImportTextDialogProps) {
   const t = useT();
   const titleId = useId();
+  const volumeFieldId = useId();
   const [tab, setTab] = useState<Tab>("file");
   const [volumeId, setVolumeId] = useState(
     defaultVolumeId ?? volumes[0]?.id ?? "",
@@ -54,6 +55,8 @@ export function ImportTextDialog({
     (sum, item) => sum + item.plan.chapters.length,
     0,
   );
+  const showingFileBatch =
+    batch.length > 0 && batch[0]?.view.source_kind === "file";
 
   useEffect(() => {
     if (!volumeId && volumes[0]) {
@@ -217,8 +220,6 @@ export function ImportTextDialog({
       setBatch([]);
       onImported(importedIds);
     } catch {
-      // Keep any chapters already created; discard leftovers and let the
-      // parent refresh/close via onImported when something landed.
       for (const id of batchIdsRef.current) {
         void importDiscard(id).catch(() => undefined);
       }
@@ -245,164 +246,222 @@ export function ImportTextDialog({
     onClose();
   }
 
+  function switchTab(next: Tab) {
+    if (busy || next === tab) {
+      return;
+    }
+    setTab(next);
+    setError(null);
+  }
+
   return (
     <DialogBackdrop onClose={handleClose} escapeDismissible={!busy}>
       <div
-        className="dialog dialog--wide"
+        className="dialog dialog--wide import-dialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
       >
-        <h2 id={titleId} className="dialog__title">
-          {t("writing.import.title")}
-        </h2>
-        <p className="settings-note">{t("writing.import.description")}</p>
+        <header className="import-dialog__header">
+          <h2 id={titleId} className="dialog__title">
+            {t("writing.import.title")}
+          </h2>
+          <p className="import-dialog__lead">{t("writing.import.description")}</p>
+        </header>
 
-        <div className="import-tabs" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "file"}
-            className={
-              tab === "file"
-                ? "import-tabs__btn import-tabs__btn--active"
-                : "import-tabs__btn"
-            }
-            disabled={busy}
-            onClick={() => setTab("file")}
-          >
-            {t("writing.import.tabFile")}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "paste"}
-            className={
-              tab === "paste"
-                ? "import-tabs__btn import-tabs__btn--active"
-                : "import-tabs__btn"
-            }
-            disabled={busy}
-            onClick={() => setTab("paste")}
-          >
-            {t("writing.import.tabPaste")}
-          </button>
-        </div>
-
-        <form className="dialog__form" onSubmit={(e) => void handleApply(e)}>
-          {tab === "file" ? (
-            <div className="settings-field">
-              <button
-                type="button"
-                className="button--quiet"
-                disabled={busy}
-                onClick={() => void handlePickFile()}
-              >
-                {t("writing.import.chooseFile")}
-              </button>
-              {batch.length > 0 && batch[0]?.view.source_kind === "file" ? (
-                <div className="import-file-list">
-                  <p className="status">
-                    {t("writing.import.filesSelected", {
-                      count: String(batch.length),
-                    })}
-                  </p>
-                  <ul className="import-preview__list">
-                    {batch.map((item) => (
-                      <li key={item.view.id}>
-                        <strong>{item.view.source_label}</strong>
-                        <span>
-                          {item.view.char_count} {t("writing.import.chars")}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
+        <form className="dialog__form import-dialog__form" onSubmit={(e) => void handleApply(e)}>
+          <section className="import-dialog__section" aria-label={t("writing.import.sectionSource")}>
+            <div className="import-dialog__section-head">
+              <span className="import-dialog__step">1</span>
+              <h3 className="import-dialog__section-title">
+                {t("writing.import.sectionSource")}
+              </h3>
             </div>
-          ) : (
-            <div className="settings-field">
-              <span>{t("writing.import.pasteLabel")}</span>
-              <textarea
-                rows={8}
-                value={pasteText}
-                disabled={busy}
-                onChange={(event) => setPasteText(event.target.value)}
-                placeholder={t("writing.import.pastePlaceholder")}
-              />
-              <label className="settings-check">
+
+            <div className="import-source">
+              <div className="import-tabs" role="tablist">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === "file"}
+                  className={
+                    tab === "file"
+                      ? "import-tabs__btn import-tabs__btn--active"
+                      : "import-tabs__btn"
+                  }
+                  disabled={busy}
+                  onClick={() => switchTab("file")}
+                >
+                  {t("writing.import.tabFile")}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === "paste"}
+                  className={
+                    tab === "paste"
+                      ? "import-tabs__btn import-tabs__btn--active"
+                      : "import-tabs__btn"
+                  }
+                  disabled={busy}
+                  onClick={() => switchTab("paste")}
+                >
+                  {t("writing.import.tabPaste")}
+                </button>
+              </div>
+
+              <div className="import-source__body">
+                {tab === "file" ? (
+                  <div className="import-file">
+                    <button
+                      type="button"
+                      className="import-file__pick"
+                      disabled={busy}
+                      onClick={() => void handlePickFile()}
+                    >
+                      <span className="import-file__pick-title">
+                        {t("writing.import.chooseFile")}
+                      </span>
+                      <span className="import-file__pick-hint">
+                        {t("writing.import.formatsHint")}
+                      </span>
+                    </button>
+                    {showingFileBatch ? (
+                      <div className="import-file-list">
+                        <p className="import-dialog__meta">
+                          {t("writing.import.filesSelected", {
+                            count: String(batch.length),
+                          })}
+                        </p>
+                        <ul className="import-preview__list">
+                          {batch.map((item) => (
+                            <li key={item.view.id}>
+                              <strong>{item.view.source_label}</strong>
+                              <span>
+                                {item.view.char_count}{" "}
+                                {t("writing.import.chars")}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : (
+                  <div className="import-paste">
+                    <label className="settings-field import-paste__field">
+                      <span>{t("writing.import.pasteLabel")}</span>
+                      <textarea
+                        rows={7}
+                        value={pasteText}
+                        disabled={busy}
+                        onChange={(event) => setPasteText(event.target.value)}
+                        placeholder={t("writing.import.pastePlaceholder")}
+                      />
+                    </label>
+                    <div className="import-paste__toolbar">
+                      <label className="settings-check">
+                        <input
+                          type="checkbox"
+                          checked={pasteAsMd}
+                          disabled={busy}
+                          onChange={(event) =>
+                            setPasteAsMd(event.target.checked)
+                          }
+                        />
+                        <span>{t("writing.import.pasteAsMarkdown")}</span>
+                      </label>
+                      <button
+                        type="button"
+                        className="button--quiet button--sm"
+                        disabled={busy}
+                        onClick={() => void handleStagePaste()}
+                      >
+                        {t("writing.import.stagePaste")}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+
+          <section className="import-dialog__section" aria-label={t("writing.import.sectionOptions")}>
+            <div className="import-dialog__section-head">
+              <span className="import-dialog__step">2</span>
+              <h3 className="import-dialog__section-title">
+                {t("writing.import.sectionOptions")}
+              </h3>
+            </div>
+
+            <div className="import-options">
+              <label className="settings-field" htmlFor={volumeFieldId}>
+                <span>{t("writing.import.targetVolume")}</span>
+                <select
+                  id={volumeFieldId}
+                  value={volumeId}
+                  disabled={busy || volumes.length === 0}
+                  onChange={(event) => setVolumeId(event.target.value)}
+                  required
+                >
+                  {volumes.map((volume) => (
+                    <option key={volume.id} value={volume.id}>
+                      {volume.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="settings-check import-options__split">
                 <input
                   type="checkbox"
-                  checked={pasteAsMd}
-                  disabled={busy}
-                  onChange={(event) => setPasteAsMd(event.target.checked)}
+                  checked={splitMode === "split_md_headings"}
+                  disabled={busy || batch.length === 0}
+                  onChange={(event) =>
+                    void handleModeChange(
+                      event.target.checked ? "split_md_headings" : "single",
+                    )
+                  }
                 />
-                <span>{t("writing.import.pasteAsMarkdown")}</span>
+                <span>{t("writing.import.splitHeadings")}</span>
               </label>
-              <button
-                type="button"
-                className="button--quiet button--sm"
-                disabled={busy}
-                onClick={() => void handleStagePaste()}
-              >
-                {t("writing.import.stagePaste")}
-              </button>
             </div>
-          )}
-
-          <label className="settings-field">
-            <span>{t("writing.import.targetVolume")}</span>
-            <select
-              value={volumeId}
-              disabled={busy || volumes.length === 0}
-              onChange={(event) => setVolumeId(event.target.value)}
-              required
-            >
-              {volumes.map((volume) => (
-                <option key={volume.id} value={volume.id}>
-                  {volume.title}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="settings-check">
-            <input
-              type="checkbox"
-              checked={splitMode === "split_md_headings"}
-              disabled={busy || batch.length === 0}
-              onChange={(event) =>
-                void handleModeChange(
-                  event.target.checked ? "split_md_headings" : "single",
-                )
-              }
-            />
-            <span>{t("writing.import.splitHeadings")}</span>
-          </label>
+          </section>
 
           {batch.length > 0 ? (
-            <div className="import-preview">
-              <p className="settings-note">
-                {t("writing.import.previewCount", {
-                  count: String(chapterCount),
-                })}
-              </p>
-              <ul className="import-preview__list">
-                {batch.flatMap((item) =>
-                  item.plan.chapters.map((chapter, index) => (
-                    <li key={`${item.view.id}-${chapter.title}-${index}`}>
-                      <strong>{chapter.title}</strong>
-                      <span>
-                        {chapter.content_chars} {t("writing.import.chars")}
-                        {batch.length > 1
-                          ? ` · ${item.view.source_label}`
-                          : ""}
-                      </span>
-                    </li>
-                  )),
-                )}
-              </ul>
-            </div>
+            <section
+              className="import-dialog__section"
+              aria-label={t("writing.import.sectionPreview")}
+            >
+              <div className="import-dialog__section-head">
+                <span className="import-dialog__step">3</span>
+                <h3 className="import-dialog__section-title">
+                  {t("writing.import.sectionPreview")}
+                </h3>
+              </div>
+              <div className="import-preview">
+                <p className="import-dialog__meta">
+                  {t("writing.import.previewCount", {
+                    count: String(chapterCount),
+                  })}
+                </p>
+                <ul className="import-preview__list">
+                  {batch.flatMap((item) =>
+                    item.plan.chapters.map((chapter, index) => (
+                      <li key={`${item.view.id}-${chapter.title}-${index}`}>
+                        <strong>{chapter.title}</strong>
+                        <span>
+                          {chapter.content_chars} {t("writing.import.chars")}
+                          {batch.length > 1
+                            ? ` · ${item.view.source_label}`
+                            : ""}
+                        </span>
+                      </li>
+                    )),
+                  )}
+                </ul>
+              </div>
+            </section>
           ) : null}
 
           {error ? <p className="status status--error">{error}</p> : null}

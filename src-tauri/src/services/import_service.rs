@@ -129,10 +129,11 @@ pub fn apply_import(
             connection,
             CreateChapterInput {
                 project_id: project_id.to_string(),
-                volume_id: volume_id.to_string(),
+                volume_id: Some(volume_id.to_string()),
                 parent_id: None,
                 title: title.clone(),
-            },
+                        role: None,
+        },
         )?;
         if !body.is_empty() {
             let content = chapter_body_format::format_chapter_body_for_editor(&body);

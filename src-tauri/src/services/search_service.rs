@@ -166,10 +166,11 @@ mod tests {
             &connection,
             CreateChapterInput {
                 project_id: project_id.clone(),
-                volume_id,
+                volume_id: Some(volume_id),
                 parent_id: None,
                 title: "龙族传说".to_string(),
-            },
+                        role: None,
+        },
         )
         .expect("chapter");
         knowledge_entry_service::create_knowledge_entry(
@@ -200,10 +201,11 @@ mod tests {
             &connection,
             CreateChapterInput {
                 project_id: project_id.clone(),
-                volume_id,
+                volume_id: Some(volume_id),
                 parent_id: None,
                 title: "归档仍可搜".to_string(),
-            },
+                        role: None,
+        },
         )
         .expect("chapter");
         project_service::archive_project(&connection, &project_id).expect("archive");
@@ -288,10 +290,11 @@ mod tests {
             &connection,
             CreateChapterInput {
                 project_id: project_a.clone(),
-                volume_id: volume_a,
+                volume_id: Some(volume_a),
                 parent_id: None,
                 title: "命中章节".to_string(),
-            },
+                        role: None,
+        },
         )
         .expect("chapter");
 
@@ -330,10 +333,11 @@ mod tests {
             &connection,
             CreateChapterInput {
                 project_id: project_a.clone(),
-                volume_id: volume_a,
+                volume_id: Some(volume_a),
                 parent_id: None,
                 title: "命中章节".to_string(),
-            },
+                        role: None,
+        },
         )
         .expect("chapter");
 
@@ -364,10 +368,11 @@ mod tests {
             &connection,
             CreateChapterInput {
                 project_id: project_id.clone(),
-                volume_id,
+                volume_id: Some(volume_id),
                 parent_id: None,
                 title: "共享关键词章节".to_string(),
-            },
+                        role: None,
+        },
         )
         .expect("chapter");
         knowledge_entry_service::create_knowledge_entry(
@@ -435,10 +440,11 @@ mod tests {
             &connection,
             CreateChapterInput {
                 project_id: project_id.clone(),
-                volume_id,
+                volume_id: Some(volume_id),
                 parent_id: None,
                 title: "标签关键词章节".to_string(),
-            },
+                        role: None,
+        },
         )
         .expect("chapter");
         let tagged = knowledge_entry_service::create_knowledge_entry(
@@ -500,10 +506,11 @@ mod tests {
             &connection,
             CreateChapterInput {
                 project_id: project_id.clone(),
-                volume_id: volume_id.clone(),
+                volume_id: Some(volume_id.clone()),
                 parent_id: None,
                 title: "同名结果".to_string(),
-            },
+                        role: None,
+        },
         )
         .expect("chapter");
 
@@ -512,20 +519,22 @@ mod tests {
             &connection,
             CreateChapterInput {
                 project_id: project_id.clone(),
-                volume_id: volume_id.clone(),
+                volume_id: Some(volume_id.clone()),
                 parent_id: None,
                 title: "并列章节".to_string(),
-            },
+                        role: None,
+        },
         )
         .expect("c1");
         let second = chapter_service::create_chapter(
             &connection,
             CreateChapterInput {
                 project_id: project_id.clone(),
-                volume_id,
+                volume_id: Some(volume_id),
                 parent_id: None,
                 title: "并列章节".to_string(),
-            },
+                        role: None,
+        },
         )
         .expect("c2");
 
@@ -561,9 +570,10 @@ mod tests {
                 &connection,
                 CreateChapterInput {
                     project_id: project_id.clone(),
-                    volume_id: volume_id.clone(),
+                    volume_id: Some(volume_id.clone()),
                     parent_id: None,
                     title: format!("批量命中章节 {index:03}"),
+                    role: None,
                 },
             )
             .expect("chapter");
@@ -605,10 +615,11 @@ mod tests {
             &connection,
             CreateChapterInput {
                 project_id: project_id.clone(),
-                volume_id,
+                volume_id: Some(volume_id),
                 parent_id: None,
                 title: "双命中标题关键词".to_string(),
-            },
+                        role: None,
+        },
         )
         .expect("chapter");
         chapter_service::save_chapter_content(
@@ -679,10 +690,11 @@ mod tests {
             &connection,
             CreateChapterInput {
                 project_id: project_a.clone(),
-                volume_id: volume_a,
+                volume_id: Some(volume_a),
                 parent_id: None,
                 title: "共享检索词章节".to_string(),
-            },
+                        role: None,
+        },
         )
         .expect("chapter a");
         chapter_service::save_chapter_content(
@@ -710,10 +722,11 @@ mod tests {
             &connection,
             CreateChapterInput {
                 project_id: project_b.clone(),
-                volume_id: volume_b,
+                volume_id: Some(volume_b),
                 parent_id: None,
                 title: "共享检索词章节".to_string(),
-            },
+                        role: None,
+        },
         )
         .expect("chapter b");
         chapter_service::save_chapter_content(
@@ -854,10 +867,11 @@ mod tests {
                 connection,
                 CreateChapterInput {
                     project_id: project_id.to_string(),
-                    volume_id: volume_id.to_string(),
+                    volume_id: Some(volume_id.to_string()),
                     parent_id: None,
                     title,
-                },
+                            role: None,
+        },
             )
             .expect("chapter");
             ids.push(chapter.id);
@@ -1034,10 +1048,11 @@ mod tests {
                 &connection,
                 CreateChapterInput {
                     project_id: project_id.clone(),
-                    volume_id: volume_id.clone(),
+                    volume_id: Some(volume_id.clone()),
                     parent_id: None,
                     title: "同名章节 TIE".to_string(),
-                },
+                            role: None,
+        },
             )
             .expect("chapter");
             chapter_ids.push(chapter.id);

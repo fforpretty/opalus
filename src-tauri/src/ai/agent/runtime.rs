@@ -233,6 +233,7 @@ fn system_policy() -> String {
      Knowledge extraction batching (important): create or update at most 3 knowledge entries per model turn. Keep each custom_fields object compact (short phrases, not essays). If more entities remain, continue in later turns after tool results — never dump dozens of large create_knowledge_entry calls in one response.\n\
      If the user message includes a Focused chapters or Focused knowledge entries block, treat those saved excerpts as primary context for this turn. The user may still ask about other chapters, entries, or projects via tools.\n\
      Chapter bodies written via create_chapter / edit_chapter_content / create_project.chapter_content MUST be Markdown with blank lines between paragraphs (use \\n\\n). Never dump a whole chapter as one unbroken line or only single newlines between sentences.\n\
+     Book structure: volumes have matter front|body|back. Default drafts go in body volumes. Front/back publishing roles (title_page, copyright, toc, preface, afterword, …) are optional on create_chapter and must match the volume matter. Prefer body chapters unless the user asks for front/back matter.\n\
      \n\
      User-facing reply style (important):\n\
      - Do NOT paste raw ids (UUIDs, chapter_id, entry_id, project_id, staged_import_id, etc.) into replies unless the user explicitly asks for an id. Refer to projects, chapters, and entries by title/name only.\n\

@@ -528,6 +528,8 @@ fn score_candidates(
         if !text_mentions_name(&chapter_haystack, focus_name) {
             continue;
         }
+        let matter = chapter_repository::get_matter_for_chapter(connection, &chapter.id)
+            .unwrap_or(crate::models::VolumeMatter::Body);
         let summary = ChapterSummary {
             id: chapter.id.clone(),
             project_id: chapter.project_id.clone(),
@@ -536,6 +538,8 @@ fn score_candidates(
             title: chapter.title.clone(),
             sort_order: chapter.sort_order,
             status: chapter.status.clone(),
+            role: None,
+            matter,
             word_count: chapter.word_count,
             created_at: chapter.created_at.clone(),
             updated_at: chapter.updated_at.clone(),
@@ -572,7 +576,7 @@ fn score_candidates(
 struct ChapterScanRow {
     id: String,
     project_id: String,
-    volume_id: String,
+    volume_id: Option<String>,
     parent_id: Option<String>,
     title: String,
     content: String,
@@ -729,17 +733,10 @@ fn resolve_counterpart(
         Ok((
             "chapter".into(),
             None,
-            Some(ChapterSummary {
-                id: chapter.id,
-                project_id: chapter.project_id,
-                volume_id: chapter.volume_id,
-                parent_id: chapter.parent_id,
-                title: chapter.title,
-                sort_order: chapter.sort_order,
-                status: chapter.status,
-                word_count: chapter.word_count,
-                created_at: chapter.created_at,
-                updated_at: chapter.updated_at,
+            Some({
+                let matter = chapter_repository::get_matter_for_chapter(connection, &chapter.id)
+                    .unwrap_or(crate::models::VolumeMatter::Body);
+                chapter.into_summary(matter)
             }),
         ))
     } else {
@@ -793,10 +790,11 @@ mod tests {
             &conn,
             CreateChapterInput {
                 project_id: project.id.clone(),
-                volume_id: volume.id.clone(),
+                volume_id: Some(volume.id.clone()),
                 parent_id: None,
                 title: "Ch1".into(),
-            },
+                        role: None,
+        },
         )
         .unwrap();
         chapter_service::save_chapter_content(

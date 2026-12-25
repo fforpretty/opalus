@@ -7,7 +7,7 @@ pub enum RecentlyEditedItem {
         id: String,
         project_id: String,
         project_name: String,
-        volume_id: String,
+        volume_id: Option<String>,
         title: String,
         updated_at: String,
     },

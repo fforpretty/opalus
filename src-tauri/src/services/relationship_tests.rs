@@ -64,9 +64,10 @@ fn seed_volume_and_chapter(connection: &Connection, project_id: &str, title: &st
         connection,
         CreateChapterInput {
             project_id: project_id.to_string(),
-            volume_id: volume.id,
+            volume_id: Some(volume.id),
             parent_id: None,
             title: title.to_string(),
+                    role: None,
         },
     )
     .expect("chapter")
@@ -838,9 +839,10 @@ fn delete_chapter_subtree_cleans_relationships_and_preview_matches() {
         &connection,
         CreateChapterInput {
             project_id: project_id.clone(),
-            volume_id: volume.id.clone(),
+            volume_id: Some(volume.id.clone()),
             parent_id: None,
             title: "Root".to_string(),
+                    role: None,
         },
     )
     .expect("root");
@@ -848,9 +850,10 @@ fn delete_chapter_subtree_cleans_relationships_and_preview_matches() {
         &connection,
         CreateChapterInput {
             project_id: project_id.clone(),
-            volume_id: volume.id.clone(),
+            volume_id: Some(volume.id.clone()),
             parent_id: Some(root.id.clone()),
             title: "Child".to_string(),
+                    role: None,
         },
     )
     .expect("child");
@@ -858,9 +861,10 @@ fn delete_chapter_subtree_cleans_relationships_and_preview_matches() {
         &connection,
         CreateChapterInput {
             project_id: project_id.clone(),
-            volume_id: volume.id.clone(),
+            volume_id: Some(volume.id.clone()),
             parent_id: Some(child.id.clone()),
             title: "Grand".to_string(),
+                    role: None,
         },
     )
     .expect("grand");
@@ -868,9 +872,10 @@ fn delete_chapter_subtree_cleans_relationships_and_preview_matches() {
         &connection,
         CreateChapterInput {
             project_id: project_id.clone(),
-            volume_id: volume.id.clone(),
+            volume_id: Some(volume.id.clone()),
             parent_id: None,
             title: "Sibling".to_string(),
+                    role: None,
         },
     )
     .expect("sibling");
@@ -962,9 +967,10 @@ fn delete_volume_cleans_chapter_relationships_and_preview_matches() {
         &connection,
         CreateChapterInput {
             project_id: project_id.clone(),
-            volume_id: volume_a.id.clone(),
+            volume_id: Some(volume_a.id.clone()),
             parent_id: None,
             title: "A1".to_string(),
+                    role: None,
         },
     )
     .expect("a1");
@@ -972,9 +978,10 @@ fn delete_volume_cleans_chapter_relationships_and_preview_matches() {
         &connection,
         CreateChapterInput {
             project_id: project_id.clone(),
-            volume_id: volume_a.id.clone(),
+            volume_id: Some(volume_a.id.clone()),
             parent_id: Some(ch_a1.id.clone()),
             title: "A2".to_string(),
+                    role: None,
         },
     )
     .expect("a2");
@@ -982,9 +989,10 @@ fn delete_volume_cleans_chapter_relationships_and_preview_matches() {
         &connection,
         CreateChapterInput {
             project_id: project_id.clone(),
-            volume_id: volume_b.id.clone(),
+            volume_id: Some(volume_b.id.clone()),
             parent_id: None,
             title: "B1".to_string(),
+                    role: None,
         },
     )
     .expect("b1");
@@ -1286,9 +1294,10 @@ fn volume_delete_rolls_back_relationship_cleanup_when_entity_delete_fails() {
         &connection,
         CreateChapterInput {
             project_id: project_id.clone(),
-            volume_id: volume.id.clone(),
+            volume_id: Some(volume.id.clone()),
             parent_id: None,
             title: "Ch1".to_string(),
+                    role: None,
         },
     )
     .expect("chapter");

@@ -1,7 +1,43 @@
 import { getLocale, t, type Locale } from "../../i18n";
-import type { ChapterStatus } from "../../types/chapter";
+import type { ChapterRole, ChapterStatus } from "../../types/chapter";
 import type { LeavePromptKind } from "./editorSession";
 import type { ChapterSaveStatus } from "./chapterSaveController";
+
+/** Backend English seed titles — detect defaults so UI can show locale role names. */
+const MATTER_ROLE_SEED_TITLES: Record<Exclude<ChapterRole, "appendix">, string> =
+  {
+    title_page: "Title Page",
+    copyright: "Copyright",
+    dedication: "Dedication",
+    toc: "Contents",
+    preface: "Preface",
+    afterword: "Afterword",
+    acknowledgments: "Acknowledgments",
+    author_bio: "About the Author",
+  };
+
+/**
+ * Single-locale label for outline / editor. Avoids "扉页 · Title Page" mixes.
+ * Appendix keeps the user title; other roles use i18n unless renamed.
+ */
+export function matterChapterDisplayTitle(
+  role: ChapterRole | null | undefined,
+  title: string,
+  locale: Locale = getLocale(),
+): string {
+  if (!role) {
+    return title;
+  }
+  if (role === "appendix") {
+    return title;
+  }
+  const seed = MATTER_ROLE_SEED_TITLES[role];
+  const trimmed = title.trim();
+  if (trimmed && trimmed !== seed) {
+    return trimmed;
+  }
+  return t(`writing.role.${role}`, locale);
+}
 
 export type EditorSaveUiStatus = "idle" | ChapterSaveStatus;
 

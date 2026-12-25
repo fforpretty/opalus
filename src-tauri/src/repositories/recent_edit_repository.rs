@@ -73,11 +73,6 @@ pub fn list_recently_edited(
         let (kind, id, project_id, project_name, title, updated_at, volume_id, type_id) = row?;
         match kind.as_str() {
             "chapter" => {
-                let Some(volume_id) = volume_id else {
-                    return Err(AppError::Internal(
-                        "recent chapter row missing volume_id".into(),
-                    ));
-                };
                 items.push(RecentlyEditedItem::Chapter {
                     id,
                     project_id,

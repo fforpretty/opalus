@@ -13,7 +13,7 @@ pub const SEARCH_SOURCE_LIMIT: usize = 100;
 pub struct ChapterSearchRow {
     pub id: String,
     pub project_id: String,
-    pub volume_id: String,
+    pub volume_id: Option<String>,
     pub title: String,
     pub match_title: bool,
     pub match_content: bool,
@@ -392,10 +392,11 @@ mod tests {
             &connection,
             CreateChapterInput {
                 project_id: project_id.clone(),
-                volume_id: volume_id.clone(),
+                volume_id: Some(volume_id.clone()),
                 parent_id: None,
                 title: "开场白".to_string(),
-            },
+                        role: None,
+        },
         )
         .expect("chapter title");
         chapter_service::save_chapter_content(
@@ -411,10 +412,11 @@ mod tests {
             &connection,
             CreateChapterInput {
                 project_id: project_id.clone(),
-                volume_id,
+                volume_id: Some(volume_id),
                 parent_id: None,
                 title: "其他".to_string(),
-            },
+                        role: None,
+        },
         )
         .expect("chapter content");
         chapter_service::save_chapter_content(
@@ -523,10 +525,11 @@ mod tests {
             &connection,
             CreateChapterInput {
                 project_id: project_id.clone(),
-                volume_id,
+                volume_id: Some(volume_id),
                 parent_id: None,
                 title: r"rate 100%_ok\done".to_string(),
-            },
+                        role: None,
+        },
         )
         .expect("chapter");
 
@@ -702,20 +705,22 @@ mod tests {
             &connection,
             CreateChapterInput {
                 project_id: project_a.clone(),
-                volume_id: volume_a,
+                volume_id: Some(volume_a),
                 parent_id: None,
                 title: "独有章节词".to_string(),
-            },
+                        role: None,
+        },
         )
         .expect("ch a");
         chapter_service::create_chapter(
             &connection,
             CreateChapterInput {
                 project_id: project_b.clone(),
-                volume_id: volume_b,
+                volume_id: Some(volume_b),
                 parent_id: None,
                 title: "独有章节词".to_string(),
-            },
+                        role: None,
+        },
         )
         .expect("ch b");
 

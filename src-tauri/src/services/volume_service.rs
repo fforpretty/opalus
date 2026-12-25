@@ -2,7 +2,9 @@ use rusqlite::Connection;
 use uuid::Uuid;
 
 use crate::error::AppError;
-use crate::models::{CreateVolumeInput, DeletePreview, MoveDirection, UpdateVolumeInput, Volume};
+use crate::models::{
+    CreateVolumeInput, DeletePreview, MoveDirection, UpdateVolumeInput, Volume, VolumeMatter,
+};
 use crate::repositories::{relationship_repository, volume_repository};
 use crate::services::project_guard;
 use crate::time_util::utc_now_iso;
@@ -29,12 +31,14 @@ pub fn create_volume(
     let now = utc_now_iso();
 
     let tx = connection.unchecked_transaction()?;
-    let sort_order = volume_repository::next_sort_order(&tx, &input.project_id)?;
+    let sort_order =
+        volume_repository::next_sort_order_for_matter(&tx, &input.project_id, VolumeMatter::Body)?;
     let volume = Volume {
         id: Uuid::new_v4().to_string(),
         project_id: input.project_id,
         title,
         description,
+        matter: VolumeMatter::Body,
         sort_order,
         created_at: now.clone(),
         updated_at: now,
@@ -84,11 +88,22 @@ pub fn delete_volume(connection: &Connection, id: &str) -> Result<(), AppError> 
         .ok_or_else(|| AppError::NotFound(format!("volume not found: {id}")))?;
     project_guard::require_writable_project(connection, &volume.project_id)?;
 
+    if volume.matter != VolumeMatter::Body {
+        return Err(AppError::Validation(
+            "front and back matter volumes cannot be deleted".to_string(),
+        ));
+    }
+
     let tx = connection.unchecked_transaction()?;
     // Re-validate inside the transaction before cascading delete.
     let still_there = volume_repository::get_by_id(&tx, id)?
         .ok_or_else(|| AppError::NotFound(format!("volume not found: {id}")))?;
     project_guard::require_writable_project(&tx, &still_there.project_id)?;
+    if still_there.matter != VolumeMatter::Body {
+        return Err(AppError::Validation(
+            "front and back matter volumes cannot be deleted".to_string(),
+        ));
+    }
     // Polymorphic relationship endpoints have no FK CASCADE; clean volume chapter links in-tx.
     relationship_repository::delete_for_volume_chapters(&tx, &still_there.project_id, id)?;
     volume_repository::delete(&tx, id)?;
@@ -104,9 +119,15 @@ pub fn move_volume(
     let volume = volume_repository::get_by_id(connection, id)?
         .ok_or_else(|| AppError::NotFound(format!("volume not found: {id}")))?;
     project_guard::require_writable_project(connection, &volume.project_id)?;
+    if volume.matter != VolumeMatter::Body {
+        return Err(AppError::Validation(
+            "front and back matter volumes cannot be reordered".to_string(),
+        ));
+    }
 
     let tx = connection.unchecked_transaction()?;
-    let siblings = volume_repository::list_by_project(&tx, &volume.project_id)?;
+    let siblings =
+        volume_repository::list_by_project_matter(&tx, &volume.project_id, VolumeMatter::Body)?;
     let Some(index) = siblings.iter().position(|item| item.id == id) else {
         return Err(AppError::NotFound(format!("volume not found: {id}")));
     };
@@ -130,7 +151,7 @@ pub fn move_volume(
         .ok_or_else(|| AppError::NotFound(format!("volume not found: {id}")))
 }
 
-/// Move a volume among project volumes to `target_index` (0-based, clamped).
+/// Move a body volume among body volumes to `target_index` (0-based, clamped).
 pub fn reorder_volume(
     connection: &Connection,
     id: &str,
@@ -139,9 +160,15 @@ pub fn reorder_volume(
     let volume = volume_repository::get_by_id(connection, id)?
         .ok_or_else(|| AppError::NotFound(format!("volume not found: {id}")))?;
     project_guard::require_writable_project(connection, &volume.project_id)?;
+    if volume.matter != VolumeMatter::Body {
+        return Err(AppError::Validation(
+            "front and back matter volumes cannot be reordered".to_string(),
+        ));
+    }
 
     let tx = connection.unchecked_transaction()?;
-    let mut siblings = volume_repository::list_by_project(&tx, &volume.project_id)?;
+    let mut siblings =
+        volume_repository::list_by_project_matter(&tx, &volume.project_id, VolumeMatter::Body)?;
     let Some(from) = siblings.iter().position(|item| item.id == id) else {
         return Err(AppError::NotFound(format!("volume not found: {id}")));
     };

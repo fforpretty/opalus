@@ -97,10 +97,11 @@ mod tests {
             &connection,
             CreateChapterInput {
                 project_id: project_id.clone(),
-                volume_id,
+                volume_id: Some(volume_id),
                 parent_id: None,
                 title: "Older chapter".to_string(),
-            },
+                        role: None,
+        },
         )
         .expect("chapter");
         let entry = knowledge_entry_service::create_knowledge_entry(
@@ -148,20 +149,22 @@ mod tests {
             &connection,
             CreateChapterInput {
                 project_id: active_id,
-                volume_id: active_vol,
+                volume_id: Some(active_vol),
                 parent_id: None,
                 title: "Keep me".to_string(),
-            },
+                        role: None,
+        },
         )
         .expect("active chapter");
         chapter_service::create_chapter(
             &connection,
             CreateChapterInput {
                 project_id: archived_id.clone(),
-                volume_id: archived_vol,
+                volume_id: Some(archived_vol),
                 parent_id: None,
                 title: "Hide me".to_string(),
-            },
+                        role: None,
+        },
         )
         .expect("archived chapter");
         project_service::archive_project(&connection, &archived_id).expect("archive");
@@ -187,9 +190,10 @@ mod tests {
                 &connection,
                 CreateChapterInput {
                     project_id: project_id.clone(),
-                    volume_id: volume_id.clone(),
+                    volume_id: Some(volume_id.clone()),
                     parent_id: None,
                     title: format!("C{i}"),
+                    role: None,
                 },
             )
             .expect("chapter");
@@ -220,10 +224,11 @@ mod tests {
             &connection,
             CreateChapterInput {
                 project_id: project_id.clone(),
-                volume_id,
+                volume_id: Some(volume_id),
                 parent_id: None,
                 title: "Draft".to_string(),
-            },
+                        role: None,
+        },
         )
         .expect("chapter");
         bump_chapter_updated_at(&connection, &chapter.id, "2020-01-01T00:00:00.000Z");

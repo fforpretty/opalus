@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { EmptyState } from "../../components/EmptyState";
 import {
   shouldReloadChapterEditor,
@@ -17,6 +18,7 @@ import {
   subscribeAutosaveDelayMs,
 } from "../../preferences/autosaveDelayStore";
 import { getAutosaveEnabled } from "../../preferences/autosaveStore";
+import { regenerateToc } from "../../services/bookStructure";
 import { getChapter, saveChapterContent } from "../../services/chapters";
 import { listKnowledgeEntries } from "../../services/knowledgeEntries";
 import type { ChapterSummary } from "../../types/chapter";
@@ -37,7 +39,10 @@ import {
 } from "./editorSession";
 import { MilkdownChapterEditor } from "./MilkdownChapterEditor";
 import { endSession as endWritingFocusSession, noteBodyChange } from "./writingFocusTracker";
-import { editorSaveStatusLabel } from "./writingLabels";
+import {
+  editorSaveStatusLabel,
+  matterChapterDisplayTitle,
+} from "./writingLabels";
 
 type SaveStatus = "idle" | ChapterSaveStatus;
 
@@ -98,6 +103,8 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
     const [draft, setDraft] = useState("");
     const [status, setStatus] = useState<SaveStatus>("idle");
     const [error, setError] = useState<EditorErrorState>(null);
+    const [tocConfirmOpen, setTocConfirmOpen] = useState(false);
+    const [tocBusy, setTocBusy] = useState(false);
     const [loading, setLoading] = useState(false);
     const [editorFrozen, setEditorFrozenState] = useState(isEditorFrozen);
 
@@ -633,6 +640,35 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
       status !== "clean" &&
       status !== "idle";
 
+    const isTocChapter = chapter?.role === "toc";
+
+    async function handleRegenerateToc() {
+      if (!chapter || tocBusy || editingLocked) {
+        return;
+      }
+      setTocBusy(true);
+      try {
+        await regenerateToc(projectId);
+        const loaded = await getChapter(chapter.id);
+        const next = loaded.content;
+        draftRef.current = next;
+        baselineRef.current = next;
+        setDraft(next);
+        setBaseline(next);
+        setStatus("clean");
+        setError(null);
+        setDocumentKey(`${chapter.id}:${Date.now()}`);
+        setTocConfirmOpen(false);
+      } catch {
+        setError({
+          kind: "invoke",
+          error: new Error(translate("writing.toc.regenerateFailed")),
+        });
+      } finally {
+        setTocBusy(false);
+      }
+    }
+
     return (
       <section
         className="panel panel--editor"
@@ -645,10 +681,22 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
             }
           >
             {chapter
-              ? title || chapter.title
+              ? matterChapterDisplayTitle(
+                  chapter.role,
+                  title || chapter.title,
+                )
               : translate("writing.editor.noChapter")}
           </h3>
           <div className="editor-header__actions">
+            {isTocChapter && projectWritable ? (
+              <button
+                type="button"
+                disabled={editingLocked || loading || tocBusy}
+                onClick={() => setTocConfirmOpen(true)}
+              >
+                {translate("writing.toc.regenerate")}
+              </button>
+            ) : null}
             <span
               className={`editor-status editor-status--${status}`}
               aria-live="polite"
@@ -738,6 +786,36 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
               })}
             </p>
           </div>
+        ) : null}
+
+        {tocConfirmOpen ? (
+          <ConfirmDialog
+            title={translate("writing.toc.regenerateTitle")}
+            message={translate("writing.toc.regenerateConfirm")}
+            confirmLabel={translate("writing.toc.regenerate")}
+            busy={tocBusy}
+            onCancel={() => {
+              if (!tocBusy) {
+                setTocConfirmOpen(false);
+              }
+            }}
+            onConfirm={() => void handleRegenerateToc()}
+          />
+        ) : null}
+
+        {tocConfirmOpen ? (
+          <ConfirmDialog
+            title={translate("writing.toc.regenerateTitle")}
+            message={translate("writing.toc.regenerateConfirm")}
+            confirmLabel={translate("writing.toc.regenerate")}
+            busy={tocBusy}
+            onCancel={() => {
+              if (!tocBusy) {
+                setTocConfirmOpen(false);
+              }
+            }}
+            onConfirm={() => void handleRegenerateToc()}
+          />
         ) : null}
       </section>
     );

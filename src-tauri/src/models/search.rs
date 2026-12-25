@@ -16,7 +16,7 @@ pub enum SearchHit {
     Chapter {
         id: String,
         project_id: String,
-        volume_id: String,
+        volume_id: Option<String>,
         title: String,
         matched_fields: Vec<String>,
     },
@@ -92,7 +92,7 @@ mod tests {
         let hit = SearchHit::Chapter {
             id: "c1".to_string(),
             project_id: "p1".to_string(),
-            volume_id: "v1".to_string(),
+            volume_id: Some("v1".to_string()),
             title: "Opening".to_string(),
             matched_fields: vec!["title".to_string(), "content".to_string()],
         };

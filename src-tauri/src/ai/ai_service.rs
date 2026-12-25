@@ -672,10 +672,11 @@ mod tests {
             connection,
             CreateChapterInput {
                 project_id: project_id.to_string(),
-                volume_id: volume_id.to_string(),
+                volume_id: Some(volume_id.to_string()),
                 parent_id: None,
                 title: title.to_string(),
-            },
+                        role: None,
+        },
         )
         .expect("chapter");
         if !content.is_empty() {
@@ -997,7 +998,7 @@ mod tests {
             SearchHit::Chapter {
                 id: Uuid::new_v4().to_string(),
                 project_id: project_id.clone(),
-                volume_id: volume_id.clone(),
+                volume_id: Some(volume_id.clone()),
                 title: "Ghost".to_string(),
                 matched_fields: vec!["title".to_string()],
             },
@@ -1008,7 +1009,7 @@ mod tests {
             SearchHit::Chapter {
                 id: ids[0].clone(),
                 project_id: Uuid::new_v4().to_string(),
-                volume_id: volume_id.clone(),
+                volume_id: Some(volume_id.clone()),
                 title: "Foreign".to_string(),
                 matched_fields: vec!["title".to_string()],
             },
@@ -1032,7 +1033,7 @@ mod tests {
         let long_hit = SearchHit::Chapter {
             id: chapter_long,
             project_id: project_id.clone(),
-            volume_id: volume_id.clone(),
+            volume_id: Some(volume_id.clone()),
             title: "Long".to_string(),
             matched_fields: vec!["content".to_string()],
         };

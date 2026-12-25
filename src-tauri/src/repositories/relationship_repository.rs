@@ -2,9 +2,10 @@ use rusqlite::{params, Connection, OptionalExtension};
 
 use crate::error::AppError;
 use crate::models::{
-    ChapterEntryRelationshipView, ChapterStatus, ChapterSummary, EntryRelationshipView,
-    KnowledgeEntrySummary, Relationship, ENTITY_TYPE_CHAPTER, ENTITY_TYPE_KNOWLEDGE_ENTRY,
-    RELATIONSHIP_DIRECTION_INCOMING, RELATIONSHIP_DIRECTION_OUTGOING,
+    ChapterEntryRelationshipView, ChapterRole, ChapterStatus, ChapterSummary,
+    EntryRelationshipView, KnowledgeEntrySummary, Relationship, VolumeMatter,
+    ENTITY_TYPE_CHAPTER, ENTITY_TYPE_KNOWLEDGE_ENTRY, RELATIONSHIP_DIRECTION_INCOMING,
+    RELATIONSHIP_DIRECTION_OUTGOING,
 };
 
 pub fn get_by_id(connection: &Connection, id: &str) -> Result<Option<Relationship>, AppError> {
@@ -166,7 +167,7 @@ pub fn list_for_chapter(
             r.id, r.project_id, r.source_type, r.source_id, r.target_type, r.target_id,
             r.relationship_type, r.description, r.created_at,
             c.id, c.project_id, c.volume_id, c.parent_id, c.title, c.sort_order, c.status,
-            c.word_count, c.created_at, c.updated_at,
+            c.role, COALESCE(v.matter, 'body'), c.word_count, c.created_at, c.updated_at,
             e.id, e.project_id, e.type_id, e.name, e.summary, e.custom_fields,
             e.created_at, e.updated_at
          FROM relationships r
@@ -175,6 +176,7 @@ pub fn list_for_chapter(
                 (r.source_type = ?3 AND r.source_id = c.id AND r.target_type = ?4)
                 OR (r.target_type = ?3 AND r.target_id = c.id AND r.source_type = ?4)
             )
+         LEFT JOIN volumes v ON v.id = c.volume_id
          INNER JOIN knowledge_entries e
             ON (
                 (r.source_type = ?4 AND r.source_id = e.id)
@@ -215,7 +217,7 @@ pub fn list_for_entry_chapters(
             r.id, r.project_id, r.source_type, r.source_id, r.target_type, r.target_id,
             r.relationship_type, r.description, r.created_at,
             c.id, c.project_id, c.volume_id, c.parent_id, c.title, c.sort_order, c.status,
-            c.word_count, c.created_at, c.updated_at,
+            c.role, COALESCE(v.matter, 'body'), c.word_count, c.created_at, c.updated_at,
             e.id, e.project_id, e.type_id, e.name, e.summary, e.custom_fields,
             e.created_at, e.updated_at
          FROM relationships r
@@ -224,6 +226,7 @@ pub fn list_for_entry_chapters(
                 (r.source_type = ?3 AND r.source_id = c.id AND r.target_type = ?4)
                 OR (r.target_type = ?3 AND r.target_id = c.id AND r.source_type = ?4)
             )
+         LEFT JOIN volumes v ON v.id = c.volume_id
          INNER JOIN knowledge_entries e
             ON (
                 (r.source_type = ?4 AND r.source_id = e.id)
@@ -396,6 +399,32 @@ fn map_chapter_summary(
             )),
         )
     })?;
+    let role_raw: Option<String> = row.get(offset + 7)?;
+    let role = match role_raw {
+        None => None,
+        Some(raw) if raw.is_empty() => None,
+        Some(raw) => Some(ChapterRole::parse(&raw).ok_or_else(|| {
+            rusqlite::Error::FromSqlConversionFailure(
+                offset + 7,
+                rusqlite::types::Type::Text,
+                Box::new(std::io::Error::new(
+                    std::io::ErrorKind::InvalidData,
+                    format!("invalid chapter role: {raw}"),
+                )),
+            )
+        })?),
+    };
+    let matter_raw: String = row.get(offset + 8)?;
+    let matter = VolumeMatter::parse(&matter_raw).ok_or_else(|| {
+        rusqlite::Error::FromSqlConversionFailure(
+            offset + 8,
+            rusqlite::types::Type::Text,
+            Box::new(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                format!("invalid volume matter: {matter_raw}"),
+            )),
+        )
+    })?;
 
     Ok(ChapterSummary {
         id: row.get(offset)?,
@@ -405,9 +434,11 @@ fn map_chapter_summary(
         title: row.get(offset + 4)?,
         sort_order: row.get(offset + 5)?,
         status,
-        word_count: row.get(offset + 7)?,
-        created_at: row.get(offset + 8)?,
-        updated_at: row.get(offset + 9)?,
+        role,
+        matter,
+        word_count: row.get(offset + 9)?,
+        created_at: row.get(offset + 10)?,
+        updated_at: row.get(offset + 11)?,
     })
 }
 
@@ -476,6 +507,6 @@ fn map_chapter_entry_relationship_view(
         created_at: row.get(8)?,
         direction: direction.to_string(),
         chapter: map_chapter_summary(row, 9)?,
-        entry: map_entry_summary(row, 19)?,
+        entry: map_entry_summary(row, 21)?,
     })
 }

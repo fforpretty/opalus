@@ -396,7 +396,7 @@ pub fn default_mutating_declarations() -> Vec<ToolDeclaration> {
         ToolDeclaration {
             id: ToolId::new("create_chapter"),
             name: "create_chapter".into(),
-            description: "Create a chapter in a volume. Optional initial Markdown body with blank lines between paragraphs (max 32000 chars). For large drafts, stage via import and use apply_staged_import instead.".into(),
+            description: "Create a chapter in a volume (default: body matter). Optional publishing role for front/back matter volumes (title_page, copyright, dedication, toc, preface, afterword, acknowledgments, appendix, author_bio). Optional initial Markdown body with blank lines between paragraphs (max 32000 chars). For large drafts, stage via import and use apply_staged_import instead.".into(),
             parameters: project_scoped_params(
                 json!({
                     "volume_id": { "type": "string", "minLength": 1, "maxLength": 64 },
@@ -411,6 +411,14 @@ pub fn default_mutating_declarations() -> Vec<ToolDeclaration> {
                         "minLength": 1,
                         "maxLength": 64,
                         "description": "Optional parent chapter id."
+                    },
+                    "role": {
+                        "type": "string",
+                        "enum": [
+                            "title_page", "copyright", "dedication", "toc", "preface",
+                            "afterword", "acknowledgments", "appendix", "author_bio"
+                        ],
+                        "description": "Optional publishing role. Body chapters omit this. Front/back roles must match the target volume matter."
                     }
                 }),
                 &["volume_id", "title"],

@@ -4,7 +4,7 @@ use crate::commands::db_lock::lock_db;
 use crate::db::Db;
 use crate::error::CommandError;
 use crate::models::{
-    Chapter, ChapterSummary, CreateChapterInput, DeletePreview, MoveDirection,
+    Chapter, ChapterRole, ChapterSummary, CreateChapterInput, DeletePreview, MoveDirection,
     SaveChapterContentInput, UpdateChapterInput,
 };
 use crate::services::chapter_service;
@@ -28,9 +28,10 @@ pub fn get_chapter(db: State<'_, Db>, id: String) -> Result<Chapter, CommandErro
 pub fn create_chapter(
     db: State<'_, Db>,
     project_id: String,
-    volume_id: String,
+    volume_id: Option<String>,
     parent_id: Option<String>,
     title: String,
+    role: Option<ChapterRole>,
 ) -> Result<ChapterSummary, CommandError> {
     let connection = lock_db(&db)?;
     Ok(chapter_service::create_chapter(
@@ -40,6 +41,7 @@ pub fn create_chapter(
             volume_id,
             parent_id,
             title,
+            role,
         },
     )?)
 }
@@ -118,7 +120,7 @@ pub fn reorder_chapter(
 pub fn relocate_chapter(
     db: State<'_, Db>,
     id: String,
-    volume_id: String,
+    volume_id: Option<String>,
     parent_id: Option<String>,
     target_index: i64,
 ) -> Result<ChapterSummary, CommandError> {
@@ -126,7 +128,7 @@ pub fn relocate_chapter(
     Ok(chapter_service::relocate_chapter(
         &connection,
         &id,
-        &volume_id,
+        volume_id.as_deref(),
         parent_id,
         target_index,
     )?)

@@ -1,5 +1,6 @@
 pub mod ai_provider_config_service;
 pub mod backup_service;
+pub mod book_structure_service;
 pub mod encrypted_backup;
 pub mod chapter_body_format;
 pub mod chapter_service;

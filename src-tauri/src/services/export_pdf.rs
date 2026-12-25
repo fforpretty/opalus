@@ -34,16 +34,38 @@ pub fn export_project_to_path(
     let volumes = volume_service::list_volumes(connection, project_id)?;
     let chapters = chapter_service::list_chapters(connection, project_id)?;
 
+    // Volumes are ordered front → body → back by list_volumes.
+    // Independent body chapters (no volume) export first, then volume-scoped chapters.
+    let body_volume_count = volumes
+        .iter()
+        .filter(|v| v.matter == crate::models::VolumeMatter::Body)
+        .count();
     let mut sections = Vec::new();
+
+    let mut independent: Vec<_> = chapters
+        .iter()
+        .filter(|c| c.volume_id.is_none() && c.matter == crate::models::VolumeMatter::Body)
+        .collect();
+    independent.sort_by_key(|c| c.sort_order);
+    for chapter in independent {
+        let full = chapter_service::get_chapter(connection, &chapter.id)?;
+        sections.push(PdfSection {
+            heading: chapter.title.clone(),
+            body: full.content,
+        });
+    }
+
     for volume in &volumes {
         let mut volume_chapters: Vec<_> = chapters
             .iter()
-            .filter(|c| c.volume_id == volume.id)
+            .filter(|c| c.volume_id.as_deref() == Some(volume.id.as_str()))
             .collect();
         volume_chapters.sort_by_key(|c| c.sort_order);
         for chapter in volume_chapters {
             let full = chapter_service::get_chapter(connection, &chapter.id)?;
-            let heading = if volumes.len() > 1 {
+            let heading = if volume.matter == crate::models::VolumeMatter::Body
+                && body_volume_count > 1
+            {
                 format!("{} · {}", volume.title, chapter.title)
             } else {
                 chapter.title.clone()
@@ -309,9 +331,10 @@ mod tests {
             &conn,
             CreateChapterInput {
                 project_id: project.id.clone(),
-                volume_id: volume.id,
+                volume_id: Some(volume.id),
                 parent_id: None,
                 title: "开篇".into(),
+                role: None,
             },
         )
         .unwrap();
@@ -330,5 +353,69 @@ mod tests {
         let _ = std::fs::remove_file(&path);
         assert!(bytes.starts_with(b"%PDF"));
         assert!(bytes.len() > 200);
+    }
+
+    #[test]
+    fn export_project_orders_front_body_back() {
+        use crate::models::{ChapterRole, VolumeMatter};
+        use crate::services::book_structure_service;
+
+        let conn = open_memory_migrated().unwrap();
+        let project = project_service::create_project(
+            &conn,
+            CreateProjectInput {
+                name: "Order Demo".into(),
+                description: None,
+                status: Some(ProjectStatus::Active),
+            },
+        )
+        .unwrap();
+        book_structure_service::ensure_book_sections(&conn, &project.id).unwrap();
+        let volume = volume_service::create_volume(
+            &conn,
+            CreateVolumeInput {
+                project_id: project.id.clone(),
+                title: "Vol".into(),
+                description: None,
+            },
+        )
+        .unwrap();
+        chapter_service::create_chapter(
+            &conn,
+            CreateChapterInput {
+                project_id: project.id.clone(),
+                volume_id: Some(volume.id),
+                parent_id: None,
+                title: "Body Chapter".into(),
+                role: None,
+            },
+        )
+        .unwrap();
+        book_structure_service::create_matter_chapter(
+            &conn,
+            crate::models::CreateMatterChapterInput {
+                project_id: project.id.clone(),
+                role: ChapterRole::Afterword,
+                title: Some("Epilogue".into()),
+            },
+        )
+        .unwrap();
+
+        let volumes = volume_service::list_volumes(&conn, &project.id).unwrap();
+        assert_eq!(volumes[0].matter, VolumeMatter::Front);
+        assert!(volumes.iter().any(|v| v.matter == VolumeMatter::Body));
+        assert_eq!(volumes.last().unwrap().matter, VolumeMatter::Back);
+
+        let chapters = chapter_service::list_chapters(&conn, &project.id).unwrap();
+        let matters: Vec<_> = chapters.iter().map(|c| c.matter).collect();
+        assert!(matters.contains(&VolumeMatter::Front));
+        assert!(matters.contains(&VolumeMatter::Body));
+        assert!(matters.contains(&VolumeMatter::Back));
+        // Summaries are ordered front → body → back.
+        let first_front = chapters.iter().position(|c| c.matter == VolumeMatter::Front);
+        let first_body = chapters.iter().position(|c| c.matter == VolumeMatter::Body);
+        let first_back = chapters.iter().position(|c| c.matter == VolumeMatter::Back);
+        assert!(first_front < first_body);
+        assert!(first_body < first_back);
     }
 }
