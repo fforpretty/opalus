@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-**v0.6.1 Early Access** — a **proprietary** desktop writing and knowledge workspace for novelists and long-form writers.
+**v0.7.0 Early Access** — a **proprietary** desktop writing and knowledge workspace for novelists and long-form writers.
 
 OPALUS is **not just a Markdown editor**. It brings **long-form writing**, **worldbuilding knowledge**, and **AI-assisted story play** into one Windows workbench—with your data local by default.
 
@@ -12,7 +12,7 @@ OPALUS is **not just a Markdown editor**. It brings **long-form writing**, **wor
 
 **Site:** [opalus.ink](https://opalus.ink) · **Downloads:** [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases/latest)
 
-## What you get (v0.6.1)
+## What you get (v0.7.0)
 
 | Area | What it does |
 |------|----------------|
@@ -40,8 +40,8 @@ Illustrative UI layouts (Cream Gallery). Real window chrome may differ slightly;
 
 ## Status (Early Access)
 
-- **OPALUS v0.6.1 Early Access** for **Windows x64**
-- Installer: **`OPALUS_0.6.1_x64-setup.exe`** from **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)**
+- **OPALUS v0.7.0 Early Access** for **Windows x64**
+- Installer: **`OPALUS_0.7.0_x64-setup.exe`** from **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)**
 - **No Authenticode code signing** yet — Windows SmartScreen may warn on first run
 - **In-app updates** via OPALUS-Releases (`latest.json`, ed25519-verified)
 - **Optional** account identity in Settings (not required for local writing)
@@ -97,8 +97,8 @@ Known gaps: [`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md).
 
 ## Install (Windows x64)
 
-1. Open **[OPALUS-Releases latest](https://github.com/fforpretty/OPALUS-Releases/releases/latest)** (or the **v0.6.1** Release).
-2. Download **`OPALUS_0.6.1_x64-setup.exe`**.
+1. Open **[OPALUS-Releases latest](https://github.com/fforpretty/OPALUS-Releases/releases/latest)** (or the **v0.7.0** Release).
+2. Download **`OPALUS_0.7.0_x64-setup.exe`**.
 3. Run the installer. If **SmartScreen** appears, choose **More info** → **Run anyway** only if you trust this official Release.
 4. First launch creates the local database under `%APPDATA%\com.opalus.app\`.
 
@@ -138,9 +138,9 @@ Privacy policy (site): [opalus.ink/privacy.html](https://opalus.ink/privacy.html
 
 Full list: [`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md).
 
-## What’s new in v0.6.1
+## What's new in v0.7.0
 
-**In-app updates**, **close to system tray**, and **Active | Archived** list toggles. Full notes: [`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md).
+**Independent chapters**, **front/back custom pages**, **editor fonts** (presets + import), **settings search**, and **Agent tools** aligned with the new writing outline. Full notes: [`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md).
 
 ## User docs
 
@@ -172,7 +172,7 @@ npm run tauri build
 Typical artifacts:
 
 - `src-tauri/target/release/opalus.exe`
-- `src-tauri/target/release/bundle/nsis/OPALUS_0.6.1_x64-setup.exe`
+- `src-tauri/target/release/bundle/nsis/OPALUS_0.7.0_x64-setup.exe`
 
 | Command | Purpose |
 |---------|---------|

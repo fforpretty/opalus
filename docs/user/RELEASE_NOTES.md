@@ -1,5 +1,61 @@
 # OPALUS — Release Notes
 
+## v0.7.0 Early Access (Windows x64)
+
+**Installer:** `OPALUS_0.7.0_x64-setup.exe`  
+**Compared to:** v0.6.1
+
+### Highlights
+
+- **Independent chapters** — Body chapters no longer require a volume; create and relocate chapters as free roots in the outline.
+- **Front/back custom pages** — Add user-titled pages in front/back matter alongside built-in roles (title page, TOC, appendix, …).
+- **Editor typography** — Chapter body font presets (serif/sans/song/kai/hei), size and line spacing, plus import of `.ttf` / `.otf` / `.woff` / `.woff2`.
+- **Settings search** — Find settings by keyword from the Settings sidebar.
+- **Agent writing tools** — Optional `volume_id` on create, `list_volumes` / `create_volume`, structure fields on list/get, `relocate_chapter`, `regenerate_toc`; project first-chapter seeding matches the writing outline.
+- **Outline polish** — Section export for body/volume/front/back, UI font size in Settings, and related writing UX fixes.
+
+### Install
+
+1. Download **`OPALUS_0.7.0_x64-setup.exe`** from this Release.
+2. Run the installer. Unsigned build: if SmartScreen appears, use **More info → Run anyway** only if you trust this official Release.
+3. WebView2 is required; first install may need network if WebView2 is missing.
+
+### Notes
+
+- Still Early Access: no Authenticode code signing (SmartScreen may warn).
+- **OPALUS does not provide real-time cloud sync.** You may save encrypted backup packages to your own Google Drive and restore them when needed.
+- In-app updates work when `latest.json` is published with the Release.
+
+---
+
+## v0.7.0 Early Access（简体中文）
+
+**安装包：** `OPALUS_0.7.0_x64-setup.exe`  
+**相对版本：** v0.6.1
+
+### 主要更新
+
+- **独立章节** — 正文不必先建卷；可在大纲中创建/搬迁为独立根章节。
+- **前置/后置自定义页** — 除扉页、目录、附录等角色页外，可添加自定义标题页。
+- **正文字体** — 章节字体预设（衬线/无衬线/宋/楷/黑）、字号与行距，并支持导入 `.ttf` / `.otf` / `.woff` / `.woff2`。
+- **设置搜索** — 在设置侧栏按关键词查找选项。
+- **Agent 写作工具** — 建章可选 `volume_id`，新增列卷/建卷、结构字段、搬迁与重建目录；建项目首章与写作大纲一致。
+- **大纲体验** — 正文/卷/前/后导出、界面字号，以及其他写作相关打磨。
+
+### 安装
+
+1. 从本 Release 下载 **`OPALUS_0.7.0_x64-setup.exe`**。
+2. 运行安装程序。未签名：若出现 SmartScreen，仅在确认来自本仓库官方 Release 时选择 **更多信息 → 仍要运行**。
+3. 需要 WebView2；若本机没有，首次安装可能需联网下载。
+
+### 说明
+
+- 仍为 Early Access：无 Authenticode 代码签名（SmartScreen 可能提示）。
+- **OPALUS 不提供实时云同步。** 你可以选择将加密备份包保存到自己的 Google Drive，并在需要时恢复。
+- 在 Release 附带 `latest.json` 时可应用内更新。
+
+---
+
 ## v0.6.1 Early Access (Windows x64)
 
 **Installer:** `OPALUS_0.6.1_x64-setup.exe`  

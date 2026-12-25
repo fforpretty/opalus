@@ -2,7 +2,7 @@
 
 **Audience:** Early Access users and authorized maintainers.
 
-OPALUS **v0.6.1 Early Access** is a **proprietary desktop writing and project knowledge application** for Windows. A Windows x64 installer (`OPALUS_0.6.1_x64-setup.exe`) is distributed from **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)**. This is **not** a finished commercial product: there is **no Authenticode code signing**, and **no promise of production-grade support**. Optional in-app updates verify packages with Tauri ed25519 signatures (ADR-044). Optional Google Drive backup uploads encrypted `.opbackup` packages only. **OPALUS does not provide real-time cloud sync**; you restore those packages when you choose—devices do not stay in sync automatically. Source code is not publicly licensed or distributed.
+OPALUS **v0.7.0 Early Access** is a **proprietary desktop writing and project knowledge application** for Windows. A Windows x64 installer (`OPALUS_0.7.0_x64-setup.exe`) is distributed from **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)**. This is **not** a finished commercial product: there is **no Authenticode code signing**, and **no promise of production-grade support**. Optional in-app updates verify packages with Tauri ed25519 signatures (ADR-044). Optional Google Drive backup uploads encrypted `.opbackup` packages only. **OPALUS does not provide real-time cloud sync**; you restore those packages when you choose—devices do not stay in sync automatically. Source code is not publicly licensed or distributed.
 
 This document lists capabilities that are **out of scope or unfinished today**. Do not treat roadmap ideas elsewhere in the repository as shipped features.
 
