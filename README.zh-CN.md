@@ -144,6 +144,10 @@ Cream Gallery 风格的界面布局示意。真实窗口细节可能略有差异
 
 **随记与简纲**、**模块侧挂到 Agent**、**简纲总结成随记**、大纲目录重新生成，以及 Agent↔演绎 / 独立章节导入相关打磨。完整说明：[`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md)。
 
+## 产品宣言
+
+内部原则（刹车片）— OPALUS **绝不做什么**：[`docs/PRODUCT_MANIFESTO.md`](docs/PRODUCT_MANIFESTO.md)。
+
 ## 用户文档
 
 | 文档 | 用途 |

@@ -13,6 +13,7 @@ application for individual writers.
 - Data Management
 
 # Product Principles
+- Canonical “will not” brake pad: `docs/PRODUCT_MANIFESTO.md`.
 - Core writing and knowledge work without requiring network or an account.
 - Proprietary product; user-owned local data.
 - AI providers must be replaceable.

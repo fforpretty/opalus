@@ -144,6 +144,10 @@ Full list: [`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md).
 
 **Scratch notes & story briefs**, **module-side Agent attach**, **summarize brief → scratch**, outline TOC regenerate, and Agent↔Simulation / independent-chapter import polish. Full notes: [`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md).
 
+## Product manifesto
+
+Internal product brake pad — what OPALUS **will not** become: [`docs/PRODUCT_MANIFESTO.md`](docs/PRODUCT_MANIFESTO.md).
+
 ## User docs
 
 | Doc | Purpose |

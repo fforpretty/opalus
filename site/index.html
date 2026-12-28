@@ -14,9 +14,10 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
+    <div id="top" tabindex="-1"></div>
     <a class="skip" href="#main">跳到主要内容</a>
 
-    <header class="nav" id="top">
+    <header class="nav">
       <div class="wrap nav__inner">
         <a class="nav__brand" href="index.html">
           <img src="media/opalus-mark.png" width="24" height="24" alt="" />
@@ -42,14 +43,7 @@
 
     <main id="main">
       <section class="hero" aria-label="开幕">
-        <div class="hero__plane" aria-hidden="true">
-          <img
-            src="media/screenshots/01-writing.png"
-            width="1600"
-            height="1000"
-            alt=""
-          />
-        </div>
+        <div class="hero__plane hero__plane--wash" aria-hidden="true"></div>
         <div class="hero__content">
           <p class="plaque">OPALUS · Early Access</p>
           <h1>OPALUS</h1>
@@ -97,7 +91,7 @@
             <hr class="rule" />
             <p class="plaque">Features</p>
             <h2 id="collections-title">核心功能</h2>
-            <p>v0.7.0 Early Access 已可用。写作与知识库可离线；Agent 与演绎需配置你自己的 AI 服务。</p>
+            <p>v0.7.5 Early Access 已可用。写作、知识库与随记/简纲可离线；Agent 与演绎需配置你自己的 AI 服务。</p>
           </header>
           <div class="collections">
             <article class="collection reveal">
@@ -120,17 +114,26 @@
               </div>
             </article>
             <article class="collection reveal">
-              <div class="collection__index">03 · Agent</div>
+              <div class="collection__index">03 · Scratch &amp; brief</div>
+              <div>
+                <h3>随记与简纲</h3>
+                <p>
+                  工作区级记事本与四核故事骨架（欲望、迫使事件、中点翻转、带代价结局）；可一键总结成随记，并纳入数据库备份。
+                </p>
+              </div>
+            </article>
+            <article class="collection reveal">
+              <div class="collection__index">04 · Agent</div>
               <div>
                 <h3>AI 助手</h3>
                 <p>
-                  侧栏多会话；按项目检索已保存内容并提问。写入需你确认；危险操作需强确认，WRITE
+                  侧栏多会话；检索已保存内容并提问。可在写作、知识库或随记/简纲处挂上引用。写入需你确认；危险操作需强确认，WRITE
                   可撤销。
                 </p>
               </div>
             </article>
             <article class="collection reveal">
-              <div class="collection__index">04 · Simulation</div>
+              <div class="collection__index">05 · Simulation</div>
               <div>
                 <h3>故事演绎</h3>
                 <p>
@@ -140,7 +143,7 @@
               </div>
             </article>
             <article class="collection reveal">
-              <div class="collection__index">05 · Backup</div>
+              <div class="collection__index">06 · Backup</div>
               <div>
                 <h3>备份</h3>
                 <p>
@@ -150,7 +153,7 @@
               </div>
             </article>
             <article class="collection reveal">
-              <div class="collection__index">06 · Updates</div>
+              <div class="collection__index">07 · Updates</div>
               <div>
                 <h3>应用内更新</h3>
                 <p>
@@ -174,7 +177,7 @@
               <code>media/screenshots/README.md</code>。
             </p>
           </header>
-          <div class="exhibit">
+          <div class="exhibit exhibit--hero">
             <figure class="exhibit__piece exhibit__piece--hero reveal">
               <div class="shot">
                 <span class="shot__ph">待截图 · 01-writing.png<br />写作：卷章节 + 正文</span>
@@ -224,7 +227,7 @@
               </figcaption>
             </figure>
           </div>
-          <div class="exhibit" style="margin-top: 1.25rem">
+          <div class="exhibit exhibit--row exhibit--pair">
             <figure class="exhibit__piece reveal">
               <div class="shot">
                 <span class="shot__ph">待截图 · 04-simulation.png<br />角色扮演</span>
@@ -301,11 +304,11 @@
             </li>
             <li>
               <strong>沉淀设定</strong>
-              <span>在知识库建立人物与地点，并关联章节。</span>
+              <span>在知识库建立人物与地点，并关联章节；用随记/简纲记下骨架。</span>
             </li>
             <li>
               <strong>问 Agent</strong>
-              <span>检索已保存内容；确认后再应用写入建议。</span>
+              <span>挂上章节、知识或随记引用；确认后再应用写入建议。</span>
             </li>
             <li>
               <strong>演绎与备份</strong>
@@ -322,7 +325,7 @@
               <p class="plaque">Download</p>
               <h2 id="acquire-title">下载 Early Access</h2>
               <p class="acquire__lead">
-                当前版本 <strong>v0.7.0</strong>（Windows x64）。安装包未做 Authenticode
+                当前版本 <strong>v0.7.5</strong>（Windows x64）。安装包未做 Authenticode
                 签名，首次运行可能出现 SmartScreen——请仅从官方 Release 下载。
               </p>
               <div class="actions">
@@ -334,7 +337,7 @@
                 >
                 <a
                   class="btn btn--line"
-                  href="https://github.com/fforpretty/OPALUS-Releases/releases/download/v0.7.0/OPALUS_0.7.0_x64-setup.exe"
+                  href="https://github.com/fforpretty/OPALUS-Releases/releases/download/v0.7.5/OPALUS_0.7.5_x64-setup.exe"
                   rel="noopener noreferrer"
                   >下载安装包</a
                 >

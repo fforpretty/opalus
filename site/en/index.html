@@ -14,9 +14,10 @@
     <link rel="stylesheet" href="../styles.css" />
   </head>
   <body>
+    <div id="top" tabindex="-1"></div>
     <a class="skip" href="#main">Skip to content</a>
 
-    <header class="nav" id="top">
+    <header class="nav">
       <div class="wrap nav__inner">
         <a class="nav__brand" href="index.html">
           <img src="../media/opalus-mark.png" width="24" height="24" alt="" />
@@ -42,14 +43,7 @@
 
     <main id="main">
       <section class="hero" aria-label="Hero">
-        <div class="hero__plane" aria-hidden="true">
-          <img
-            src="../media/screenshots/01-writing.png"
-            width="1600"
-            height="1000"
-            alt=""
-          />
-        </div>
+        <div class="hero__plane hero__plane--wash" aria-hidden="true"></div>
         <div class="hero__content">
           <p class="plaque">OPALUS · Early Access</p>
           <h1>OPALUS</h1>
@@ -101,8 +95,8 @@
             <p class="plaque">Features</p>
             <h2 id="collections-title">What you get</h2>
             <p>
-              Available in v0.7.0 Early Access. Writing and Knowledge work offline;
-              Agent and Simulation need your AI provider.
+              Available in v0.7.5 Early Access. Writing, Knowledge, and Scratch /
+              Brief work offline; Agent and Simulation need your AI provider.
             </p>
           </header>
           <div class="collections">
@@ -129,18 +123,30 @@
               </div>
             </article>
             <article class="collection reveal">
-              <div class="collection__index">03 · Agent</div>
+              <div class="collection__index">03 · Scratch &amp; brief</div>
               <div>
-                <h3>Agent</h3>
+                <h3>Scratch &amp; brief</h3>
                 <p>
-                  Docked multi-chat over saved project content. Writes apply only
-                  after you confirm; DANGER needs strong confirmation; WRITE is
-                  undoable.
+                  Workspace notepad plus a four-kernel story brief (desire,
+                  forcing event, midpoint, ending with cost). Summarize a brief
+                  into a note; included in database backup.
                 </p>
               </div>
             </article>
             <article class="collection reveal">
-              <div class="collection__index">04 · Simulation</div>
+              <div class="collection__index">04 · Agent</div>
+              <div>
+                <h3>Agent</h3>
+                <p>
+                  Docked multi-chat over saved content. Attach chapters,
+                  knowledge, scratch notes, or briefs from those modules. Writes
+                  apply only after you confirm; DANGER needs strong confirmation;
+                  WRITE is undoable.
+                </p>
+              </div>
+            </article>
+            <article class="collection reveal">
+              <div class="collection__index">05 · Simulation</div>
               <div>
                 <h3>Story Simulation</h3>
                 <p>
@@ -150,7 +156,7 @@
               </div>
             </article>
             <article class="collection reveal">
-              <div class="collection__index">05 · Backup</div>
+              <div class="collection__index">06 · Backup</div>
               <div>
                 <h3>Backup</h3>
                 <p>
@@ -161,7 +167,7 @@
               </div>
             </article>
             <article class="collection reveal">
-              <div class="collection__index">06 · Updates</div>
+              <div class="collection__index">07 · Updates</div>
               <div>
                 <h3>In-app updates</h3>
                 <p>
@@ -185,7 +191,7 @@
               <code>media/screenshots/README.md</code> for the shot list.
             </p>
           </header>
-          <div class="exhibit">
+          <div class="exhibit exhibit--hero">
             <figure class="exhibit__piece exhibit__piece--hero reveal">
               <div class="shot">
                 <span class="shot__ph">Pending · 01-writing.png<br />Writing workspace</span>
@@ -235,7 +241,7 @@
               </figcaption>
             </figure>
           </div>
-          <div class="exhibit" style="margin-top: 1.25rem">
+          <div class="exhibit exhibit--row exhibit--pair">
             <figure class="exhibit__piece reveal">
               <div class="shot">
                 <span class="shot__ph">Pending · 04-simulation.png<br />Roleplay</span>
@@ -312,11 +318,11 @@
             </li>
             <li>
               <strong>Capture lore</strong>
-              <span>Build characters and places; link them to chapters.</span>
+              <span>Build characters and places; sketch the story in Scratch / Brief.</span>
             </li>
             <li>
               <strong>Ask Agent</strong>
-              <span>Search saved content; apply writes only after you confirm.</span>
+              <span>Attach chapters, knowledge, or notes; apply writes after you confirm.</span>
             </li>
             <li>
               <strong>Play &amp; back up</strong>
@@ -333,7 +339,7 @@
               <p class="plaque">Download</p>
               <h2 id="acquire-title">Get Early Access</h2>
               <p class="acquire__lead">
-                Current version <strong>v0.7.0</strong> (Windows x64). The installer
+                Current version <strong>v0.7.5</strong> (Windows x64). The installer
                 is not Authenticode-signed—SmartScreen may appear. Download only from
                 the official Release.
               </p>
@@ -346,7 +352,7 @@
                 >
                 <a
                   class="btn btn--line"
-                  href="https://github.com/fforpretty/OPALUS-Releases/releases/download/v0.7.0/OPALUS_0.7.0_x64-setup.exe"
+                  href="https://github.com/fforpretty/OPALUS-Releases/releases/download/v0.7.5/OPALUS_0.7.5_x64-setup.exe"
                   rel="noopener noreferrer"
                   >Download installer</a
                 >

@@ -76,6 +76,16 @@ summary:focus-visible {
   outline-offset: 3px;
 }
 
+#top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
 .skip {
   position: absolute;
   left: -9999px;
@@ -254,25 +264,9 @@ summary:focus-visible {
 .hero__plane {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(
-      to top,
-      color-mix(in srgb, var(--bg) 92%, transparent) 0%,
-      color-mix(in srgb, var(--bg) 35%, transparent) 42%,
-      transparent 70%
-    ),
-    var(--bg-deep);
 }
 
-.hero__plane img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center top;
-  opacity: 0.55;
-}
-
-.hero__plane.is-empty {
+.hero__plane--wash {
   background:
     linear-gradient(160deg, var(--raised) 0%, var(--bg-deep) 55%, #e4d9c8 100%);
 }
@@ -445,15 +439,28 @@ summary:focus-visible {
   gap: 1.25rem;
 }
 
+.exhibit + .exhibit {
+  margin-top: 1.25rem;
+}
+
 @media (min-width: 900px) {
-  .exhibit {
+  /* Hero wall: large writing shot + two stacked companions */
+  .exhibit--hero {
     grid-template-columns: 1.35fr 1fr;
     grid-template-rows: auto auto;
-    gap: 1.25rem;
   }
 
-  .exhibit__piece--hero {
+  .exhibit--hero .exhibit__piece--hero {
     grid-row: 1 / span 2;
+  }
+
+  /* Even companion row — 2 or 3 equal shots */
+  .exhibit--row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .exhibit--row.exhibit--pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

@@ -26,26 +26,6 @@
     }
   });
 
-  var heroPlane = document.querySelector(".hero__plane");
-  if (heroPlane) {
-    var heroImg = heroPlane.querySelector("img");
-    if (!heroImg) {
-      heroPlane.classList.add("is-empty");
-    } else {
-      var heroFail = function () {
-        heroImg.remove();
-        heroPlane.classList.add("is-empty");
-      };
-      if (heroImg.complete) {
-        if (heroImg.naturalWidth === 0) {
-          heroFail();
-        }
-      } else {
-        heroImg.addEventListener("error", heroFail);
-      }
-    }
-  }
-
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var nodes = document.querySelectorAll(".reveal");
   if (reduce || !("IntersectionObserver" in window)) {
