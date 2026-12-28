@@ -76,7 +76,7 @@ This document lists capabilities that are **out of scope or unfinished today**. 
 ## Agent (docked multi-chat rail)
 
 - There is **no** separate Ask AI header dialog. Read-only Q&A and search both go through the **Agent**.
-- Chapter context chips (up to three) attach **saved** chapter bodies only; they are **not** persisted across app restart and do **not** include unsaved drafts. There is no `@` mention grammar yet.
+- Chapter / knowledge / 随记 / 简纲 context chips (up to three each) attach **saved** bodies only; they are **not** persisted across app restart and do **not** include unsaved drafts. There is no `@` mention grammar yet. Agent can list/read 随记 and 简纲 but cannot create/edit/delete them via tools.
 - Context for ask/search uses **persisted** project content only. **Unsaved editor drafts are not included.**
 - Streaming responses are **not** a finished product feature in this Early Access build.
 - Agent model features need a configured OpenAI-compatible provider. Remote providers require network access. OPALUS itself does not ship a local model runtime.

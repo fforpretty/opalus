@@ -15,7 +15,10 @@ import {
   getAgentPanelExpanded,
   subscribeAgentPanelExpanded,
 } from "../features/agent/agentPanelStore";
-import { ScratchBriefPanel } from "../features/scratchBrief/ScratchBriefPanel";
+import {
+  ScratchBriefPanel,
+  type ScratchBriefSelection,
+} from "../features/scratchBrief/ScratchBriefPanel";
 import {
   getScratchBriefPanelExpanded,
   subscribeScratchBriefPanelExpanded,
@@ -75,6 +78,10 @@ type AppShellProps = {
   navigationLocked?: boolean;
   /** Always-mounted Global Agent panel. */
   agentPanel: ReactElement;
+  /** Selected 随记 / 简纲 for Agent attach (workspace-global). */
+  onScratchBriefSelectionChange?: (selection: ScratchBriefSelection) => void;
+  onAttachScratchToAgent?: (note: { noteId: string; title: string }) => void;
+  onAttachBriefToAgent?: (brief: { briefId: string; title: string }) => void;
   children: ReactNode;
 };
 
@@ -83,6 +90,9 @@ export function AppShell({
   onNavigate,
   navigationLocked = false,
   agentPanel,
+  onScratchBriefSelectionChange,
+  onAttachScratchToAgent,
+  onAttachBriefToAgent,
   children,
 }: AppShellProps) {
   const { locale, t } = useLocale();
@@ -443,7 +453,11 @@ export function AppShell({
                   }
                 }}
               />
-              <ScratchBriefPanel />
+              <ScratchBriefPanel
+                onSelectionChange={onScratchBriefSelectionChange}
+                onAttachScratchToAgent={onAttachScratchToAgent}
+                onAttachBriefToAgent={onAttachBriefToAgent}
+              />
             </>
           ) : null}
         </div>

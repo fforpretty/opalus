@@ -829,12 +829,12 @@ A Proposal is a **user-visible intent to mutate**, not a mutation — used for D
 
 **Decision:**
 
-1. Writers may **attach up to three saved chapters** and/or **up to three saved knowledge entries** as Agent context chips for the **current Agent chat session** (memory only; not a Policy bind).
-2. Affordance mirrors Cursor file attach: removable chips above the Agent input; optional **Add current chapter** / **Add current knowledge entry** when Writing/Knowledge has that document open.
-3. Opening a chapter or entry does **not** auto-attach chips. Cross-project attach **replaces** that kind’s chip list with the new item.
-4. On submit, the client sends `focused_chapter_ids` / `focused_entry_ids` from explicit chips when present. It does **not** inject the open document on every turn. Only when chips for that kind are empty **and** the user message appears to refer to the open Writing/Knowledge document (deixis / edit-the-open-thing heuristics) does the client fall back to the currently open chapter or entry. The runtime loads **saved** bodies (truncated to the existing excerpt budget), appends untrusted “Focused chapters” / “Focused knowledge entries” blocks to the model user turn, and keeps the journal user text free of that dump.
+1. Writers may **attach up to three saved chapters**, **up to three saved knowledge entries**, **up to three scratch notes (随记)**, and/or **up to three story briefs (简纲)** as Agent context chips for the **current Agent chat session** (memory only; not a Policy bind). Scratch notes and story briefs are workspace-global (no `project_id`).
+2. Affordance mirrors Cursor file attach: removable chips above the Agent input; optional **Add current …** when Writing/Knowledge has that document open, or when the docked 随记/简纲 panel has a selected note/brief.
+3. Opening a chapter or entry does **not** auto-attach chips. Cross-project attach **replaces** that kind’s chip list with the new item (chapter/knowledge only).
+4. On submit, the client sends `focused_chapter_ids` / `focused_entry_ids` / `focused_scratch_note_ids` / `focused_story_brief_ids` from explicit chips when present. It does **not** inject the open document on every turn. Only when chips for that kind are empty **and** the user message appears to refer to the open Writing/Knowledge document or selected 随记/简纲 (deixis / edit-the-open-thing heuristics) does the client fall back to the currently open/selected item. The runtime loads **saved** bodies (truncated to the existing excerpt budget), appends untrusted “Focused …” blocks to the model user turn, and keeps the journal user text free of that dump.
 5. Clear chips on Restore success, document delete (UI or confirmed Agent delete), and when the user removes a chip. Missing ids are skipped at inject time.
-6. Does **not** include unsaved editor drafts, `@` mention parsing, or whole-volume attach in this ADR.
+6. Does **not** include unsaved editor drafts, `@` mention parsing, or whole-volume attach in this ADR. SAFE Agent tools `list_scratch_notes` / `get_scratch_note` / `list_story_briefs` / `get_story_brief` may also discover these workspace materials without chips.
 
 **Why:** Authors need Cursor-like explicit attach, plus a narrow fallback when they clearly mean the open document but forgot chips—without stuffing that document into every unrelated Agent turn.
 
@@ -1031,7 +1031,7 @@ A Proposal is a **user-visible intent to mutate**, not a mutation — used for D
 2. UI is a **docked AppShell column** (between main content and Agent), toggled from the title bar like the nav sidebar and Agent rail — collapsible, available on every main page. Not a modal dialog and not a Tauri secondary window. Does not replace Writing outline/properties (ADR-028).
 3. **随记** is a simple multi-note notepad (title + body). **简纲** is four classic story-kernel fields only: desire-driven protagonist, forcing event, midpoint reversal, ending with a cost (`core_desire` / `core_event` / `core_midpoint` / `core_ending`). Snowflake / Three-Act / Story Circle templates are out of this slice.
 4. Product copy uses **简纲**, never overloaded onto Writing **大纲** (the Volume/Chapter tree).
-5. No Agent CRUD tools in this slice; optional “pin to project” is out of scope.
+5. Agent may **read** 随记/简纲 via attach chips (`focused_scratch_note_ids` / `focused_story_brief_ids`) and SAFE tools `list_scratch_notes` / `get_scratch_note` / `list_story_briefs` / `get_story_brief` (GlobalMetadata). Agent **WRITE/CRUD** tools for these entities remain out of scope; optional “pin to project” is out of scope.
 
 **Why:** Writers need a cross-project scratch pad and a minimal story skeleton beside any module, with the same show/hide habit as nav and Agent — four load-bearing questions, not a method catalog.
 

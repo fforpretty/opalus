@@ -39,6 +39,8 @@ export function agentStartTask(input: {
   userMessage: string;
   focusedChapterIds?: string[];
   focusedEntryIds?: string[];
+  focusedScratchNoteIds?: string[];
+  focusedStoryBriefIds?: string[];
   allowRelationshipWrites?: boolean;
 }): Promise<AgentTaskSnapshot> {
   return invokeCommand<AgentTaskSnapshot>("agent_start_task", {
@@ -47,6 +49,8 @@ export function agentStartTask(input: {
     userMessage: input.userMessage,
     focusedChapterIds: input.focusedChapterIds ?? [],
     focusedEntryIds: input.focusedEntryIds ?? [],
+    focusedScratchNoteIds: input.focusedScratchNoteIds ?? [],
+    focusedStoryBriefIds: input.focusedStoryBriefIds ?? [],
     allowRelationshipWrites: input.allowRelationshipWrites ?? false,
   });
 }

@@ -17,7 +17,7 @@ OPALUS helps you:
 - Use the docked **Agent** rail to search saved content, ask questions, open locations in the UI, and (with confirmation) propose writes.
 - Run **Story Simulation** (Beta) for Roleplay and Scene sessions grounded in Knowledge cast.
 - Toggle the **navigation** and **Agent** rails from the page header or Writing/Knowledge toolbars (same icon-button pattern as outline/properties).
-- Toggle **随记 / 简纲** from the title bar (same pattern as nav / Agent) for a docked workspace-wide notepad and a four-point story brief (desire, forcing event, midpoint reversal, ending with cost).
+- Toggle **随记 / 简纲** from the title bar (same pattern as nav / Agent) for a docked workspace-wide notepad and a four-point story brief (desire, forcing event, midpoint reversal, ending with cost). You can attach the selected note or brief to Agent as context chips (same idea as chapters/knowledge); Agent can also list and read them, but not edit them.
 - **Back up and restore** your local database from Settings (restore asks for confirmation in the app UI).
 
 Your writing and knowledge live in a **local SQLite database** on your machine. An **optional OPALUS account** (Settings → Account) is available for identity and optional Drive backup; it is **not required** for writing, knowledge, or Agent. **OPALUS does not provide real-time cloud sync**—you may save encrypted backups to your own Google Drive and restore them when needed.

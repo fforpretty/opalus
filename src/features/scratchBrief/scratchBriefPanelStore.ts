@@ -87,3 +87,41 @@ export function bootstrapScratchBriefPanelPreference(): boolean {
   setScratchBriefPanelExpandedState(expanded);
   return expanded;
 }
+
+/** Request from Agent chips: expand panel and select a note or brief. */
+export type ScratchBriefFocusRequest =
+  | { kind: "note"; id: string }
+  | { kind: "brief"; id: string };
+
+let pendingFocus: ScratchBriefFocusRequest | null = null;
+const focusListeners = new Set<(request: ScratchBriefFocusRequest) => void>();
+
+export function requestScratchBriefFocus(
+  request: ScratchBriefFocusRequest,
+): void {
+  const id = request.id.trim();
+  if (!id) {
+    return;
+  }
+  const next = { ...request, id };
+  pendingFocus = next;
+  setAndPersistScratchBriefPanelExpanded(true);
+  for (const listener of focusListeners) {
+    listener(next);
+  }
+}
+
+export function consumeScratchBriefFocus(): ScratchBriefFocusRequest | null {
+  const next = pendingFocus;
+  pendingFocus = null;
+  return next;
+}
+
+export function subscribeScratchBriefFocus(
+  listener: (request: ScratchBriefFocusRequest) => void,
+): () => void {
+  focusListeners.add(listener);
+  return () => {
+    focusListeners.delete(listener);
+  };
+}

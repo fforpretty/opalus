@@ -320,6 +320,85 @@ pub fn default_safe_declarations() -> Vec<ToolDeclaration> {
             scope_class: ScopeClass::GlobalMetadata,
             requires_project: false,
         },
+        // ——— SAFE: workspace-global scratch notes + story briefs (ADR-045) ———
+        ToolDeclaration {
+            id: ToolId::new("list_scratch_notes"),
+            name: "list_scratch_notes".into(),
+            description: "List workspace-global scratch notes (随记): id, title, sort_order, timestamps. No body content. Not project-scoped.".into(),
+            parameters: json!({
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+            }),
+            risk_tier: RiskTier::Safe,
+            scope_class: ScopeClass::GlobalMetadata,
+            requires_project: false,
+        },
+        ToolDeclaration {
+            id: ToolId::new("get_scratch_note"),
+            name: "get_scratch_note".into(),
+            description: "Get one workspace scratch note by id, including body (truncated). Use after list_scratch_notes or when the user attached a note.".into(),
+            parameters: json!({
+                "type": "object",
+                "properties": {
+                    "note_id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                    },
+                    "max_content_chars": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 20000,
+                        "description": "Max body characters to return. Default matches chapter excerpt budget."
+                    }
+                },
+                "required": ["note_id"],
+                "additionalProperties": false
+            }),
+            risk_tier: RiskTier::Safe,
+            scope_class: ScopeClass::GlobalMetadata,
+            requires_project: false,
+        },
+        ToolDeclaration {
+            id: ToolId::new("list_story_briefs"),
+            name: "list_story_briefs".into(),
+            description: "List workspace-global story briefs (简纲): id, title, sort_order, timestamps. No kernel field bodies. Not project-scoped.".into(),
+            parameters: json!({
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+            }),
+            risk_tier: RiskTier::Safe,
+            scope_class: ScopeClass::GlobalMetadata,
+            requires_project: false,
+        },
+        ToolDeclaration {
+            id: ToolId::new("get_story_brief"),
+            name: "get_story_brief".into(),
+            description: "Get one workspace story brief by id with four kernel fields (core_desire, core_event, core_midpoint, core_ending). Use after list_story_briefs or when the user attached a brief.".into(),
+            parameters: json!({
+                "type": "object",
+                "properties": {
+                    "brief_id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                    },
+                    "max_field_chars": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 20000,
+                        "description": "Max characters per kernel field. Default matches chapter excerpt budget."
+                    }
+                },
+                "required": ["brief_id"],
+                "additionalProperties": false
+            }),
+            risk_tier: RiskTier::Safe,
+            scope_class: ScopeClass::GlobalMetadata,
+            requires_project: false,
+        },
         // ——— SAFE: Story Simulation structure (no turn driving) ———
         ToolDeclaration {
             id: ToolId::new("list_simulation_sessions"),
@@ -1142,7 +1221,7 @@ mod tests {
     #[test]
     fn default_registry_is_all_safe_and_unique() {
         let reg = build_default_safe_registry();
-        assert_eq!(reg.len(), 22);
+        assert_eq!(reg.len(), 26);
         for d in reg.iter() {
             assert_eq!(d.risk_tier, RiskTier::Safe);
         }
@@ -1180,6 +1259,16 @@ mod tests {
             .get_str("get_staged_import_summary")
             .unwrap()
             .requires_project);
+        for id in [
+            "list_scratch_notes",
+            "get_scratch_note",
+            "list_story_briefs",
+            "get_story_brief",
+        ] {
+            let d = reg.get_str(id).unwrap();
+            assert!(!d.requires_project, "{id}");
+            assert_eq!(d.scope_class, ScopeClass::GlobalMetadata);
+        }
         assert!(!reg
             .get_str("list_simulation_character_candidates")
             .unwrap()
@@ -1190,7 +1279,7 @@ mod tests {
     #[test]
     fn provider_callable_matches_all_default_safe() {
         let reg = build_default_safe_registry();
-        assert_eq!(reg.provider_callable_declarations().len(), 22);
+        assert_eq!(reg.provider_callable_declarations().len(), 26);
     }
 
     #[test]

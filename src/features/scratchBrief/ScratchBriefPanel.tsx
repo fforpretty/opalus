@@ -9,6 +9,8 @@ import {
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { Icon } from "../../components/Icon";
 import { useT } from "../../i18n";
+import { removeBriefAttachEverywhere } from "../agent/agentBriefAttach";
+import { removeScratchAttachEverywhere } from "../agent/agentScratchAttach";
 import {
   createScratchNote,
   deleteScratchNote,
@@ -22,13 +24,32 @@ import {
   updateStoryBrief,
 } from "../../services/storyBriefs";
 import type { ScratchNote, StoryBrief } from "../../types/scratch";
+import {
+  consumeScratchBriefFocus,
+  subscribeScratchBriefFocus,
+} from "./scratchBriefPanelStore";
 
 type Tab = "notes" | "briefs";
 
 const AUTOSAVE_MS = 700;
 
+export type ScratchBriefSelection = {
+  note: { noteId: string; title: string } | null;
+  brief: { briefId: string; title: string } | null;
+};
+
+type ScratchBriefPanelProps = {
+  onSelectionChange?: (selection: ScratchBriefSelection) => void;
+  onAttachScratchToAgent?: (note: { noteId: string; title: string }) => void;
+  onAttachBriefToAgent?: (brief: { briefId: string; title: string }) => void;
+};
+
 /** Docked AppShell column for workspace-global 随记 / 简纲. */
-export function ScratchBriefPanel() {
+export function ScratchBriefPanel({
+  onSelectionChange,
+  onAttachScratchToAgent,
+  onAttachBriefToAgent,
+}: ScratchBriefPanelProps) {
   const t = useT();
   const titleId = useId();
   const [tab, setTab] = useState<Tab>("notes");
@@ -56,6 +77,51 @@ export function ScratchBriefPanel() {
 
   const selectedNote =
     notes.find((note) => note.id === selectedNoteId) ?? null;
+  const selectedBrief =
+    briefs.find((row) => row.id === selectedBriefId) ?? null;
+
+  useEffect(() => {
+    onSelectionChange?.({
+      note: selectedNote
+        ? { noteId: selectedNote.id, title: selectedNote.title }
+        : null,
+      brief: selectedBrief
+        ? { briefId: selectedBrief.id, title: selectedBrief.title }
+        : null,
+    });
+  }, [
+    onSelectionChange,
+    selectedNote?.id,
+    selectedNote?.title,
+    selectedBrief?.id,
+    selectedBrief?.title,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      onSelectionChange?.({ note: null, brief: null });
+    };
+  }, [onSelectionChange]);
+
+  useEffect(() => {
+    const applyFocus = (request: {
+      kind: "note" | "brief";
+      id: string;
+    }) => {
+      if (request.kind === "note") {
+        setTab("notes");
+        setSelectedNoteId(request.id);
+      } else {
+        setTab("briefs");
+        setSelectedBriefId(request.id);
+      }
+    };
+    const pending = consumeScratchBriefFocus();
+    if (pending) {
+      applyFocus(pending);
+    }
+    return subscribeScratchBriefFocus(applyFocus);
+  }, []);
 
   const loadAll = useCallback(async () => {
     setBusy(true);
@@ -196,12 +262,14 @@ export function ScratchBriefPanel() {
     try {
       if (deleteTarget.kind === "note") {
         await deleteScratchNote(deleteTarget.id);
+        removeScratchAttachEverywhere(deleteTarget.id);
         setNotes((rows) => rows.filter((row) => row.id !== deleteTarget.id));
         setSelectedNoteId((current) =>
           current === deleteTarget.id ? null : current,
         );
       } else {
         await deleteStoryBrief(deleteTarget.id);
+        removeBriefAttachEverywhere(deleteTarget.id);
         setBriefs((rows) => rows.filter((row) => row.id !== deleteTarget.id));
         setSelectedBriefId((current) =>
           current === deleteTarget.id ? null : current,
@@ -315,34 +383,55 @@ export function ScratchBriefPanel() {
                 {selectedNoteId ? (
                   <>
                     <div className="scratch-brief-editor__toolbar">
-                      <input
-                        className="scratch-brief-title"
-                        value={noteDraft.title}
-                        disabled={busy}
-                        onChange={(event) => {
-                          const title = event.target.value;
-                          const next = { ...noteDraft, title };
-                          setNoteDraft(next);
-                          scheduleNoteSave(next);
-                        }}
-                        aria-label={t("common.title")}
-                      />
-                      <button
-                        type="button"
-                        className="icon-button"
-                        title={t("common.delete")}
-                        aria-label={t("common.delete")}
-                        disabled={busy}
-                        onClick={() =>
-                          setDeleteTarget({
-                            kind: "note",
-                            id: selectedNoteId,
-                            title: noteDraft.title,
-                          })
-                        }
-                      >
-                        <Icon name="trash" size={15} />
-                      </button>
+                      <div className="scratch-brief-title-field">
+                        <input
+                          className="scratch-brief-title"
+                          value={noteDraft.title}
+                          disabled={busy}
+                          onChange={(event) => {
+                            const title = event.target.value;
+                            const next = { ...noteDraft, title };
+                            setNoteDraft(next);
+                            scheduleNoteSave(next);
+                          }}
+                          aria-label={t("common.title")}
+                        />
+                        <div className="scratch-brief-title-field__actions">
+                          {onAttachScratchToAgent ? (
+                            <button
+                              type="button"
+                              className="icon-button icon-button--sm"
+                              disabled={busy}
+                              title={t("agent.attach.toAgent")}
+                              aria-label={t("agent.scratchAttach.addCurrent")}
+                              onClick={() =>
+                                onAttachScratchToAgent({
+                                  noteId: selectedNoteId,
+                                  title: noteDraft.title,
+                                })
+                              }
+                            >
+                              <Icon name="sparkles" size={15} />
+                            </button>
+                          ) : null}
+                          <button
+                            type="button"
+                            className="icon-button icon-button--sm"
+                            title={t("common.delete")}
+                            aria-label={t("common.delete")}
+                            disabled={busy}
+                            onClick={() =>
+                              setDeleteTarget({
+                                kind: "note",
+                                id: selectedNoteId,
+                                title: noteDraft.title,
+                              })
+                            }
+                          >
+                            <Icon name="trash" size={15} />
+                          </button>
+                        </div>
+                      </div>
                     </div>
                     <textarea
                       className="scratch-brief-body"
@@ -399,31 +488,52 @@ export function ScratchBriefPanel() {
                     onSubmit={(event: FormEvent) => event.preventDefault()}
                   >
                     <div className="scratch-brief-editor__toolbar">
-                      <input
-                        className="scratch-brief-title"
-                        value={briefDraft.title}
-                        disabled={busy}
-                        onChange={(event) =>
-                          patchBrief("title", event.target.value)
-                        }
-                        aria-label={t("common.title")}
-                      />
-                      <button
-                        type="button"
-                        className="icon-button"
-                        title={t("common.delete")}
-                        aria-label={t("common.delete")}
-                        disabled={busy}
-                        onClick={() =>
-                          setDeleteTarget({
-                            kind: "brief",
-                            id: briefDraft.id,
-                            title: briefDraft.title,
-                          })
-                        }
-                      >
-                        <Icon name="trash" size={15} />
-                      </button>
+                      <div className="scratch-brief-title-field">
+                        <input
+                          className="scratch-brief-title"
+                          value={briefDraft.title}
+                          disabled={busy}
+                          onChange={(event) =>
+                            patchBrief("title", event.target.value)
+                          }
+                          aria-label={t("common.title")}
+                        />
+                        <div className="scratch-brief-title-field__actions">
+                          {onAttachBriefToAgent ? (
+                            <button
+                              type="button"
+                              className="icon-button icon-button--sm"
+                              disabled={busy}
+                              title={t("agent.attach.toAgent")}
+                              aria-label={t("agent.briefAttach.addCurrent")}
+                              onClick={() =>
+                                onAttachBriefToAgent({
+                                  briefId: briefDraft.id,
+                                  title: briefDraft.title,
+                                })
+                              }
+                            >
+                              <Icon name="sparkles" size={15} />
+                            </button>
+                          ) : null}
+                          <button
+                            type="button"
+                            className="icon-button icon-button--sm"
+                            title={t("common.delete")}
+                            aria-label={t("common.delete")}
+                            disabled={busy}
+                            onClick={() =>
+                              setDeleteTarget({
+                                kind: "brief",
+                                id: briefDraft.id,
+                                title: briefDraft.title,
+                              })
+                            }
+                          >
+                            <Icon name="trash" size={15} />
+                          </button>
+                        </div>
+                      </div>
                     </div>
 
                     <section className="scratch-brief-section">

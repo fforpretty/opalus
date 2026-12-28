@@ -11,6 +11,7 @@ import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { EmptyState } from "../../components/EmptyState";
 import { Icon } from "../../components/Icon";
 import {
+  notifyAgentDataChanged,
   shouldReloadOpenProjectSurface,
   subscribeAgentDataChanged,
 } from "../agent/agentDataChanged";
@@ -18,6 +19,7 @@ import { getLocale, t, useT } from "../../i18n";
 import {
   createMatterChapter,
   ensureBookSections,
+  regenerateToc,
 } from "../../services/bookStructure";
 import {
   createChapter,
@@ -182,6 +184,10 @@ export function VolumeChapterTree({
   const [deleteConfirm, setDeleteConfirm] = useState<DeleteConfirm>({
     kind: "closed",
   });
+  const [tocRegenerateConfirm, setTocRegenerateConfirm] = useState<{
+    chapterId: string;
+  } | null>(null);
+  const [tocRegenerateBusy, setTocRegenerateBusy] = useState(false);
   const [dialogBusy, setDialogBusy] = useState(false);
   const [confirmBusy, setConfirmBusy] = useState(false);
   const [dialogError, setDialogError] = useState<string | null>(null);
@@ -1025,6 +1031,20 @@ export function VolumeChapterTree({
               >
                 <Icon name="download" size={14} />
               </button>
+              {projectWritable && chapter.role === "toc" ? (
+                <button
+                  type="button"
+                  className="icon-button"
+                  title={translate("writing.toc.regenerate")}
+                  aria-label={translate("writing.toc.regenerate")}
+                  disabled={tocRegenerateBusy || draftBusy}
+                  onClick={() =>
+                    setTocRegenerateConfirm({ chapterId: chapter.id })
+                  }
+                >
+                  <Icon name="refresh" size={14} />
+                </button>
+              ) : null}
               {projectWritable ? (
                 <>
                   {chapter.matter === "body" ? (
@@ -1700,6 +1720,45 @@ export function VolumeChapterTree({
             }
           }}
           onConfirm={() => void runConfirmedDelete()}
+        />
+      ) : null}
+
+      {tocRegenerateConfirm ? (
+        <ConfirmDialog
+          title={translate("writing.toc.regenerateTitle")}
+          message={translate("writing.toc.regenerateConfirm")}
+          confirmLabel={translate("writing.toc.regenerate")}
+          busy={tocRegenerateBusy}
+          onCancel={() => {
+            if (!tocRegenerateBusy) {
+              setTocRegenerateConfirm(null);
+            }
+          }}
+          onConfirm={() => {
+            void (async () => {
+              if (tocRegenerateBusy) {
+                return;
+              }
+              setTocRegenerateBusy(true);
+              setError(null);
+              try {
+                const updated = await regenerateToc(projectId);
+                setTocRegenerateConfirm(null);
+                notifyAgentDataChanged({
+                  projectId,
+                  chapterId: updated.id,
+                });
+              } catch (err) {
+                setError(
+                  err instanceof Error
+                    ? err.message
+                    : translate("writing.toc.regenerateFailed"),
+                );
+              } finally {
+                setTocRegenerateBusy(false);
+              }
+            })();
+          }}
         />
       ) : null}
 

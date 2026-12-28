@@ -34,7 +34,8 @@ export type IconName =
   | "download"
   | "upload"
   | "user"
-  | "notebook";
+  | "notebook"
+  | "refresh";
 
 type IconProps = {
   name: IconName;
@@ -213,6 +214,14 @@ const PATHS: Record<IconName, ReactElement> = {
       <path d="M10 8.5h5" />
       <path d="M10 12h5" />
       <path d="M10 15.5h3.5" />
+    </>
+  ),
+  refresh: (
+    <>
+      <path d="M4.5 12a7.5 7.5 0 0 1 12.7-5.4" />
+      <path d="M17.2 4.5v3.8h-3.8" />
+      <path d="M19.5 12a7.5 7.5 0 0 1-12.7 5.4" />
+      <path d="M6.8 19.5v-3.8h3.8" />
     </>
   ),
 };

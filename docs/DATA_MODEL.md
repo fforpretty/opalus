@@ -373,6 +373,8 @@ IPC: `agent_list_sessions` / `agent_create_session` / `agent_delete_session` / `
 
 IPC: `list_scratch_notes` / `create_scratch_note` / `update_scratch_note` / `delete_scratch_note` (and get); `list_story_briefs` / `create_story_brief` / `update_story_brief` / `delete_story_brief` (and get). Included in DB backup/restore.
 
+Agent: attach via `focused_scratch_note_ids` / `focused_story_brief_ids` on `agent_start_task`; SAFE tools `list_scratch_notes` / `get_scratch_note` / `list_story_briefs` / `get_story_brief` (read-only; no Agent WRITE CRUD).
+
 Distinct from Writing **大纲** (Volume/Chapter tree).
 
 ### 3.6 Story Simulation (`simulation_*`)

@@ -137,6 +137,8 @@ type KnowledgeEntryDetailProps = {
   suggestionBusy: boolean;
   /** Controlled-draft undo/redo (evaluated when the edit menu opens). */
   getEditHistory?: () => TextEditHistoryControls | null;
+  /** Attach this entry to Agent context chips. */
+  onAttachToAgent?: () => void;
   onChange: (patch: Partial<KnowledgeEntryDraft>) => void;
   onSave: () => void;
   onDelete: () => void;
@@ -335,6 +337,7 @@ export function KnowledgeEntryDetail({
   suggestionsError,
   suggestionBusy,
   getEditHistory,
+  onAttachToAgent,
   onChange,
   onSave,
   onDelete,
@@ -403,6 +406,18 @@ export function KnowledgeEntryDetail({
         </div>
         {hasSelection ? (
           <div className="editor-header__actions">
+            {onAttachToAgent ? (
+              <button
+                type="button"
+                className="icon-button"
+                disabled={loading}
+                title={t("agent.attach.toAgent")}
+                aria-label={t("agent.knowledgeAttach.addCurrent")}
+                onClick={onAttachToAgent}
+              >
+                <Icon name="sparkles" size={16} />
+              </button>
+            ) : null}
             <button
               type="button"
               className={dirty ? "button--primary" : "button--secondary"}

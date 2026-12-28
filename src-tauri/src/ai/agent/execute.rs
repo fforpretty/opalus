@@ -13,8 +13,8 @@ use crate::error::AppError;
 use crate::models::ImportSplitMode;
 use crate::services::{
     chapter_service, import_service, import_staging, knowledge_entry_service,
-    knowledge_type_service, project_service, relationship_service, search_service,
-    volume_service,
+    knowledge_type_service, project_service, relationship_service, scratch_service,
+    search_service, story_brief_service, volume_service,
 };
 
 /// Execute one authorized SAFE tool. Caller must hold DB only for this call.
@@ -38,6 +38,10 @@ pub fn execute_safe_tool(
         "get_knowledge_entry" => exec_get_knowledge_entry(connection, call)?,
         "list_relationships" => exec_list_relationships(connection, call)?,
         "get_staged_import_summary" => exec_get_staged_import_summary(call)?,
+        "list_scratch_notes" => exec_list_scratch_notes(connection, call)?,
+        "get_scratch_note" => exec_get_scratch_note(connection, call)?,
+        "list_story_briefs" => exec_list_story_briefs(connection, call)?,
+        "get_story_brief" => exec_get_story_brief(connection, call)?,
         other => {
             if let Some(sim) = super::simulation_bridge::try_execute_safe(connection, other, call) {
                 sim?
@@ -589,6 +593,100 @@ fn exec_get_staged_import_summary(call: &ToolCall) -> Result<Value, ToolError> {
     };
     import_service::summary_for_agent(import_staging::global().as_ref(), staged_import_id, mode)
         .map_err(|e| map_app_err(&call.call_id, e))
+}
+
+fn exec_list_scratch_notes(
+    connection: &Connection,
+    call: &ToolCall,
+) -> Result<Value, ToolError> {
+    let notes = scratch_service::list_notes(connection)
+        .map_err(|e| map_app_err(&call.call_id, e))?;
+    let items: Vec<Value> = notes
+        .into_iter()
+        .map(|n| {
+            json!({
+                "id": n.id,
+                "title": n.title,
+                "sort_order": n.sort_order,
+                "updated_at": n.updated_at,
+            })
+        })
+        .collect();
+    Ok(json!({ "notes": items }))
+}
+
+fn exec_get_scratch_note(connection: &Connection, call: &ToolCall) -> Result<Value, ToolError> {
+    let note_id = require_string_arg(call, "note_id")?;
+    let note = scratch_service::get_note(connection, note_id)
+        .map_err(|e| map_app_err(&call.call_id, e))?;
+    let requested = call
+        .arguments
+        .get("max_content_chars")
+        .and_then(|v| v.as_u64())
+        .map(|n| n as usize)
+        .unwrap_or(CHAPTER_CONTENT_DEFAULT_CHARS);
+    let max_chars = requested.clamp(1, CHAPTER_CONTENT_ABS_MAX_CHARS);
+    let (body, truncated) = truncate_chars(&note.body, max_chars);
+    Ok(json!({
+        "id": note.id,
+        "title": note.title,
+        "sort_order": note.sort_order,
+        "updated_at": note.updated_at,
+        "body": body,
+        "body_truncated": truncated,
+        "body_chars": body.chars().count(),
+    }))
+}
+
+fn exec_list_story_briefs(
+    connection: &Connection,
+    call: &ToolCall,
+) -> Result<Value, ToolError> {
+    let briefs = story_brief_service::list_briefs(connection)
+        .map_err(|e| map_app_err(&call.call_id, e))?;
+    let items: Vec<Value> = briefs
+        .into_iter()
+        .map(|b| {
+            json!({
+                "id": b.id,
+                "title": b.title,
+                "sort_order": b.sort_order,
+                "updated_at": b.updated_at,
+            })
+        })
+        .collect();
+    Ok(json!({ "briefs": items }))
+}
+
+fn exec_get_story_brief(connection: &Connection, call: &ToolCall) -> Result<Value, ToolError> {
+    let brief_id = require_string_arg(call, "brief_id")?;
+    let brief = story_brief_service::get_brief(connection, brief_id)
+        .map_err(|e| map_app_err(&call.call_id, e))?;
+    let requested = call
+        .arguments
+        .get("max_field_chars")
+        .and_then(|v| v.as_u64())
+        .map(|n| n as usize)
+        .unwrap_or(CHAPTER_CONTENT_DEFAULT_CHARS);
+    let max_chars = requested.clamp(1, CHAPTER_CONTENT_ABS_MAX_CHARS);
+    let (core_desire, desire_truncated) = truncate_chars(&brief.core_desire, max_chars);
+    let (core_event, event_truncated) = truncate_chars(&brief.core_event, max_chars);
+    let (core_midpoint, midpoint_truncated) = truncate_chars(&brief.core_midpoint, max_chars);
+    let (core_ending, ending_truncated) = truncate_chars(&brief.core_ending, max_chars);
+    Ok(json!({
+        "id": brief.id,
+        "title": brief.title,
+        "sort_order": brief.sort_order,
+        "updated_at": brief.updated_at,
+        "core_desire": core_desire,
+        "core_event": core_event,
+        "core_midpoint": core_midpoint,
+        "core_ending": core_ending,
+        "fields_truncated": desire_truncated
+            || event_truncated
+            || midpoint_truncated
+            || ending_truncated,
+    }))
 }
 
 #[cfg(test)]

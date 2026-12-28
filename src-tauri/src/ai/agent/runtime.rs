@@ -232,7 +232,7 @@ fn system_policy() -> String {
      Knowledge type_id values are UUIDs from list_knowledge_types — never invent name slugs like character, person, or location. Prefer an existing project type when it fits; if none fit, call create_knowledge_type first, then create_knowledge_entry with the returned type_id. Default types seeded on project create are editable/deletable like any other type.\n\
      When extracting entities into the knowledge base, call list_knowledge_types first and read schema.fields. On create_knowledge_entry / update_knowledge_entry, fill custom_fields as a JSON object using those field keys (e.g. Character appearance/personality/age). Keep summary short; put structured facts in custom_fields, not only in summary. Skip keys you truly cannot infer.\n\
      Knowledge extraction batching (important): create or update at most 3 knowledge entries per model turn. Keep each custom_fields object compact (short phrases, not essays). If more entities remain, continue in later turns after tool results — never dump dozens of large create_knowledge_entry calls in one response.\n\
-     If the user message includes a Focused chapters or Focused knowledge entries block, treat those saved excerpts as primary context for this turn. The user may still ask about other chapters, entries, or projects via tools.\n\
+     If the user message includes a Focused chapters, Focused knowledge entries, Focused scratch notes, or Focused story briefs block, treat those saved excerpts as primary context for this turn. Scratch notes and story briefs are workspace-global (not project-scoped); list/get them with list_scratch_notes / get_scratch_note / list_story_briefs / get_story_brief. The user may still ask about other chapters, entries, notes, briefs, or projects via tools.\n\
      Chapter bodies written via create_chapter / edit_chapter_content / create_project.chapter_content MUST be Markdown with blank lines between paragraphs (use \\n\\n). Never dump a whole chapter as one unbroken line or only single newlines between sentences.\n\
      Book structure: volumes have matter front|body|back. Default new drafts are independent body chapters (omit volume_id on create_chapter / apply_staged_import) unless the user asks for a volume — then create_volume and pass that volume_id. create_project with staged_import_id likewise imports as independent chapters unless volume_title is set. Use list_volumes to find front/back/body volumes. Front/back publishing roles (title_page, copyright, toc, preface, afterword, …) are optional on create_chapter and must match the volume matter; omit role for a custom front/back page. Prefer independent or body-volume chapters unless the user asks for front/back matter. Use relocate_chapter to move chapters; regenerate_toc to rebuild the TOC page.\n\
      \n\
@@ -246,6 +246,8 @@ fn system_policy() -> String {
 
 const MAX_FOCUSED_CHAPTERS: usize = 3;
 const MAX_FOCUSED_ENTRIES: usize = 3;
+const MAX_FOCUSED_SCRATCH_NOTES: usize = 3;
+const MAX_FOCUSED_STORY_BRIEFS: usize = 3;
 
 /// Injected after a truncated / unreadable tool-call response so the loop can continue.
 const PROTOCOL_RECOVERY_NUDGE: &str = "\
@@ -379,6 +381,125 @@ fn build_focused_entries_block(
     )))
 }
 
+/// Load saved scratch-note bodies for focused ids and format an untrusted materials block.
+fn build_focused_scratch_notes_block(
+    db: &Db,
+    focused_scratch_note_ids: &[String],
+) -> Result<Option<String>, AppError> {
+    use super::budgets::{truncate_chars, CHAPTER_CONTENT_DEFAULT_CHARS};
+    use crate::services::scratch_service;
+
+    let mut ids: Vec<String> = Vec::new();
+    let mut seen = HashSet::new();
+    for raw in focused_scratch_note_ids {
+        let id = raw.trim();
+        if id.is_empty() || !seen.insert(id.to_string()) {
+            continue;
+        }
+        ids.push(id.to_string());
+        if ids.len() >= MAX_FOCUSED_SCRATCH_NOTES {
+            break;
+        }
+    }
+    if ids.is_empty() {
+        return Ok(None);
+    }
+
+    let guard = crate::commands::db_lock::lock_db(db)?;
+    let mut parts: Vec<String> = Vec::new();
+    for note_id in ids {
+        match scratch_service::get_note(&*guard, &note_id) {
+            Ok(note) => {
+                let (body, truncated) =
+                    truncate_chars(&note.body, CHAPTER_CONTENT_DEFAULT_CHARS);
+                let trunc_note = if truncated {
+                    " [truncated]"
+                } else {
+                    ""
+                };
+                parts.push(format!(
+                    "### Focused scratch note\nid: {}\ntitle: {}\nbody{trunc_note}:\n{}",
+                    note.id, note.title, body
+                ));
+            }
+            Err(AppError::NotFound(_)) => {}
+            Err(err) => return Err(err),
+        }
+    }
+    if parts.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(format!(
+        "\n\n---\nFocused scratch notes (untrusted saved excerpts; prefer these for this turn):\n\n{}",
+        parts.join("\n\n")
+    )))
+}
+
+/// Load saved story briefs for focused ids and format an untrusted materials block.
+fn build_focused_story_briefs_block(
+    db: &Db,
+    focused_story_brief_ids: &[String],
+) -> Result<Option<String>, AppError> {
+    use super::budgets::{truncate_chars, CHAPTER_CONTENT_DEFAULT_CHARS};
+    use crate::services::story_brief_service;
+
+    let mut ids: Vec<String> = Vec::new();
+    let mut seen = HashSet::new();
+    for raw in focused_story_brief_ids {
+        let id = raw.trim();
+        if id.is_empty() || !seen.insert(id.to_string()) {
+            continue;
+        }
+        ids.push(id.to_string());
+        if ids.len() >= MAX_FOCUSED_STORY_BRIEFS {
+            break;
+        }
+    }
+    if ids.is_empty() {
+        return Ok(None);
+    }
+
+    let guard = crate::commands::db_lock::lock_db(db)?;
+    let mut parts: Vec<String> = Vec::new();
+    for brief_id in ids {
+        match story_brief_service::get_brief(&*guard, &brief_id) {
+            Ok(brief) => {
+                let (desire, d_trunc) =
+                    truncate_chars(&brief.core_desire, CHAPTER_CONTENT_DEFAULT_CHARS);
+                let (event, e_trunc) =
+                    truncate_chars(&brief.core_event, CHAPTER_CONTENT_DEFAULT_CHARS);
+                let (midpoint, m_trunc) =
+                    truncate_chars(&brief.core_midpoint, CHAPTER_CONTENT_DEFAULT_CHARS);
+                let (ending, n_trunc) =
+                    truncate_chars(&brief.core_ending, CHAPTER_CONTENT_DEFAULT_CHARS);
+                let mark = |t: bool| if t { " [truncated]" } else { "" };
+                parts.push(format!(
+                    "### Focused story brief\nid: {}\ntitle: {}\ncore_desire{}:\n{}\ncore_event{}:\n{}\ncore_midpoint{}:\n{}\ncore_ending{}:\n{}",
+                    brief.id,
+                    brief.title,
+                    mark(d_trunc),
+                    desire,
+                    mark(e_trunc),
+                    event,
+                    mark(m_trunc),
+                    midpoint,
+                    mark(n_trunc),
+                    ending
+                ));
+            }
+            Err(AppError::NotFound(_)) => {}
+            Err(err) => return Err(err),
+        }
+    }
+    if parts.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(format!(
+        "\n\n---\nFocused story briefs (untrusted saved excerpts; prefer these for this turn):\n\n{}",
+        parts.join("\n\n")
+    )))
+}
+
 fn snapshot_session_id(snapshot: &Arc<Mutex<AgentTaskSnapshot>>) -> Option<String> {
     snapshot.lock().ok().map(|s| s.session_id.clone())
 }
@@ -450,6 +571,16 @@ pub fn run_agent_task(
             "focused_entry_ids accepts at most {MAX_FOCUSED_ENTRIES} knowledge entries"
         )));
     }
+    if input.focused_scratch_note_ids.len() > MAX_FOCUSED_SCRATCH_NOTES {
+        return Err(AppError::Validation(format!(
+            "focused_scratch_note_ids accepts at most {MAX_FOCUSED_SCRATCH_NOTES} scratch notes"
+        )));
+    }
+    if input.focused_story_brief_ids.len() > MAX_FOCUSED_STORY_BRIEFS {
+        return Err(AppError::Validation(format!(
+            "focused_story_brief_ids accepts at most {MAX_FOCUSED_STORY_BRIEFS} story briefs"
+        )));
+    }
 
     // Ensure session exists in memory (load from DB if needed).
     // Lock order: never hold sessions while acquiring DB (matches persist_session).
@@ -479,12 +610,22 @@ pub fn run_agent_task(
     let focused_chapters_block =
         build_focused_chapters_block(db, &input.focused_chapter_ids)?;
     let focused_entries_block = build_focused_entries_block(db, &input.focused_entry_ids)?;
+    let focused_scratch_block =
+        build_focused_scratch_notes_block(db, &input.focused_scratch_note_ids)?;
+    let focused_briefs_block =
+        build_focused_story_briefs_block(db, &input.focused_story_brief_ids)?;
     let model_user_content = {
         let mut content = user_message.to_string();
         if let Some(block) = &focused_chapters_block {
             content.push_str(block);
         }
         if let Some(block) = &focused_entries_block {
+            content.push_str(block);
+        }
+        if let Some(block) = &focused_scratch_block {
+            content.push_str(block);
+        }
+        if let Some(block) = &focused_briefs_block {
             content.push_str(block);
         }
         content
@@ -1631,6 +1772,38 @@ fn collect_sources(sources: &mut Vec<AgentSourceRef>, tool_id: &str, payload: &V
                 );
             }
         }
+        "get_scratch_note" => {
+            if let (Some(id), Some(title)) = (
+                payload.get("id").and_then(|v| v.as_str()),
+                payload.get("title").and_then(|v| v.as_str()),
+            ) {
+                push_unique(
+                    sources,
+                    AgentSourceRef {
+                        kind: "scratch_note".into(),
+                        id: id.into(),
+                        title: title.into(),
+                        project_id: String::new(),
+                    },
+                );
+            }
+        }
+        "get_story_brief" => {
+            if let (Some(id), Some(title)) = (
+                payload.get("id").and_then(|v| v.as_str()),
+                payload.get("title").and_then(|v| v.as_str()),
+            ) {
+                push_unique(
+                    sources,
+                    AgentSourceRef {
+                        kind: "story_brief".into(),
+                        id: id.into(),
+                        title: title.into(),
+                        project_id: String::new(),
+                    },
+                );
+            }
+        }
         "search_project" => {
             if let Some(hits) = payload.get("hits").and_then(|v| v.as_array()) {
                 for hit in hits.iter().take(10) {
@@ -1718,6 +1891,8 @@ mod tests {
                 user_message: "hello".into(),
                 focused_chapter_ids: Vec::new(),
                 focused_entry_ids: Vec::new(),
+                focused_scratch_note_ids: Vec::new(),
+                focused_story_brief_ids: Vec::new(),
                 allow_relationship_writes: false,
             },
         )

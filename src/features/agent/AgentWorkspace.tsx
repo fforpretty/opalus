@@ -50,6 +50,17 @@ import type {
 import { canSubmitAskAi } from "../ai/projectAskAi";
 import { noteActivity } from "../writing/writingFocusTracker";
 import {
+  clearAllBriefAttaches,
+  clearBriefAttaches,
+  getBriefAttaches,
+  MAX_AGENT_BRIEF_ATTACHES,
+  removeBriefAttach,
+  resolveFocusedBriefsForSubmit,
+  subscribeBriefAttaches,
+  tryAttachStoryBrief,
+  type AgentBriefAttach,
+} from "./agentBriefAttach";
+import {
   clearAllChapterAttaches,
   clearChapterAttaches,
   getChapterAttaches,
@@ -74,6 +85,18 @@ import {
   tryAttachKnowledgeEntry,
   type AgentKnowledgeAttach,
 } from "./agentKnowledgeAttach";
+import {
+  clearAllScratchAttaches,
+  clearScratchAttaches,
+  getScratchAttaches,
+  MAX_AGENT_SCRATCH_ATTACHES,
+  removeScratchAttach,
+  resolveFocusedScratchNotesForSubmit,
+  subscribeScratchAttaches,
+  tryAttachScratchNote,
+  type AgentScratchAttach,
+} from "./agentScratchAttach";
+import { requestScratchBriefFocus } from "../scratchBrief/scratchBriefPanelStore";
 import {
   clearAllTextAttaches,
   clearTextAttaches,
@@ -104,6 +127,9 @@ const ACTIVE_SESSION_KEY = "opalus.agent.activeSessionId";
 export type AgentWorkspaceHandle = {
   focusInput: () => void;
   attachChapter: (chapter: AgentChapterAttach) => boolean;
+  attachKnowledgeEntry: (entry: AgentKnowledgeAttach) => boolean;
+  attachScratchNote: (note: AgentScratchAttach) => boolean;
+  attachStoryBrief: (brief: AgentBriefAttach) => boolean;
   attachTextSelection: (input: {
     text: string;
     sourceLabel: string;
@@ -119,6 +145,10 @@ type AgentWorkspaceProps = {
   currentWritingChapter?: AgentChapterAttach | null;
   /** Currently open Knowledge entry, if any. */
   currentKnowledgeEntry?: AgentKnowledgeAttach | null;
+  /** Currently selected scratch note in the docked panel, if any. */
+  currentScratchNote?: AgentScratchAttach | null;
+  /** Currently selected story brief in the docked panel, if any. */
+  currentStoryBrief?: AgentBriefAttach | null;
   /** Optional Agent-bound project for focus attribution (may be null). */
   boundProjectId?: string | null;
   onOpenWritingProject: (projectId: string) => Promise<boolean>;
@@ -141,6 +171,8 @@ export const AgentWorkspace = forwardRef<
     restoreGeneration = 0,
     currentWritingChapter = null,
     currentKnowledgeEntry = null,
+    currentScratchNote = null,
+    currentStoryBrief = null,
     boundProjectId = null,
     onOpenWritingProject,
     onOpenChapter,
@@ -207,6 +239,14 @@ export const AgentWorkspace = forwardRef<
   const [knowledgeAttachError, setKnowledgeAttachError] = useState<
     string | null
   >(null);
+  const [scratchAttaches, setScratchAttaches] = useState<AgentScratchAttach[]>(
+    [],
+  );
+  const [scratchAttachError, setScratchAttachError] = useState<string | null>(
+    null,
+  );
+  const [briefAttaches, setBriefAttaches] = useState<AgentBriefAttach[]>([]);
+  const [briefAttachError, setBriefAttachError] = useState<string | null>(null);
   const [textAttaches, setTextAttaches] = useState<AgentTextAttach[]>([]);
   const [textAttachError, setTextAttachError] = useState<string | null>(null);
   const [rewindNotice, setRewindNotice] = useState<string | null>(null);
@@ -291,6 +331,62 @@ export const AgentWorkspace = forwardRef<
     return applyKnowledgeAttachResult(tryAttachKnowledgeEntry(sessionId, entry));
   }
 
+  function applyScratchAttachResult(
+    result: ReturnType<typeof tryAttachScratchNote>,
+  ): boolean {
+    setScratchAttaches(result.attaches);
+    if (result.ok) {
+      setScratchAttachError(null);
+      return true;
+    }
+    if (result.reason === "max") {
+      setScratchAttachError(
+        t("agent.scratchAttach.max", {
+          max: String(MAX_AGENT_SCRATCH_ATTACHES),
+        }),
+      );
+    } else if (result.reason === "duplicate") {
+      setScratchAttachError(t("agent.scratchAttach.duplicate"));
+    }
+    return false;
+  }
+
+  function attachScratchToActive(note: AgentScratchAttach): boolean {
+    const sessionId = activeSessionIdRef.current;
+    if (!sessionId) {
+      return false;
+    }
+    return applyScratchAttachResult(tryAttachScratchNote(sessionId, note));
+  }
+
+  function applyBriefAttachResult(
+    result: ReturnType<typeof tryAttachStoryBrief>,
+  ): boolean {
+    setBriefAttaches(result.attaches);
+    if (result.ok) {
+      setBriefAttachError(null);
+      return true;
+    }
+    if (result.reason === "max") {
+      setBriefAttachError(
+        t("agent.briefAttach.max", {
+          max: String(MAX_AGENT_BRIEF_ATTACHES),
+        }),
+      );
+    } else if (result.reason === "duplicate") {
+      setBriefAttachError(t("agent.briefAttach.duplicate"));
+    }
+    return false;
+  }
+
+  function attachBriefToActive(brief: AgentBriefAttach): boolean {
+    const sessionId = activeSessionIdRef.current;
+    if (!sessionId) {
+      return false;
+    }
+    return applyBriefAttachResult(tryAttachStoryBrief(sessionId, brief));
+  }
+
   function attachTextToActive(input: {
     text: string;
     sourceLabel: string;
@@ -304,51 +400,73 @@ export const AgentWorkspace = forwardRef<
     return applyTextAttachResult(tryAttachText(sessionId, input));
   }
 
+  async function attachImportFile(): Promise<void> {
+    setImportAttachBusy(true);
+    try {
+      const selected = await open({
+        multiple: false,
+        filters: [
+          {
+            name: t("writing.import.fileFilter"),
+            extensions: ["txt", "md", "markdown", "docx", "pdf"],
+          },
+        ],
+      });
+      if (selected === null) {
+        return;
+      }
+      const path = Array.isArray(selected) ? selected[0] : selected;
+      if (!path) {
+        return;
+      }
+      if (stagedImport) {
+        void importDiscard(stagedImport.id).catch(() => undefined);
+      }
+      const view = await importParsePath(path);
+      setStagedImport(view);
+    } catch {
+      setAskError(
+        new AppError("VALIDATION", t("writing.import.parseFailed")),
+      );
+    } finally {
+      setImportAttachBusy(false);
+    }
+  }
+
+  function withSessionAttach(run: () => boolean): boolean {
+    if (activeSessionIdRef.current) {
+      const ok = run();
+      if (ok) {
+        window.requestAnimationFrame(() => inputRef.current?.focus());
+      }
+      return ok;
+    }
+    void (async () => {
+      try {
+        await refreshSessions();
+      } catch {
+        return;
+      }
+      const ok = run();
+      if (ok) {
+        window.requestAnimationFrame(() => inputRef.current?.focus());
+      }
+    })();
+    return true;
+  }
+
   useImperativeHandle(ref, () => ({
     focusInput: () => inputRef.current?.focus(),
-    attachChapter: (chapter) => {
-      if (activeSessionIdRef.current) {
-        const ok = attachChapterToActive(chapter);
-        if (ok) {
-          window.requestAnimationFrame(() => inputRef.current?.focus());
-        }
-        return ok;
-      }
-      // Session may still be hydrating; ensure then attach.
-      void (async () => {
-        try {
-          await refreshSessions();
-        } catch {
-          return;
-        }
-        const ok = attachChapterToActive(chapter);
-        if (ok) {
-          window.requestAnimationFrame(() => inputRef.current?.focus());
-        }
-      })();
-      return true;
-    },
-    attachTextSelection: (input) => {
-      if (activeSessionIdRef.current) {
-        const ok = attachTextToActive(input);
-        if (ok) {
-          window.requestAnimationFrame(() => inputRef.current?.focus());
-        }
-        return ok;
-      }
-      void (async () => {
-        try {
-          await refreshSessions();
-        } catch {
-          return;
-        }
-        const ok = attachTextToActive(input);
-        if (ok) {
-          window.requestAnimationFrame(() => inputRef.current?.focus());
-        }
-      })();
-      return true;
-    },
+    attachChapter: (chapter) =>
+      withSessionAttach(() => attachChapterToActive(chapter)),
+    attachKnowledgeEntry: (entry) =>
+      withSessionAttach(() => attachKnowledgeToActive(entry)),
+    attachScratchNote: (note) =>
+      withSessionAttach(() => attachScratchToActive(note)),
+    attachStoryBrief: (brief) =>
+      withSessionAttach(() => attachBriefToActive(brief)),
+    attachTextSelection: (input) =>
+      withSessionAttach(() => attachTextToActive(input)),
   }));
 
   useEffect(() => {
@@ -356,15 +474,21 @@ export const AgentWorkspace = forwardRef<
       const sessionId = activeSessionIdRef.current;
       setChapterAttaches(sessionId ? getChapterAttaches(sessionId) : []);
       setKnowledgeAttaches(sessionId ? getKnowledgeAttaches(sessionId) : []);
+      setScratchAttaches(sessionId ? getScratchAttaches(sessionId) : []);
+      setBriefAttaches(sessionId ? getBriefAttaches(sessionId) : []);
       setTextAttaches(sessionId ? getTextAttaches(sessionId) : []);
     };
     sync();
     const unsubChapters = subscribeChapterAttaches(sync);
     const unsubKnowledge = subscribeKnowledgeAttaches(sync);
+    const unsubScratch = subscribeScratchAttaches(sync);
+    const unsubBrief = subscribeBriefAttaches(sync);
     const unsubText = subscribeTextAttaches(sync);
     return () => {
       unsubChapters();
       unsubKnowledge();
+      unsubScratch();
+      unsubBrief();
       unsubText();
     };
   }, [activeSessionId]);
@@ -473,11 +597,17 @@ export const AgentWorkspace = forwardRef<
         await agentNotifyRestoreSucceeded();
         clearAllChapterAttaches();
         clearAllKnowledgeAttaches();
+        clearAllScratchAttaches();
+        clearAllBriefAttaches();
         clearAllTextAttaches();
         setChapterAttaches([]);
         setChapterAttachError(null);
         setKnowledgeAttaches([]);
         setKnowledgeAttachError(null);
+        setScratchAttaches([]);
+        setScratchAttachError(null);
+        setBriefAttaches([]);
+        setBriefAttachError(null);
         setTextAttaches([]);
         setTextAttachError(null);
         setStagedImport(null);
@@ -796,6 +926,26 @@ export const AgentWorkspace = forwardRef<
       setKnowledgeAttaches([]);
       setKnowledgeAttachError(null);
     }
+    const attachedScratch = getScratchAttaches(sessionId);
+    const focusedScratchNotes = resolveFocusedScratchNotesForSubmit(
+      attachedScratch,
+      impliesOpenDoc ? currentScratchNote : null,
+    );
+    if (attachedScratch.length > 0 || scratchAttaches.length > 0) {
+      clearScratchAttaches(sessionId);
+      setScratchAttaches([]);
+      setScratchAttachError(null);
+    }
+    const attachedBriefs = getBriefAttaches(sessionId);
+    const focusedBriefs = resolveFocusedBriefsForSubmit(
+      attachedBriefs,
+      impliesOpenDoc ? currentStoryBrief : null,
+    );
+    if (attachedBriefs.length > 0 || briefAttaches.length > 0) {
+      clearBriefAttaches(sessionId);
+      setBriefAttaches([]);
+      setBriefAttachError(null);
+    }
     if (stagedImport) {
       setStagedImport(null);
     }
@@ -855,6 +1005,8 @@ export const AgentWorkspace = forwardRef<
           userMessage,
           focusedChapterIds: focusedChapters.map((item) => item.chapterId),
           focusedEntryIds: focusedEntries.map((item) => item.entryId),
+          focusedScratchNoteIds: focusedScratchNotes.map((item) => item.noteId),
+          focusedStoryBriefIds: focusedBriefs.map((item) => item.briefId),
           allowRelationshipWrites: getAgentAllowRelationshipWrites(),
         });
         polling = false;
@@ -1147,6 +1299,7 @@ export const AgentWorkspace = forwardRef<
       <header className="agent-workspace__header">
         <div className="agent-workspace__header-text">
           <h2 className="agent-workspace__title">{t("agent.workspace.title")}</h2>
+          <p className="agent-workspace__lead">{t("agent.workspace.hint")}</p>
         </div>
         <div className="agent-workspace__header-actions">
           <button
@@ -1268,6 +1421,8 @@ export const AgentWorkspace = forwardRef<
         <form className="agent-workspace__footer" onSubmit={handleSubmit}>
           {chapterAttaches.length > 0 ||
           knowledgeAttaches.length > 0 ||
+          scratchAttaches.length > 0 ||
+          briefAttaches.length > 0 ||
           textAttaches.length > 0 ||
           stagedImport != null ? (
             <div className="agent-chapter-attach">
@@ -1349,6 +1504,86 @@ export const AgentWorkspace = forwardRef<
                     </button>
                   </li>
                 ))}
+                {scratchAttaches.map((item) => (
+                  <li
+                    key={`scratch-${item.noteId}`}
+                    className="agent-chapter-attach__chip"
+                    aria-label={t("agent.scratchAttach.ariaChip", {
+                      title: item.title,
+                    })}
+                  >
+                    <button
+                      type="button"
+                      className="agent-chapter-attach__chip-title"
+                      title={t("agent.scratchAttach.open")}
+                      onClick={() => {
+                        requestScratchBriefFocus({
+                          kind: "note",
+                          id: item.noteId,
+                        });
+                      }}
+                    >
+                      {item.title}
+                    </button>
+                    <button
+                      type="button"
+                      className="agent-chapter-attach__chip-remove"
+                      title={t("agent.scratchAttach.remove")}
+                      aria-label={t("agent.scratchAttach.remove")}
+                      onClick={() => {
+                        if (!activeSessionId) {
+                          return;
+                        }
+                        setScratchAttaches(
+                          removeScratchAttach(activeSessionId, item.noteId),
+                        );
+                        setScratchAttachError(null);
+                      }}
+                    >
+                      ×
+                    </button>
+                  </li>
+                ))}
+                {briefAttaches.map((item) => (
+                  <li
+                    key={`brief-${item.briefId}`}
+                    className="agent-chapter-attach__chip"
+                    aria-label={t("agent.briefAttach.ariaChip", {
+                      title: item.title,
+                    })}
+                  >
+                    <button
+                      type="button"
+                      className="agent-chapter-attach__chip-title"
+                      title={t("agent.briefAttach.open")}
+                      onClick={() => {
+                        requestScratchBriefFocus({
+                          kind: "brief",
+                          id: item.briefId,
+                        });
+                      }}
+                    >
+                      {item.title}
+                    </button>
+                    <button
+                      type="button"
+                      className="agent-chapter-attach__chip-remove"
+                      title={t("agent.briefAttach.remove")}
+                      aria-label={t("agent.briefAttach.remove")}
+                      onClick={() => {
+                        if (!activeSessionId) {
+                          return;
+                        }
+                        setBriefAttaches(
+                          removeBriefAttach(activeSessionId, item.briefId),
+                        );
+                        setBriefAttachError(null);
+                      }}
+                    >
+                      ×
+                    </button>
+                  </li>
+                ))}
                 {textAttaches.map((item) => (
                   <li
                     key={`text-${item.id}`}
@@ -1422,159 +1657,88 @@ export const AgentWorkspace = forwardRef<
           {knowledgeAttachError ? (
             <p className="status status--error">{knowledgeAttachError}</p>
           ) : null}
+          {scratchAttachError ? (
+            <p className="status status--error">{scratchAttachError}</p>
+          ) : null}
+          {briefAttachError ? (
+            <p className="status status--error">{briefAttachError}</p>
+          ) : null}
           {textAttachError ? (
             <p className="status status--error">{textAttachError}</p>
           ) : null}
-          <TextEditContextMenu forceReadOnly={!activeSessionId}>
-            {({ onContextMenu }) => (
-              <label
-                className="agent-workspace__input-label"
-                onContextMenu={onContextMenu}
-              >
-                <span className="visually-hidden">
-                  {t("askAi.aria.question")}
-                </span>
-                <textarea
-                  ref={inputRef}
-                  rows={3}
-                  value={query}
-                  disabled={!activeSessionId}
-                  onChange={(event) => {
-                    const next = event.target.value;
-                    const previous = queryRef.current;
-                    const sessionId = activeSessionIdRef.current;
-                    setQuery(next);
-                    if (sessionId) {
-                      noteActivity({
-                        activityKind: "agent",
-                        projectId:
-                          boundProjectIdRef.current ??
-                          currentWritingChapter?.projectId ??
-                          currentKnowledgeEntry?.projectId ??
-                          null,
-                        entityId: sessionId,
-                        previousContent: previous,
-                        content: next,
-                      });
-                    }
-                  }}
-                  onKeyDown={handleInputKeyDown}
-                  onPaste={handleInputPaste}
-                  placeholder={t("agent.workspace.placeholderUnbound")}
-                  aria-label={t("askAi.aria.question")}
-                />
-              </label>
-            )}
-          </TextEditContextMenu>
-          <div className="agent-workspace__footer-actions">
-            <div className="agent-workspace__footer-tools">
-              {currentWritingChapter ? (
-                <button
-                  type="button"
-                  className="agent-workspace__icon-btn"
-                  disabled={!activeSessionId}
-                  title={t("agent.chapterAttach.addCurrent")}
-                  aria-label={t("agent.chapterAttach.addCurrent")}
-                  onClick={() => {
-                    attachChapterToActive(currentWritingChapter);
-                  }}
+          <div className="agent-composer">
+            <TextEditContextMenu forceReadOnly={!activeSessionId}>
+              {({ onContextMenu }) => (
+                <label
+                  className="agent-composer__field"
+                  onContextMenu={onContextMenu}
                 >
-                  <Icon name="plus" size={16} />
-                </button>
-              ) : null}
-              {currentKnowledgeEntry ? (
-                <button
-                  type="button"
-                  className="agent-workspace__icon-btn"
-                  disabled={!activeSessionId}
-                  title={t("agent.knowledgeAttach.addCurrent")}
-                  aria-label={t("agent.knowledgeAttach.addCurrent")}
-                  onClick={() => {
-                    attachKnowledgeToActive(currentKnowledgeEntry);
-                  }}
-                >
-                  <Icon name="plus" size={16} />
-                </button>
-              ) : null}
+                  <span className="visually-hidden">
+                    {t("askAi.aria.question")}
+                  </span>
+                  <textarea
+                    ref={inputRef}
+                    className="agent-composer__input"
+                    rows={3}
+                    value={query}
+                    disabled={!activeSessionId}
+                    onChange={(event) => {
+                      const next = event.target.value;
+                      const previous = queryRef.current;
+                      const sessionId = activeSessionIdRef.current;
+                      setQuery(next);
+                      if (sessionId) {
+                        noteActivity({
+                          activityKind: "agent",
+                          projectId:
+                            boundProjectIdRef.current ??
+                            currentWritingChapter?.projectId ??
+                            currentKnowledgeEntry?.projectId ??
+                            null,
+                          entityId: sessionId,
+                          previousContent: previous,
+                          content: next,
+                        });
+                      }
+                    }}
+                    onKeyDown={handleInputKeyDown}
+                    onPaste={handleInputPaste}
+                    placeholder={t("agent.workspace.placeholderUnbound")}
+                    aria-label={t("askAi.aria.question")}
+                  />
+                </label>
+              )}
+            </TextEditContextMenu>
+            <div className="agent-composer__bar">
               <button
                 type="button"
-                className="agent-workspace__icon-btn"
+                className="agent-composer__tool"
                 disabled={importAttachBusy}
                 title={t("agent.import.attachFile")}
                 aria-label={t("agent.import.attachFile")}
-                onClick={() => {
-                  void (async () => {
-                    setImportAttachBusy(true);
-                    try {
-                      const selected = await open({
-                        multiple: false,
-                        filters: [
-                          {
-                              name: t("writing.import.fileFilter"),
-                              extensions: [
-                                "txt",
-                                "md",
-                                "markdown",
-                                "docx",
-                                "pdf",
-                              ],
-                            },
-                        ],
-                      });
-                      if (selected === null) {
-                        return;
-                      }
-                      const path = Array.isArray(selected)
-                        ? selected[0]
-                        : selected;
-                      if (!path) {
-                        return;
-                      }
-                      if (stagedImport) {
-                        void importDiscard(stagedImport.id).catch(
-                          () => undefined,
-                        );
-                      }
-                      const view = await importParsePath(path);
-                      setStagedImport(view);
-                    } catch {
-                      setAskError(
-                        new AppError(
-                          "VALIDATION",
-                          t("writing.import.parseFailed"),
-                        ),
-                      );
-                    } finally {
-                      setImportAttachBusy(false);
-                    }
-                  })();
-                }}
+                onClick={() => void attachImportFile()}
               >
                 <Icon name="paperclip" size={16} />
               </button>
-            </div>
-            {askLoading ? (
-              <div className="agent-workspace__footer-send">
+              {askLoading ? (
                 <button
                   type="button"
-                  className="button--primary"
+                  className="button--primary agent-composer__send"
                   onClick={handleCancelTask}
                   aria-label={t("agent.workspace.cancelAria")}
                 >
                   {t("agent.workspace.cancel")}
                 </button>
-              </div>
-            ) : query.trim() ? (
-              <div className="agent-workspace__footer-send">
+              ) : query.trim() ? (
                 <button
                   type="submit"
-                  className="button--primary"
+                  className="button--primary agent-composer__send"
                   disabled={!submitEnabled}
                 >
                   {t("agent.workspace.submit")}
                 </button>
-              </div>
-            ) : null}
+              ) : null}
+            </div>
           </div>
         </form>
       </div>

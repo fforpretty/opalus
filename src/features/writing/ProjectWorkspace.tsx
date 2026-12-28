@@ -48,6 +48,11 @@ type ProjectWorkspaceProps = {
     projectId: string;
     chapterId: string;
   }) => void;
+  onAttachChapterToAgent?: (chapter: {
+    projectId: string;
+    chapterId: string;
+    title: string;
+  }) => void;
 };
 
 export function ProjectWorkspace({
@@ -58,6 +63,7 @@ export function ProjectWorkspace({
   onInitialChapterApplied,
   onWritingChapterChange,
   onAddSelectionToChat,
+  onAttachChapterToAgent,
 }: ProjectWorkspaceProps) {
   const translate = useT();
   const [selectedChapter, setSelectedChapter] = useState<ChapterSummary | null>(
@@ -463,6 +469,7 @@ export function ProjectWorkspace({
             }
             startWritingBusy={draftBusy}
             onAddSelectionToChat={onAddSelectionToChat}
+            onAttachChapterToAgent={onAttachChapterToAgent}
             onOpenKnowledgeEntry={onOpenKnowledgeEntry}
           />
         }

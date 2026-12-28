@@ -125,6 +125,12 @@ pub struct StartAgentTaskInput {
     /// Optional knowledge entry ids to inject as focused saved materials (max 3).
     #[serde(default)]
     pub focused_entry_ids: Vec<String>,
+    /// Optional workspace scratch-note ids to inject as focused materials (max 3).
+    #[serde(default)]
+    pub focused_scratch_note_ids: Vec<String>,
+    /// Optional workspace story-brief ids to inject as focused materials (max 3).
+    #[serde(default)]
+    pub focused_story_brief_ids: Vec<String>,
     /// When false (default), WRITE tools create_relationship / delete_relationship
     /// are not offered to the model. SAFE list_relationships remains available.
     #[serde(default)]

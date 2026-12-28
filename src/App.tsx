@@ -3,8 +3,10 @@ import {
   AgentWorkspace,
   type AgentWorkspaceHandle,
 } from "./features/agent/AgentWorkspace";
+import type { AgentBriefAttach } from "./features/agent/agentBriefAttach";
 import type { AgentChapterAttach } from "./features/agent/agentChapterAttach";
 import type { AgentKnowledgeAttach } from "./features/agent/agentKnowledgeAttach";
+import type { AgentScratchAttach } from "./features/agent/agentScratchAttach";
 import {
   applyRouteWorkspaceProjectId,
   clearAfterProjectDeleted,
@@ -12,6 +14,7 @@ import {
   clearAfterRestoreSuccess,
   type AgentProjectContextState,
 } from "./features/agent/agentContext";
+import { setAndPersistAgentPanelExpanded } from "./features/agent/agentPanelStore";
 import { installWorkspaceSaveShortcut } from "./features/workspaceSaveShortcut";
 import { installWorkspaceSearchShortcut } from "./features/workspaceSearchShortcut";
 import { installAppCloseGuard } from "./features/writing/appCloseGuard";
@@ -88,6 +91,11 @@ export function App() {
   /** Open Knowledge entry for Agent default / “add current entry”. */
   const [currentKnowledgeEntry, setCurrentKnowledgeEntry] =
     useState<AgentKnowledgeAttach | null>(null);
+  /** Selected 随记 / 简纲 in the docked panel for Agent attach. */
+  const [currentScratchNote, setCurrentScratchNote] =
+    useState<AgentScratchAttach | null>(null);
+  const [currentStoryBrief, setCurrentStoryBrief] =
+    useState<AgentBriefAttach | null>(null);
   const agentWorkspaceRef = useRef<AgentWorkspaceHandle>(null);
 
   useEffect(() => installAppCloseGuard(), []);
@@ -119,8 +127,20 @@ export function App() {
     setLastSimulationWorkspaceProjectId(null);
     setCurrentWritingChapter(null);
     setCurrentKnowledgeEntry(null);
+    setCurrentScratchNote(null);
+    setCurrentStoryBrief(null);
     setRestoreGeneration((generation) => generation + 1);
     setActivePage("settings");
+  }
+
+  function revealAgentAfterAttach(ok: boolean) {
+    if (!ok) {
+      return;
+    }
+    setAndPersistAgentPanelExpanded(true);
+    window.requestAnimationFrame(() => {
+      agentWorkspaceRef.current?.focusInput();
+    });
   }
 
   function handleAddSelectionToChat(input: {
@@ -129,12 +149,47 @@ export function App() {
     projectId: string;
     chapterId: string;
   }) {
-    const ok = agentWorkspaceRef.current?.attachTextSelection(input) ?? false;
-    if (ok) {
-      window.requestAnimationFrame(() => {
-        agentWorkspaceRef.current?.focusInput();
-      });
-    }
+    revealAgentAfterAttach(
+      agentWorkspaceRef.current?.attachTextSelection(input) ?? false,
+    );
+  }
+
+  function handleAttachChapterToAgent(chapter: {
+    projectId: string;
+    chapterId: string;
+    title: string;
+  }) {
+    revealAgentAfterAttach(
+      agentWorkspaceRef.current?.attachChapter(chapter) ?? false,
+    );
+  }
+
+  function handleAttachKnowledgeToAgent(entry: {
+    projectId: string;
+    entryId: string;
+    title: string;
+  }) {
+    revealAgentAfterAttach(
+      agentWorkspaceRef.current?.attachKnowledgeEntry(entry) ?? false,
+    );
+  }
+
+  function handleAttachScratchToAgent(note: {
+    noteId: string;
+    title: string;
+  }) {
+    revealAgentAfterAttach(
+      agentWorkspaceRef.current?.attachScratchNote(note) ?? false,
+    );
+  }
+
+  function handleAttachBriefToAgent(brief: {
+    briefId: string;
+    title: string;
+  }) {
+    revealAgentAfterAttach(
+      agentWorkspaceRef.current?.attachStoryBrief(brief) ?? false,
+    );
   }
 
   /**
@@ -369,12 +424,20 @@ export function App() {
         activePage={activePage}
         onNavigate={(page) => void handleNavigate(page)}
         navigationLocked={restoreBusy}
+        onScratchBriefSelectionChange={(selection) => {
+          setCurrentScratchNote(selection.note);
+          setCurrentStoryBrief(selection.brief);
+        }}
+        onAttachScratchToAgent={handleAttachScratchToAgent}
+        onAttachBriefToAgent={handleAttachBriefToAgent}
         agentPanel={
           <AgentWorkspace
             ref={agentWorkspaceRef}
             restoreGeneration={restoreGeneration}
             currentWritingChapter={currentWritingChapter}
             currentKnowledgeEntry={currentKnowledgeEntry}
+            currentScratchNote={currentScratchNote}
+            currentStoryBrief={currentStoryBrief}
             boundProjectId={projectContext.agentBoundProjectId}
             onOpenWritingProject={openWritingProject}
             onOpenChapter={openWritingChapter}
@@ -406,6 +469,8 @@ export function App() {
           onWritingChapterChange: setCurrentWritingChapter,
           onKnowledgeEntryChange: setCurrentKnowledgeEntry,
           onAddSelectionToChat: handleAddSelectionToChat,
+          onAttachChapterToAgent: handleAttachChapterToAgent,
+          onAttachKnowledgeToAgent: handleAttachKnowledgeToAgent,
           onProjectDeleted: handleProjectDeleted,
           onProjectNotFound: handleProjectNotFound,
           onRestoreSucceeded: handleRestoreSucceeded,
@@ -447,6 +512,16 @@ type PageCallbacks = {
     projectId: string;
     chapterId: string;
   }) => void;
+  onAttachChapterToAgent: (chapter: {
+    projectId: string;
+    chapterId: string;
+    title: string;
+  }) => void;
+  onAttachKnowledgeToAgent: (entry: {
+    projectId: string;
+    entryId: string;
+    title: string;
+  }) => void;
   onProjectDeleted: (deletedProjectId: string) => void;
   onProjectNotFound: (failedProjectId: string) => void;
   onRestoreSucceeded: () => void;
@@ -475,6 +550,7 @@ function renderPage(page: AppPage, callbacks: PageCallbacks) {
           }
           onWritingChapterChange={callbacks.onWritingChapterChange}
           onAddSelectionToChat={callbacks.onAddSelectionToChat}
+          onAttachChapterToAgent={callbacks.onAttachChapterToAgent}
           onProjectDeleted={callbacks.onProjectDeleted}
           onProjectNotFound={callbacks.onProjectNotFound}
           onOpenKnowledgeEntry={(projectId, entryId) =>
@@ -495,6 +571,7 @@ function renderPage(page: AppPage, callbacks: PageCallbacks) {
           onProjectDeleted={callbacks.onProjectDeleted}
           onProjectNotFound={callbacks.onProjectNotFound}
           onKnowledgeEntryChange={callbacks.onKnowledgeEntryChange}
+          onAttachKnowledgeToAgent={callbacks.onAttachKnowledgeToAgent}
         />
       );
     case "simulation":

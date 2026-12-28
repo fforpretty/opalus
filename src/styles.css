@@ -3101,6 +3101,14 @@ body.is-tree-reordering * {
   margin-bottom: var(--space-md);
 }
 
+.editor-header__lead {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
 .editor-title {
   margin: 0;
   min-width: 0;
@@ -3111,6 +3119,10 @@ body.is-tree-reordering * {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.editor-header__lead .editor-title {
+  flex: 0 1 auto;
 }
 
 .editor-title--muted {
@@ -4958,7 +4970,7 @@ body.is-tree-reordering * {
 
 .agent-workspace__header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-md);
   flex: 0 0 auto;
@@ -4970,10 +4982,9 @@ body.is-tree-reordering * {
 
 .agent-workspace__header-text {
   display: flex;
-  flex-direction: row;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0.45rem 0.55rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
   min-width: 0;
 }
 
@@ -4990,6 +5001,13 @@ body.is-tree-reordering * {
   font-weight: 600;
   letter-spacing: 0.04em;
   color: var(--text);
+}
+
+.agent-workspace__lead {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--text-muted);
 }
 
 .agent-workspace__text-action {
@@ -5724,82 +5742,109 @@ body.is-tree-reordering * {
   background: var(--color-bg);
 }
 
-.agent-workspace__input-label {
-  display: block;
-  margin: 0;
-}
-
-.agent-workspace__footer textarea {
-  width: 100%;
+/* Agent composer shell: paperclip + send live inside the bordered box. */
+.agent-composer {
+  display: flex;
+  flex-direction: column;
+  min-height: 7.25rem;
+  max-height: 14rem;
+  overflow: hidden;
   resize: vertical;
-  min-height: 4.5rem;
-  max-height: 10rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface-raised);
-  padding: var(--space-lg) var(--space-xl);
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.agent-composer:focus-within {
+  border-color: var(--color-cta);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-cta) 18%, transparent);
+}
+
+.agent-composer__field {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+}
+
+.agent-composer__input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-height: 4.25rem;
+  resize: none;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  padding: 0.75rem 0.85rem 0.35rem;
   font: inherit;
   font-size: 0.9rem;
   line-height: 1.55;
   color: var(--text);
-  box-shadow: var(--shadow-sm);
+  box-shadow: none;
 }
 
-.agent-workspace__footer textarea:focus-visible {
-  border-color: var(--color-cta);
+.agent-composer__input:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-cta) 18%, transparent);
+  box-shadow: none;
 }
 
-.agent-workspace__footer-actions {
+.agent-composer__bar {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
   justify-content: space-between;
+  gap: 0.5rem;
+  flex: 0 0 auto;
+  padding: 0.15rem 0.4rem 0.4rem;
 }
 
-.agent-workspace__footer-tools {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-}
-
-.agent-workspace__footer-send {
-  display: flex;
-  align-items: center;
-  margin-left: auto;
-}
-
-.agent-workspace__icon-btn {
+.agent-composer__tool {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.1rem;
-  height: 2.1rem;
+  width: 1.9rem;
+  height: 1.9rem;
   margin: 0;
   padding: 0;
-  border: 1px solid transparent;
+  border: none;
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease;
 }
 
-.agent-workspace__icon-btn:hover:not(:disabled),
-.agent-workspace__icon-btn:focus-visible {
+.agent-composer__tool:hover:not(:disabled),
+.agent-composer__tool:focus-visible {
   color: var(--text);
   background: var(--color-hover);
+  outline: 2px solid color-mix(in srgb, var(--color-cta) 45%, transparent);
+  outline-offset: 1px;
 }
 
-.agent-workspace__icon-btn:disabled {
+.agent-composer__tool:disabled {
   opacity: 0.45;
-  background: transparent;
-  border-color: transparent;
   cursor: default;
 }
 
-.agent-workspace__footer-actions .button--primary {
+.agent-composer__send {
   min-width: 4.5rem;
+  margin-left: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-composer,
+  .agent-composer__tool {
+    transition: none;
+  }
 }
 
 .agent-chapter-attach {
@@ -8048,16 +8093,46 @@ button.agent-chapter-attach__chip-title:focus-visible {
   gap: 0.4rem;
 }
 
-.scratch-brief-title {
+.scratch-brief-title-field {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
   flex: 1;
   min-width: 0;
   border: 1px solid var(--color-border);
-  background: var(--surface-base, transparent);
-  border-radius: var(--radius-sm);
-  padding: 0.4rem 0.55rem;
+  background: var(--color-surface-raised, var(--surface-base, transparent));
+  border-radius: var(--radius-md);
+  padding: 0.15rem 0.25rem 0.15rem 0.55rem;
+}
+
+.scratch-brief-title-field:focus-within {
+  border-color: var(--color-cta);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-cta) 18%, transparent);
+}
+
+.scratch-brief-title-field__actions {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 0.05rem;
+}
+
+.scratch-brief-title {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  border-radius: 0;
+  padding: 0.3rem 0.35rem 0.3rem 0;
   font-size: 1rem;
   font-weight: 600;
   color: var(--color-ink);
+  box-shadow: none;
+}
+
+.scratch-brief-title:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 .scratch-brief-body {

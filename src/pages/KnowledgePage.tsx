@@ -61,6 +61,11 @@ type KnowledgePageProps = {
   onKnowledgeEntryChange?: (
     entry: { projectId: string; entryId: string; title: string } | null,
   ) => void;
+  onAttachKnowledgeToAgent?: (entry: {
+    projectId: string;
+    entryId: string;
+    title: string;
+  }) => void;
 };
 
 function entranceView(mode: EntranceMode): View {
@@ -76,6 +81,7 @@ export function KnowledgePage({
   onProjectDeleted,
   onProjectNotFound,
   onKnowledgeEntryChange,
+  onAttachKnowledgeToAgent,
 }: KnowledgePageProps) {
   const translate = useT();
   const [view, setView] = useState<View>(() =>
@@ -371,6 +377,7 @@ export function KnowledgePage({
           initialEntryId={pendingEntryId}
           onInitialEntryApplied={() => setPendingEntryId(null)}
           onKnowledgeEntryChange={onKnowledgeEntryChange}
+          onAttachKnowledgeToAgent={onAttachKnowledgeToAgent}
           onBack={() => {
             setView(entranceView(view.returnTo));
             setPendingEntryId(null);

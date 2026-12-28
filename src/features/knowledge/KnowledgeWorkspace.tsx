@@ -140,6 +140,11 @@ type KnowledgeWorkspaceProps = {
     entryId: string;
     title: string;
   } | null) => void;
+  onAttachKnowledgeToAgent?: (entry: {
+    projectId: string;
+    entryId: string;
+    title: string;
+  }) => void;
 };
 
 type TypeDialogState =
@@ -194,6 +199,7 @@ export function KnowledgeWorkspace({
   initialEntryId = null,
   onInitialEntryApplied,
   onKnowledgeEntryChange,
+  onAttachKnowledgeToAgent,
 }: KnowledgeWorkspaceProps) {
   const translate = useT();
   const projectWritable = project.status !== "archived";
@@ -2161,6 +2167,16 @@ export function KnowledgeWorkspace({
             customFieldDefinitions={customFieldDefinitions}
             projectWritable={projectWritable}
             editorFrozen={editorFrozen}
+            onAttachToAgent={
+              selectedEntryId && onAttachKnowledgeToAgent
+                ? () =>
+                    onAttachKnowledgeToAgent({
+                      projectId: project.id,
+                      entryId: selectedEntryId,
+                      title: draft?.name?.trim() || selectedEntryId,
+                    })
+                : undefined
+            }
             entryTags={entryTags}
             availableTags={availableTags}
             entryTagsLoading={entryTagsLoading}

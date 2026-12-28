@@ -60,6 +60,11 @@ type WritingPageProps = {
     projectId: string;
     chapterId: string;
   }) => void;
+  onAttachChapterToAgent?: (chapter: {
+    projectId: string;
+    chapterId: string;
+    title: string;
+  }) => void;
   /** App-owned: notify only after deleteProject succeeds (never archive). */
   onProjectDeleted?: (deletedProjectId: string) => void;
   /** App-owned: notify only for explicit getProject NOT_FOUND. */
@@ -75,6 +80,7 @@ export function WritingPage({
   onRememberWorkspaceProjectId,
   onWritingChapterChange,
   onAddSelectionToChat,
+  onAttachChapterToAgent,
   onProjectDeleted,
   onProjectNotFound,
   onOpenKnowledgeEntry,
@@ -325,6 +331,7 @@ export function WritingPage({
           }
           onWritingChapterChange={onWritingChapterChange}
           onAddSelectionToChat={onAddSelectionToChat}
+          onAttachChapterToAgent={onAttachChapterToAgent}
         />
       ) : (
         <p className="status">{translate("writing.projects.opening")}</p>
