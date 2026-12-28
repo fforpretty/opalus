@@ -121,7 +121,8 @@ export type VolumeWordCount = {
 export type RecentChapterStat = {
   id: string;
   title: string;
-  volume_id: string;
+  /** Null for independent body chapters (no volume). */
+  volume_id: string | null;
   word_count: number;
   status: "draft" | "in_progress" | "completed";
   updated_at: string;

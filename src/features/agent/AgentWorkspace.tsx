@@ -127,6 +127,10 @@ type AgentWorkspaceProps = {
     projectId: string,
     entryId: string,
   ) => Promise<boolean>;
+  onOpenSimulationSession: (
+    projectId: string,
+    sessionId: string,
+  ) => Promise<boolean>;
 };
 
 export const AgentWorkspace = forwardRef<
@@ -141,6 +145,7 @@ export const AgentWorkspace = forwardRef<
     onOpenWritingProject,
     onOpenChapter,
     onOpenKnowledgeEntry,
+    onOpenSimulationSession,
   },
   ref,
 ) {
@@ -155,9 +160,11 @@ export const AgentWorkspace = forwardRef<
   const onOpenWritingProjectRef = useRef(onOpenWritingProject);
   const onOpenChapterRef = useRef(onOpenChapter);
   const onOpenKnowledgeEntryRef = useRef(onOpenKnowledgeEntry);
+  const onOpenSimulationSessionRef = useRef(onOpenSimulationSession);
   onOpenWritingProjectRef.current = onOpenWritingProject;
   onOpenChapterRef.current = onOpenChapter;
   onOpenKnowledgeEntryRef.current = onOpenKnowledgeEntry;
+  onOpenSimulationSessionRef.current = onOpenSimulationSession;
 
   const [sessions, setSessions] = useState<AgentSessionSummary[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
@@ -502,8 +509,13 @@ export const AgentWorkspace = forwardRef<
         void onOpenWritingProjectRef.current(intent.projectId);
       } else if (intent.kind === "chapter") {
         void onOpenChapterRef.current(intent.projectId, intent.chapterId);
-      } else {
+      } else if (intent.kind === "knowledge_entry") {
         void onOpenKnowledgeEntryRef.current(intent.projectId, intent.entryId);
+      } else {
+        void onOpenSimulationSessionRef.current(
+          intent.projectId,
+          intent.sessionId,
+        );
       }
     }
   }

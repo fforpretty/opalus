@@ -13,6 +13,7 @@ mod protected;
 mod rewind;
 mod runtime;
 mod session;
+mod simulation_bridge;
 mod types;
 mod undo;
 mod write_execute;

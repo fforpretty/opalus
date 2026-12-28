@@ -51,6 +51,7 @@ import {
 } from "../../preferences/findCaseSensitiveStore";
 import { isImeCompositionKeyEvent } from "../workspaceSaveShortcut";
 import { EditorFindReplaceBar } from "./EditorFindReplaceBar";
+import { LinkUrlDialog } from "./LinkUrlDialog";
 import {
   renderTableBlockButton,
   tableCellEnterPlugin,
@@ -118,6 +119,7 @@ function MilkdownInner({
   /** Hide the floating chip while the context menu is open. */
   const contextMenuOpenRef = useRef(false);
   const [contextMenuOpen, setContextMenuOpen] = useState(false);
+  const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [findOpen, setFindOpen] = useState(false);
   const [findMode, setFindMode] = useState<"find" | "replace">("find");
   const [findQuery, setFindQuery] = useState("");
@@ -835,18 +837,7 @@ function MilkdownInner({
         <button
           type="button"
           disabled={!commandsEnabled}
-          onClick={() => {
-            const href = window.prompt(
-              translate("writing.toolbar.linkPrompt"),
-              "https://",
-            );
-            if (!href) {
-              return;
-            }
-            runCommand((editor) =>
-              editor.action(callCommand(toggleLinkCommand.key, { href })),
-            );
-          }}
+          onClick={() => setLinkDialogOpen(true)}
         >
           {translate("writing.toolbar.link")}
         </button>
@@ -863,6 +854,17 @@ function MilkdownInner({
           {translate("writing.toolbar.table")}
         </button>
       </div>
+      {linkDialogOpen ? (
+        <LinkUrlDialog
+          onCancel={() => setLinkDialogOpen(false)}
+          onSubmit={(href) => {
+            setLinkDialogOpen(false);
+            runCommand((editor) =>
+              editor.action(callCommand(toggleLinkCommand.key, { href })),
+            );
+          }}
+        />
+      ) : null}
       {findOpen ? (
         <EditorFindReplaceBar
           key={findFocusToken}

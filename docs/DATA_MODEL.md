@@ -54,7 +54,7 @@ Fields:
 | created_at | DATETIME | Creation time |
 | updated_at | DATETIME | Last modification time |
 
-A volume belongs to one project and contains multiple chapters. Listing and PDF export order volumes as front → body → back. User-created volumes are always `body`. Each project has at most one system front volume and one system back volume (created by `ensure_book_sections`); those cannot be deleted.
+A volume belongs to one project and contains multiple chapters. Listing and PDF export order volumes as front → body → back. User-created volumes are always `body`. Each project has at most one system front volume and one system back volume (created by `ensure_book_sections`); those cannot be deleted. Front/back **pages** (title page, copyright, TOC, …) are **not** auto-seeded — add them from the outline when needed.
 
 ### 2.3 Chapter
 

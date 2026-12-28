@@ -26,6 +26,31 @@ fn project_id_required_params() -> serde_json::Value {
     })
 }
 
+fn project_scoped_params(extra: serde_json::Value, required: &[&str]) -> serde_json::Value {
+    let mut props = serde_json::Map::new();
+    props.insert(
+        "project_id".into(),
+        json!({ "type": "string", "minLength": 1, "maxLength": 64 }),
+    );
+    if let Some(extra_obj) = extra.as_object() {
+        for (key, value) in extra_obj {
+            props.insert(key.clone(), value.clone());
+        }
+    }
+    let mut required_all: Vec<String> = vec!["project_id".into()];
+    for key in required {
+        if *key != "project_id" {
+            required_all.push((*key).to_string());
+        }
+    }
+    json!({
+        "type": "object",
+        "properties": props,
+        "required": required_all,
+        "additionalProperties": false
+    })
+}
+
 /// Build the Phase 7-D allowlist registry (SAFE tools only for Provider Schema).
 pub fn build_default_safe_registry() -> ToolRegistry {
     let mut registry = ToolRegistry::new();
@@ -295,6 +320,119 @@ pub fn default_safe_declarations() -> Vec<ToolDeclaration> {
             scope_class: ScopeClass::GlobalMetadata,
             requires_project: false,
         },
+        // ——— SAFE: Story Simulation structure (no turn driving) ———
+        ToolDeclaration {
+            id: ToolId::new("list_simulation_sessions"),
+            name: "list_simulation_sessions".into(),
+            description: "List Story Simulation sessions for a project (id, title, mode, status, timestamps). Does not include messages.".into(),
+            parameters: json!({
+                "type": "object",
+                "properties": {
+                    "project_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+                    "include_archived": {
+                        "type": "boolean",
+                        "description": "When true, include archived sessions."
+                    }
+                },
+                "required": ["project_id"],
+                "additionalProperties": false
+            }),
+            risk_tier: RiskTier::Safe,
+            scope_class: ScopeClass::ProjectContent,
+            requires_project: true,
+        },
+        ToolDeclaration {
+            id: ToolId::new("get_simulation_session"),
+            name: "get_simulation_session".into(),
+            description: "Get one Simulation session metadata (title, mode, status, scene_brief, instructions, memory_mode, story_length). Not messages.".into(),
+            parameters: project_scoped_params(json!({
+                "session_id": { "type": "string", "minLength": 1, "maxLength": 64 }
+            }), &["session_id"]),
+            risk_tier: RiskTier::Safe,
+            scope_class: ScopeClass::ProjectContent,
+            requires_project: true,
+        },
+        ToolDeclaration {
+            id: ToolId::new("list_simulation_participants"),
+            name: "list_simulation_participants".into(),
+            description: "List cast participants for a Simulation session (id, display_name, role, knowledge_entry_id).".into(),
+            parameters: project_scoped_params(json!({
+                "session_id": { "type": "string", "minLength": 1, "maxLength": 64 }
+            }), &["session_id"]),
+            risk_tier: RiskTier::Safe,
+            scope_class: ScopeClass::ProjectContent,
+            requires_project: true,
+        },
+        ToolDeclaration {
+            id: ToolId::new("list_simulation_messages"),
+            name: "list_simulation_messages".into(),
+            description: "List messages in a Simulation session (id, speaker, status, truncated content). Read-only; does not send turns.".into(),
+            parameters: project_scoped_params(json!({
+                "session_id": { "type": "string", "minLength": 1, "maxLength": 64 }
+            }), &["session_id"]),
+            risk_tier: RiskTier::Safe,
+            scope_class: ScopeClass::ProjectContent,
+            requires_project: true,
+        },
+        ToolDeclaration {
+            id: ToolId::new("list_scene_memories"),
+            name: "list_scene_memories".into(),
+            description: "List confirmed session memories for a Simulation session (kind, content, subject).".into(),
+            parameters: project_scoped_params(json!({
+                "session_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+                "include_inactive_timeline": { "type": "boolean" }
+            }), &["session_id"]),
+            risk_tier: RiskTier::Safe,
+            scope_class: ScopeClass::ProjectContent,
+            requires_project: true,
+        },
+        ToolDeclaration {
+            id: ToolId::new("list_simulation_character_types"),
+            name: "list_simulation_character_types".into(),
+            description: "List knowledge types usable when picking Simulation cast characters for a project.".into(),
+            parameters: project_id_required_params(),
+            risk_tier: RiskTier::Safe,
+            scope_class: ScopeClass::ProjectContent,
+            requires_project: true,
+        },
+        ToolDeclaration {
+            id: ToolId::new("list_simulation_character_candidates"),
+            name: "list_simulation_character_candidates".into(),
+            description: "List knowledge entries that can be added as Simulation participants. Prefer project scope; set library=true to search the Knowledge Library.".into(),
+            parameters: json!({
+                "type": "object",
+                "properties": {
+                    "project_id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64,
+                        "description": "Required when library is false."
+                    },
+                    "library": {
+                        "type": "boolean",
+                        "description": "When true, search across projects (project_id optional filter)."
+                    },
+                    "type_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+                    "type_name": { "type": "string", "minLength": 1, "maxLength": 100 },
+                    "query": { "type": "string", "maxLength": 200 }
+                },
+                "additionalProperties": false
+            }),
+            risk_tier: RiskTier::Safe,
+            scope_class: ScopeClass::ProjectContent,
+            requires_project: false,
+        },
+        ToolDeclaration {
+            id: ToolId::new("open_simulation_session"),
+            name: "open_simulation_session".into(),
+            description: "Navigate the OPALUS UI to open a Story Simulation session. Use when the user asks to open 演绎 / Simulation. Does not send turns.".into(),
+            parameters: project_scoped_params(json!({
+                "session_id": { "type": "string", "minLength": 1, "maxLength": 64 }
+            }), &["session_id"]),
+            risk_tier: RiskTier::Safe,
+            scope_class: ScopeClass::ProjectContent,
+            requires_project: true,
+        },
     ]
 }
 
@@ -316,31 +454,6 @@ pub fn build_default_agent_registry() -> ToolRegistry {
             .expect("default mutating tool ids must be unique");
     }
     registry
-}
-
-fn project_scoped_params(extra: serde_json::Value, required: &[&str]) -> serde_json::Value {
-    let mut props = serde_json::Map::new();
-    props.insert(
-        "project_id".into(),
-        json!({ "type": "string", "minLength": 1, "maxLength": 64 }),
-    );
-    if let Some(extra_obj) = extra.as_object() {
-        for (key, value) in extra_obj {
-            props.insert(key.clone(), value.clone());
-        }
-    }
-    let mut required_all: Vec<String> = vec!["project_id".into()];
-    for key in required {
-        if *key != "project_id" {
-            required_all.push((*key).to_string());
-        }
-    }
-    json!({
-        "type": "object",
-        "properties": props,
-        "required": required_all,
-        "additionalProperties": false
-    })
 }
 
 /// WRITE + DANGER + protected-content declarations (Phase 7-F/7-G/7-H).
@@ -722,6 +835,221 @@ pub fn default_mutating_declarations() -> Vec<ToolDeclaration> {
             scope_class: ScopeClass::ProjectContent,
             requires_project: true,
         },
+        // ——— WRITE: Story Simulation structure (no turn driving) ———
+        ToolDeclaration {
+            id: ToolId::new("create_simulation_session"),
+            name: "create_simulation_session".into(),
+            description: "Create a Story Simulation session (roleplay or scene). Does not send turns — the user plays in the Simulation UI.".into(),
+            parameters: project_scoped_params(json!({
+                "mode": {
+                    "type": "string",
+                    "enum": ["roleplay", "scene"],
+                    "description": "roleplay = character roleplay; scene = scene simulation."
+                },
+                "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+                "scene_brief": { "type": "string", "maxLength": 4000 },
+                "session_instructions": { "type": "string", "maxLength": 8000 },
+                "memory_mode": {
+                    "type": "string",
+                    "enum": ["inherit", "auto", "hybrid", "off"]
+                },
+                "story_length": {
+                    "type": "string",
+                    "enum": ["short", "medium", "long", "unlimited"],
+                    "description": "Scene only; ignored for roleplay."
+                },
+                "participant_entry_ids": {
+                    "type": "array",
+                    "items": { "type": "string", "minLength": 1, "maxLength": 64 },
+                    "description": "Knowledge entry ids to snapshot as NPC cast at create time."
+                },
+                "provider_model": { "type": "string", "maxLength": 200 },
+                "scene_location": { "type": "string", "maxLength": 500 },
+                "scene_time": { "type": "string", "maxLength": 500 },
+                "scene_atmosphere": { "type": "string", "maxLength": 500 },
+                "scene_background": { "type": "string", "maxLength": 2000 },
+                "scene_objective": { "type": "string", "maxLength": 2000 },
+                "scene_conflict": { "type": "string", "maxLength": 2000 },
+                "scene_constraints": { "type": "string", "maxLength": 2000 }
+            }), &["mode", "title"]),
+            risk_tier: RiskTier::Write,
+            scope_class: ScopeClass::ProjectContent,
+            requires_project: true,
+        },
+        ToolDeclaration {
+            id: ToolId::new("update_simulation_session"),
+            name: "update_simulation_session".into(),
+            description: "Update a Simulation session's title, brief, instructions, memory_mode, story_length, or scene settings. Active sessions only.".into(),
+            parameters: project_scoped_params(json!({
+                "session_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+                "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+                "scene_brief": { "type": "string", "maxLength": 4000 },
+                "session_instructions": { "type": "string", "maxLength": 8000 },
+                "memory_mode": {
+                    "type": "string",
+                    "enum": ["inherit", "auto", "hybrid", "off"]
+                },
+                "story_length": {
+                    "type": "string",
+                    "enum": ["short", "medium", "long", "unlimited"]
+                },
+                "provider_model": { "type": "string", "maxLength": 200 },
+                "scene_location": { "type": "string", "maxLength": 500 },
+                "scene_time": { "type": "string", "maxLength": 500 },
+                "scene_atmosphere": { "type": "string", "maxLength": 500 },
+                "scene_background": { "type": "string", "maxLength": 2000 },
+                "scene_objective": { "type": "string", "maxLength": 2000 },
+                "scene_conflict": { "type": "string", "maxLength": 2000 },
+                "scene_constraints": { "type": "string", "maxLength": 2000 }
+            }), &["session_id"]),
+            risk_tier: RiskTier::Write,
+            scope_class: ScopeClass::ProjectContent,
+            requires_project: true,
+        },
+        ToolDeclaration {
+            id: ToolId::new("archive_simulation_session"),
+            name: "archive_simulation_session".into(),
+            description: "Archive a Simulation session (hides from Active list).".into(),
+            parameters: project_scoped_params(json!({
+                "session_id": { "type": "string", "minLength": 1, "maxLength": 64 }
+            }), &["session_id"]),
+            risk_tier: RiskTier::Write,
+            scope_class: ScopeClass::ProjectContent,
+            requires_project: true,
+        },
+        ToolDeclaration {
+            id: ToolId::new("unarchive_simulation_session"),
+            name: "unarchive_simulation_session".into(),
+            description: "Restore an archived Simulation session to Active.".into(),
+            parameters: project_scoped_params(json!({
+                "session_id": { "type": "string", "minLength": 1, "maxLength": 64 }
+            }), &["session_id"]),
+            risk_tier: RiskTier::Write,
+            scope_class: ScopeClass::ProjectContent,
+            requires_project: true,
+        },
+        ToolDeclaration {
+            id: ToolId::new("create_simulation_participant"),
+            name: "create_simulation_participant".into(),
+            description: "Add a knowledge entry as an NPC participant (snapshot) in a Simulation session.".into(),
+            parameters: project_scoped_params(json!({
+                "session_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+                "knowledge_entry_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+                "display_name": { "type": "string", "minLength": 1, "maxLength": 200 }
+            }), &["session_id", "knowledge_entry_id"]),
+            risk_tier: RiskTier::Write,
+            scope_class: ScopeClass::ProjectContent,
+            requires_project: true,
+        },
+        ToolDeclaration {
+            id: ToolId::new("update_simulation_participant"),
+            name: "update_simulation_participant".into(),
+            description: "Update a Simulation participant's session-local display name / summary / content (does not write back to Knowledge).".into(),
+            parameters: project_scoped_params(json!({
+                "participant_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+                "display_name": { "type": "string", "minLength": 1, "maxLength": 200 },
+                "summary": { "type": "string", "maxLength": 4000 },
+                "content": { "type": "string", "maxLength": 8000 },
+                "custom_fields": {
+                    "type": "string",
+                    "maxLength": 8000,
+                    "description": "Optional JSON object replacing snapshot custom_fields."
+                }
+            }), &["participant_id", "display_name"]),
+            risk_tier: RiskTier::Write,
+            scope_class: ScopeClass::ProjectContent,
+            requires_project: true,
+        },
+        ToolDeclaration {
+            id: ToolId::new("refresh_simulation_participant"),
+            name: "refresh_simulation_participant".into(),
+            description: "Re-snapshot a participant from its linked knowledge entry (non-undoable).".into(),
+            parameters: project_scoped_params(json!({
+                "participant_id": { "type": "string", "minLength": 1, "maxLength": 64 }
+            }), &["participant_id"]),
+            risk_tier: RiskTier::Write,
+            scope_class: ScopeClass::ProjectContent,
+            requires_project: true,
+        },
+        ToolDeclaration {
+            id: ToolId::new("upsert_simulation_user_avatar"),
+            name: "upsert_simulation_user_avatar".into(),
+            description: "Create or replace the Roleplay player identity (user_avatar). Import from knowledge_entry_id or pass freeform display_name/summary/content. Non-undoable.".into(),
+            parameters: project_scoped_params(json!({
+                "session_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+                "knowledge_entry_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+                "display_name": { "type": "string", "minLength": 1, "maxLength": 200 },
+                "summary": { "type": "string", "maxLength": 4000 },
+                "content": { "type": "string", "maxLength": 8000 },
+                "custom_fields": { "type": "string", "maxLength": 8000 }
+            }), &["session_id"]),
+            risk_tier: RiskTier::Write,
+            scope_class: ScopeClass::ProjectContent,
+            requires_project: true,
+        },
+        ToolDeclaration {
+            id: ToolId::new("create_scene_memory"),
+            name: "create_scene_memory".into(),
+            description: "Create a confirmed session memory bound to an active complete assistant message.".into(),
+            parameters: project_scoped_params(json!({
+                "session_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+                "kind": {
+                    "type": "string",
+                    "enum": ["event", "fact", "object", "decision"]
+                },
+                "content": { "type": "string", "minLength": 1, "maxLength": 500 },
+                "subject": { "type": "string", "maxLength": 200 },
+                "source_assistant_message_id": { "type": "string", "minLength": 1, "maxLength": 64 }
+            }), &["session_id", "kind", "content", "source_assistant_message_id"]),
+            risk_tier: RiskTier::Write,
+            scope_class: ScopeClass::ProjectContent,
+            requires_project: true,
+        },
+        ToolDeclaration {
+            id: ToolId::new("update_scene_memory"),
+            name: "update_scene_memory".into(),
+            description: "Update a confirmed session memory's kind/content/subject.".into(),
+            parameters: project_scoped_params(json!({
+                "memory_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+                "kind": {
+                    "type": "string",
+                    "enum": ["event", "fact", "object", "decision"]
+                },
+                "content": { "type": "string", "minLength": 1, "maxLength": 500 },
+                "subject": { "type": "string", "maxLength": 200 }
+            }), &["memory_id", "kind", "content"]),
+            risk_tier: RiskTier::Write,
+            scope_class: ScopeClass::ProjectContent,
+            requires_project: true,
+        },
+        ToolDeclaration {
+            id: ToolId::new("confirm_scene_memory_candidate"),
+            name: "confirm_scene_memory_candidate".into(),
+            description: "Confirm a pending AI memory candidate into a session memory (non-undoable).".into(),
+            parameters: project_scoped_params(json!({
+                "candidate_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+                "kind": {
+                    "type": "string",
+                    "enum": ["event", "fact", "object", "decision"]
+                },
+                "content": { "type": "string", "minLength": 1, "maxLength": 500 },
+                "subject": { "type": "string", "maxLength": 200 }
+            }), &["candidate_id"]),
+            risk_tier: RiskTier::Write,
+            scope_class: ScopeClass::ProjectContent,
+            requires_project: true,
+        },
+        ToolDeclaration {
+            id: ToolId::new("dismiss_scene_memory_candidate"),
+            name: "dismiss_scene_memory_candidate".into(),
+            description: "Dismiss a pending AI memory candidate (non-undoable).".into(),
+            parameters: project_scoped_params(json!({
+                "candidate_id": { "type": "string", "minLength": 1, "maxLength": 64 }
+            }), &["candidate_id"]),
+            risk_tier: RiskTier::Write,
+            scope_class: ScopeClass::ProjectContent,
+            requires_project: true,
+        },
         // ——— DANGER: deletes (7-H; preview + strong confirm) ———
         ToolDeclaration {
             id: ToolId::new("delete_tag"),
@@ -765,6 +1093,39 @@ pub fn default_mutating_declarations() -> Vec<ToolDeclaration> {
             scope_class: ScopeClass::ProjectContent,
             requires_project: true,
         },
+        ToolDeclaration {
+            id: ToolId::new("delete_simulation_session"),
+            name: "delete_simulation_session".into(),
+            description: "Permanently delete a Simulation session and its messages/cast/memories (destructive).".into(),
+            parameters: project_scoped_params(json!({
+                "session_id": { "type": "string", "minLength": 1, "maxLength": 64 }
+            }), &["session_id"]),
+            risk_tier: RiskTier::Danger,
+            scope_class: ScopeClass::ProjectContent,
+            requires_project: true,
+        },
+        ToolDeclaration {
+            id: ToolId::new("delete_simulation_participant"),
+            name: "delete_simulation_participant".into(),
+            description: "Remove a participant from a Simulation session (destructive).".into(),
+            parameters: project_scoped_params(json!({
+                "participant_id": { "type": "string", "minLength": 1, "maxLength": 64 }
+            }), &["participant_id"]),
+            risk_tier: RiskTier::Danger,
+            scope_class: ScopeClass::ProjectContent,
+            requires_project: true,
+        },
+        ToolDeclaration {
+            id: ToolId::new("delete_scene_memory"),
+            name: "delete_scene_memory".into(),
+            description: "Soft-delete a confirmed session memory (destructive).".into(),
+            parameters: project_scoped_params(json!({
+                "memory_id": { "type": "string", "minLength": 1, "maxLength": 64 }
+            }), &["memory_id"]),
+            risk_tier: RiskTier::Danger,
+            scope_class: ScopeClass::ProjectContent,
+            requires_project: true,
+        },
     ]
 }
 
@@ -776,7 +1137,7 @@ mod tests {
     #[test]
     fn default_registry_is_all_safe_and_unique() {
         let reg = build_default_safe_registry();
-        assert_eq!(reg.len(), 14);
+        assert_eq!(reg.len(), 22);
         for d in reg.iter() {
             assert_eq!(d.risk_tier, RiskTier::Safe);
         }
@@ -791,10 +1152,17 @@ mod tests {
             "list_relationships",
             "open_chapter",
             "open_knowledge_entry",
+            "list_simulation_sessions",
+            "get_simulation_session",
+            "list_simulation_participants",
+            "list_simulation_messages",
+            "list_scene_memories",
+            "list_simulation_character_types",
+            "open_simulation_session",
         ];
         for id in project_tools {
             let d = reg.get_str(id).unwrap();
-            assert!(d.requires_project);
+            assert!(d.requires_project, "{id}");
             assert_eq!(d.scope_class, ScopeClass::ProjectContent);
         }
         assert!(!reg.get_str("list_projects").unwrap().requires_project);
@@ -807,12 +1175,44 @@ mod tests {
             .get_str("get_staged_import_summary")
             .unwrap()
             .requires_project);
+        assert!(!reg
+            .get_str("list_simulation_character_candidates")
+            .unwrap()
+            .requires_project);
+        assert!(reg.get_str("create_simulation_session").is_none());
     }
 
     #[test]
     fn provider_callable_matches_all_default_safe() {
         let reg = build_default_safe_registry();
-        assert_eq!(reg.provider_callable_declarations().len(), 14);
+        assert_eq!(reg.provider_callable_declarations().len(), 22);
+    }
+
+    #[test]
+    fn agent_registry_includes_simulation_structure_tools() {
+        let reg = build_default_agent_registry();
+        for id in [
+            "open_simulation_session",
+            "create_simulation_session",
+            "archive_simulation_session",
+            "delete_simulation_session",
+            "create_simulation_participant",
+            "create_scene_memory",
+            "delete_scene_memory",
+        ] {
+            assert!(reg.get_str(id).is_some(), "missing {id}");
+        }
+        assert_eq!(
+            reg.get_str("delete_simulation_session").unwrap().risk_tier,
+            RiskTier::Danger
+        );
+        assert_eq!(
+            reg.get_str("create_simulation_session").unwrap().risk_tier,
+            RiskTier::Write
+        );
+        // Turn driving stays out of Agent.
+        assert!(reg.get_str("simulation_send_turn").is_none());
+        assert!(reg.get_str("send_simulation_turn").is_none());
     }
 
     #[test]

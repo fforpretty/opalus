@@ -40,6 +40,13 @@ type SimulationPageProps = {
    * unless the user explicitly returned to the list.
    */
   restoreProjectId?: string | null;
+  /** Agent navigation: open this project + session once. */
+  focusSession?: {
+    projectId: string;
+    sessionId: string;
+    generation: number;
+  } | null;
+  onFocusSessionConsumed?: () => void;
   /** Reports Main route workspace project only (null = not in a project view). */
   onWorkspaceProjectIdChange?: (projectId: string | null) => void;
   /**
@@ -57,6 +64,8 @@ type SimulationPageProps = {
 
 export function SimulationPage({
   restoreProjectId = null,
+  focusSession = null,
+  onFocusSessionConsumed,
   onWorkspaceProjectIdChange,
   onRememberWorkspaceProjectId,
   onProjectDeleted,
@@ -64,11 +73,15 @@ export function SimulationPage({
   onOpenKnowledgeEntry,
 }: SimulationPageProps) {
   const translate = useT();
-  const [view, setView] = useState<View>(() =>
-    restoreProjectId
-      ? { kind: "workspace", projectId: restoreProjectId }
-      : { kind: "list" },
-  );
+  const [view, setView] = useState<View>(() => {
+    if (focusSession?.projectId) {
+      return { kind: "workspace", projectId: focusSession.projectId };
+    }
+    if (restoreProjectId) {
+      return { kind: "workspace", projectId: restoreProjectId };
+    }
+    return { kind: "list" };
+  });
   const [projects, setProjects] = useState<Project[]>([]);
   const [workspaceProject, setWorkspaceProject] = useState<Project | null>(
     null,
@@ -106,6 +119,15 @@ export function SimulationPage({
       onWorkspaceProjectIdChangeRef.current?.(null);
     };
   }, []);
+
+  // Agent open_simulation_session: switch into the target project workspace.
+  useEffect(() => {
+    if (!focusSession?.projectId) {
+      return;
+    }
+    setView({ kind: "workspace", projectId: focusSession.projectId });
+    onRememberWorkspaceProjectIdRef.current?.(focusSession.projectId);
+  }, [focusSession?.projectId, focusSession?.sessionId, focusSession?.generation]);
 
   const refreshProjects = useCallback(async () => {
     setLoading(true);
@@ -280,6 +302,13 @@ export function SimulationPage({
         workspaceProject.id === view.projectId ? (
         <SimulationWorkspace
           project={workspaceProject}
+          focusSessionId={
+            focusSession && focusSession.projectId === workspaceProject.id
+              ? focusSession.sessionId
+              : null
+          }
+          focusSessionGeneration={focusSession?.generation ?? 0}
+          onFocusSessionConsumed={onFocusSessionConsumed}
           onBack={() => {
             setView({ kind: "list" });
             onRememberWorkspaceProjectId?.(null);

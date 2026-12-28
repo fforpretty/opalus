@@ -74,6 +74,12 @@ export function App() {
    */
   const [lastSimulationWorkspaceProjectId, setLastSimulationWorkspaceProjectId] =
     useState<string | null>(null);
+  /** Agent open_simulation_session: focus a session after switching to Simulation. */
+  const [simulationFocus, setSimulationFocus] = useState<{
+    projectId: string;
+    sessionId: string;
+    generation: number;
+  } | null>(null);
   /** Bumps only on Restore success; AgentWorkspace listens without remounting. */
   const [restoreGeneration, setRestoreGeneration] = useState(0);
   /** Open Writing chapter for Agent “add current chapter”. */
@@ -300,6 +306,43 @@ export function App() {
     return true;
   }
 
+  /** Open Simulation workspace and focus a session (Agent navigation). */
+  async function openSimulationSession(
+    projectId: string,
+    sessionId: string,
+  ): Promise<boolean> {
+    if (navigating || restoreBusy) {
+      return false;
+    }
+    if (activePage === "writing" || activePage === "knowledge") {
+      setNavigating(true);
+      try {
+        const allowed = await requestLeaveWorkspace();
+        if (!allowed) {
+          return false;
+        }
+      } finally {
+        setNavigating(false);
+      }
+    }
+    consumeKnowledgeDeepLink();
+    setKnowledgeDeepLinkState(null);
+    consumeWritingDeepLink();
+    setWritingDeepLinkState(null);
+    setLastSimulationWorkspaceProjectId(projectId);
+    setSimulationFocus((prev) => ({
+      projectId,
+      sessionId,
+      generation: (prev?.generation ?? 0) + 1,
+    }));
+    setActivePage("simulation");
+    return true;
+  }
+
+  function handleSimulationFocusConsumed() {
+    setSimulationFocus(null);
+  }
+
   function handleKnowledgeDeepLinkConsumed() {
     consumeKnowledgeDeepLink();
     setKnowledgeDeepLinkState(null);
@@ -336,6 +379,7 @@ export function App() {
             onOpenWritingProject={openWritingProject}
             onOpenChapter={openWritingChapter}
             onOpenKnowledgeEntry={openKnowledgeEntry}
+            onOpenSimulationSession={openSimulationSession}
           />
         }
       >
@@ -345,8 +389,10 @@ export function App() {
           lastWritingWorkspaceProjectId,
           lastKnowledgeWorkspaceProjectId,
           lastSimulationWorkspaceProjectId,
+          simulationFocus,
           onKnowledgeDeepLinkConsumed: handleKnowledgeDeepLinkConsumed,
           onWritingDeepLinkConsumed: handleWritingDeepLinkConsumed,
+          onSimulationFocusConsumed: handleSimulationFocusConsumed,
           onOpenKnowledgeEntry: openKnowledgeEntry,
           onOpenWritingChapter: openWritingChapter,
           onOpenWritingProject: openWritingProject,
@@ -378,8 +424,14 @@ type PageCallbacks = {
   lastWritingWorkspaceProjectId: string | null;
   lastKnowledgeWorkspaceProjectId: string | null;
   lastSimulationWorkspaceProjectId: string | null;
+  simulationFocus: {
+    projectId: string;
+    sessionId: string;
+    generation: number;
+  } | null;
   onKnowledgeDeepLinkConsumed: () => void;
   onWritingDeepLinkConsumed: () => void;
+  onSimulationFocusConsumed: () => void;
   onOpenKnowledgeEntry: (projectId: string, entryId: string) => Promise<boolean>;
   onOpenWritingChapter: (projectId: string, chapterId: string) => Promise<boolean>;
   onOpenWritingProject: (projectId: string) => Promise<boolean>;
@@ -449,6 +501,8 @@ function renderPage(page: AppPage, callbacks: PageCallbacks) {
       return (
         <SimulationPage
           restoreProjectId={callbacks.lastSimulationWorkspaceProjectId}
+          focusSession={callbacks.simulationFocus}
+          onFocusSessionConsumed={callbacks.onSimulationFocusConsumed}
           onWorkspaceProjectIdChange={callbacks.onWorkspaceProjectIdChange}
           onRememberWorkspaceProjectId={
             callbacks.onRememberSimulationWorkspaceProjectId

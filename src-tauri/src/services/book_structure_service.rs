@@ -1,4 +1,4 @@
-//! Book anatomy helpers: ensure front/back sections, seed defaults, generate TOC.
+//! Book anatomy helpers: ensure front/back sections, generate TOC.
 
 use rusqlite::Connection;
 use serde::Serialize;
@@ -17,10 +17,14 @@ use crate::time_util::utc_now_iso;
 pub struct BookSections {
     pub front_volume: Volume,
     pub back_volume: Volume,
+    /// Always false: title/copyright/TOC are opt-in via the outline menu (not auto-seeded).
     pub seeded_defaults: bool,
 }
 
-/// Ensure front/back section volumes exist; seed title page, copyright, and TOC once.
+/// Ensure front/back section volumes exist.
+///
+/// Does **not** create title page / copyright / TOC chapters — those are optional
+/// and can be added (or deleted) from the writing outline without being reseeded.
 pub fn ensure_book_sections(
     connection: &Connection,
     project_id: &str,
@@ -30,49 +34,12 @@ pub fn ensure_book_sections(
     let tx = connection.unchecked_transaction()?;
     let front = ensure_section_volume(&tx, project_id, VolumeMatter::Front, "Front Matter")?;
     let back = ensure_section_volume(&tx, project_id, VolumeMatter::Back, "Back Matter")?;
-
-    let mut seeded_defaults = false;
-    if chapter_repository::find_by_role(&tx, project_id, ChapterRole::TitlePage)?.is_none() {
-        insert_matter_chapter(
-            &tx,
-            project_id,
-            &front.id,
-            ChapterRole::TitlePage,
-            None,
-            seed_title_page_content(project_id, &tx)?,
-        )?;
-        seeded_defaults = true;
-    }
-    if chapter_repository::find_by_role(&tx, project_id, ChapterRole::Copyright)?.is_none() {
-        insert_matter_chapter(
-            &tx,
-            project_id,
-            &front.id,
-            ChapterRole::Copyright,
-            None,
-            String::new(),
-        )?;
-        seeded_defaults = true;
-    }
-    if chapter_repository::find_by_role(&tx, project_id, ChapterRole::Toc)?.is_none() {
-        let toc = generate_toc_markdown(&tx, project_id)?;
-        insert_matter_chapter(
-            &tx,
-            project_id,
-            &front.id,
-            ChapterRole::Toc,
-            None,
-            toc,
-        )?;
-        seeded_defaults = true;
-    }
-
     tx.commit()?;
 
     Ok(BookSections {
         front_volume: front,
         back_volume: back,
-        seeded_defaults,
+        seeded_defaults: false,
     })
 }
 
@@ -175,10 +142,7 @@ pub fn generate_toc_markdown(
     // No fixed-language heading — the TOC chapter title is localized in the UI.
     let mut lines = Vec::new();
 
-    if volumes.is_empty() {
-        return Ok(String::new());
-    }
-
+    // Independent body chapters (no volume) first — common for new drafts.
     let independent_roots: Vec<_> = body_chapters
         .iter()
         .filter(|c| c.volume_id.is_none() && c.parent_id.is_none())
@@ -190,7 +154,10 @@ pub fn generate_toc_markdown(
         lines.push(String::new());
     }
 
-    let show_volume_headings = volumes.len() > 1;
+    // Volume headings when more than one body volume, or when mixing with
+    // independent chapters (so volume groups stay distinguishable).
+    let show_volume_headings = volumes.len() > 1
+        || (!independent_roots.is_empty() && !volumes.is_empty());
     for volume in &volumes {
         if show_volume_headings {
             lines.push(format!("## {}", volume.title));
@@ -290,22 +257,14 @@ fn insert_matter_chapter(
     Ok(chapter.into_summary(role.allowed_matter()))
 }
 
-fn seed_title_page_content(
-    project_id: &str,
-    connection: &Connection,
-) -> Result<String, AppError> {
-    use crate::repositories::project_repository;
-    let name = project_repository::get_by_id(connection, project_id)?
-        .map(|p| p.name)
-        .unwrap_or_else(|| "Untitled".to_string());
-    Ok(format!("# {name}\n"))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::db;
-    use crate::models::{CreateChapterInput, CreateProjectInput, CreateVolumeInput, ProjectStatus};
+    use crate::models::{
+        CreateChapterInput, CreateMatterChapterInput, CreateProjectInput, CreateVolumeInput,
+        ProjectStatus,
+    };
     use crate::services::{chapter_service, project_service, volume_service};
 
     fn setup() -> Connection {
@@ -326,22 +285,49 @@ mod tests {
     }
 
     #[test]
-    fn ensure_creates_front_back_and_seeds_once() {
+    fn ensure_creates_front_back_without_default_pages() {
         let conn = setup();
         let project_id = seed_project(&conn);
         let first = ensure_book_sections(&conn, &project_id).expect("ensure");
         assert_eq!(first.front_volume.matter, VolumeMatter::Front);
         assert_eq!(first.back_volume.matter, VolumeMatter::Back);
-        assert!(first.seeded_defaults);
+        assert!(!first.seeded_defaults);
 
         let chapters = chapter_repository::list_summaries_by_project(&conn, &project_id).unwrap();
-        assert!(chapters.iter().any(|c| c.role == Some(ChapterRole::TitlePage)));
-        assert!(chapters.iter().any(|c| c.role == Some(ChapterRole::Copyright)));
-        assert!(chapters.iter().any(|c| c.role == Some(ChapterRole::Toc)));
+        assert!(chapters.iter().all(|c| c.role.is_none() || c.matter == VolumeMatter::Body));
+        assert!(!chapters.iter().any(|c| c.role == Some(ChapterRole::TitlePage)));
+        assert!(!chapters.iter().any(|c| c.role == Some(ChapterRole::Copyright)));
+        assert!(!chapters.iter().any(|c| c.role == Some(ChapterRole::Toc)));
 
         let second = ensure_book_sections(&conn, &project_id).expect("ensure again");
         assert!(!second.seeded_defaults);
         assert_eq!(first.front_volume.id, second.front_volume.id);
+    }
+
+    #[test]
+    fn deleted_front_pages_are_not_reseeded_on_ensure() {
+        let conn = setup();
+        let project_id = seed_project(&conn);
+        ensure_book_sections(&conn, &project_id).unwrap();
+        create_matter_chapter(
+            &conn,
+            CreateMatterChapterInput {
+                project_id: project_id.clone(),
+                role: ChapterRole::Copyright,
+                title: None,
+            },
+        )
+        .unwrap();
+        let chapters = chapter_repository::list_summaries_by_project(&conn, &project_id).unwrap();
+        let copyright = chapters
+            .iter()
+            .find(|c| c.role == Some(ChapterRole::Copyright))
+            .expect("copyright");
+        chapter_service::delete_chapter(&conn, &copyright.id).expect("delete");
+
+        ensure_book_sections(&conn, &project_id).unwrap();
+        let after = chapter_repository::list_summaries_by_project(&conn, &project_id).unwrap();
+        assert!(!after.iter().any(|c| c.role == Some(ChapterRole::Copyright)));
     }
 
     #[test]
@@ -390,6 +376,53 @@ mod tests {
     }
 
     #[test]
+    fn toc_generator_includes_independent_chapters_without_volumes() {
+        let conn = setup();
+        let project_id = seed_project(&conn);
+        ensure_book_sections(&conn, &project_id).unwrap();
+
+        let root = chapter_service::create_chapter(
+            &conn,
+            CreateChapterInput {
+                project_id: project_id.clone(),
+                volume_id: None,
+                parent_id: None,
+                title: "独立第一章".to_string(),
+                role: None,
+            },
+        )
+        .unwrap();
+        chapter_service::create_chapter(
+            &conn,
+            CreateChapterInput {
+                project_id: project_id.clone(),
+                volume_id: None,
+                parent_id: Some(root.id),
+                title: "小节".to_string(),
+                role: None,
+            },
+        )
+        .unwrap();
+        chapter_service::create_chapter(
+            &conn,
+            CreateChapterInput {
+                project_id: project_id.clone(),
+                volume_id: None,
+                parent_id: None,
+                title: "独立第二章".to_string(),
+                role: None,
+            },
+        )
+        .unwrap();
+
+        let md = generate_toc_markdown(&conn, &project_id).unwrap();
+        assert!(md.contains("- 独立第一章"), "{md}");
+        assert!(md.contains("小节"), "{md}");
+        assert!(md.contains("- 独立第二章"), "{md}");
+        assert!(!md.contains("## "), "no volume headings when volumes empty: {md}");
+    }
+
+    #[test]
     fn body_chapter_rejects_publishing_role() {
         let conn = setup();
         let project_id = seed_project(&conn);
@@ -424,6 +457,15 @@ mod tests {
         let conn = setup();
         let project_id = seed_project(&conn);
         ensure_book_sections(&conn, &project_id).unwrap();
+        create_matter_chapter(
+            &conn,
+            CreateMatterChapterInput {
+                project_id: project_id.clone(),
+                role: ChapterRole::Toc,
+                title: None,
+            },
+        )
+        .unwrap();
         let volume = volume_service::create_volume(
             &conn,
             CreateVolumeInput {

@@ -109,6 +109,28 @@ pub enum UndoInverse {
         relationship_type: String,
         description: String,
     },
+    SetSimulationSessionArchived {
+        session_id: String,
+        /// After undo: whether the session should be archived.
+        archived: bool,
+    },
+    RestoreSimulationSession {
+        session_id: String,
+        title: String,
+        scene_brief: String,
+        session_instructions: String,
+        memory_mode: String,
+        story_length: String,
+        provider_model: Option<String>,
+        /// Serialized SceneConfig JSON object.
+        scene_config_json: String,
+    },
+    RestoreSceneMemory {
+        memory_id: String,
+        memory_kind: String,
+        content: String,
+        subject: Option<String>,
+    },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -248,6 +270,108 @@ pub fn build_inverse(proposal: &Proposal, execution: &MutationExecution) -> Opti
             Some(UndoInverse::DeleteCreated {
                 entity_kind: "project".into(),
                 entity_id: id,
+            })
+        }
+        "create_simulation_session" => {
+            let id = payload.get("session_id")?.as_str()?.to_string();
+            Some(UndoInverse::DeleteCreated {
+                entity_kind: "simulation_session".into(),
+                entity_id: id,
+            })
+        }
+        "create_simulation_participant" => {
+            let id = payload.get("participant_id")?.as_str()?.to_string();
+            Some(UndoInverse::DeleteCreated {
+                entity_kind: "simulation_participant".into(),
+                entity_id: id,
+            })
+        }
+        "create_scene_memory" => {
+            let id = payload.get("memory_id")?.as_str()?.to_string();
+            Some(UndoInverse::DeleteCreated {
+                entity_kind: "scene_memory".into(),
+                entity_id: id,
+            })
+        }
+        "archive_simulation_session" => {
+            let id = payload
+                .get("session_id")
+                .or_else(|| proposal.arguments.get("session_id"))
+                .and_then(|v| v.as_str())?
+                .to_string();
+            Some(UndoInverse::SetSimulationSessionArchived {
+                session_id: id,
+                archived: false,
+            })
+        }
+        "unarchive_simulation_session" => {
+            let id = payload
+                .get("session_id")
+                .or_else(|| proposal.arguments.get("session_id"))
+                .and_then(|v| v.as_str())?
+                .to_string();
+            Some(UndoInverse::SetSimulationSessionArchived {
+                session_id: id,
+                archived: true,
+            })
+        }
+        "update_simulation_session" => {
+            let preview = proposal.preview.as_ref()?;
+            let before = preview.get("before")?;
+            let session_id = preview
+                .get("session_id")
+                .or_else(|| proposal.arguments.get("session_id"))
+                .and_then(|v| v.as_str())?
+                .to_string();
+            Some(UndoInverse::RestoreSimulationSession {
+                session_id,
+                title: before.get("title")?.as_str()?.to_string(),
+                scene_brief: before
+                    .get("scene_brief")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string(),
+                session_instructions: before
+                    .get("session_instructions")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string(),
+                memory_mode: before
+                    .get("memory_mode")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("inherit")
+                    .to_string(),
+                story_length: before
+                    .get("story_length")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("medium")
+                    .to_string(),
+                provider_model: before
+                    .get("provider_model")
+                    .and_then(|v| v.as_str())
+                    .map(str::to_string),
+                scene_config_json: before
+                    .get("scene_config")
+                    .map(|v| v.to_string())
+                    .unwrap_or_else(|| "{}".to_string()),
+            })
+        }
+        "update_scene_memory" => {
+            let preview = proposal.preview.as_ref()?;
+            let before = preview.get("before")?;
+            let memory_id = preview
+                .get("memory_id")
+                .or_else(|| proposal.arguments.get("memory_id"))
+                .and_then(|v| v.as_str())?
+                .to_string();
+            Some(UndoInverse::RestoreSceneMemory {
+                memory_id,
+                memory_kind: before.get("kind")?.as_str()?.to_string(),
+                content: before.get("content")?.as_str()?.to_string(),
+                subject: before
+                    .get("subject")
+                    .and_then(|v| v.as_str())
+                    .map(str::to_string),
             })
         }
         "apply_staged_import" => {
@@ -685,6 +809,11 @@ fn apply_inverse(
             "chapter" => chapter_service::delete_chapter(connection, entity_id),
             "project" => project_service::delete_project(connection, entity_id),
             "relationship" => relationship_service::delete_relationship(connection, entity_id),
+            "simulation_session" => crate::simulation::delete_session(connection, entity_id),
+            "simulation_participant" => {
+                crate::simulation::delete_participant(connection, entity_id)
+            }
+            "scene_memory" => crate::simulation::soft_delete_memory(connection, entity_id),
             other => Err(AppError::Validation(format!(
                 "unsupported undo entity_kind: {other}"
             ))),
@@ -856,6 +985,74 @@ fn apply_inverse(
                     "unsupported relationship endpoints for undo restore".into(),
                 ))
             }
+        }
+        UndoInverse::SetSimulationSessionArchived {
+            session_id,
+            archived,
+        } => {
+            if *archived {
+                crate::simulation::archive_session(connection, session_id).map(|_| ())
+            } else {
+                crate::simulation::unarchive_session(connection, session_id).map(|_| ())
+            }
+        }
+        UndoInverse::RestoreSimulationSession {
+            session_id,
+            title,
+            scene_brief,
+            session_instructions,
+            memory_mode,
+            story_length,
+            provider_model,
+            scene_config_json,
+        } => {
+            use crate::simulation::{
+                SceneConfig, SimulationMemoryMode, SimulationStoryLength,
+                UpdateSimulationSessionInput,
+            };
+            let memory_mode = SimulationMemoryMode::parse(memory_mode).ok_or_else(|| {
+                AppError::Validation(format!("invalid memory_mode in undo: {memory_mode}"))
+            })?;
+            let story_length = SimulationStoryLength::parse(story_length).ok_or_else(|| {
+                AppError::Validation(format!("invalid story_length in undo: {story_length}"))
+            })?;
+            let scene_config: SceneConfig =
+                serde_json::from_str(scene_config_json).unwrap_or_default();
+            crate::simulation::update_session(
+                connection,
+                UpdateSimulationSessionInput {
+                    id: session_id.clone(),
+                    title: title.clone(),
+                    scene_brief: Some(scene_brief.clone()),
+                    session_instructions: Some(session_instructions.clone()),
+                    scene_config: Some(scene_config),
+                    memory_mode: Some(memory_mode),
+                    story_length: Some(story_length),
+                    provider_model: Some(provider_model.clone().unwrap_or_default()),
+                },
+            )
+            .map(|_| ())
+        }
+        UndoInverse::RestoreSceneMemory {
+            memory_id,
+            memory_kind,
+            content,
+            subject,
+        } => {
+            use crate::simulation::{SceneMemoryKind, UpdateSceneMemoryInput};
+            let kind = SceneMemoryKind::parse(memory_kind).ok_or_else(|| {
+                AppError::Validation(format!("invalid memory kind in undo: {memory_kind}"))
+            })?;
+            crate::simulation::update_memory(
+                connection,
+                UpdateSceneMemoryInput {
+                    id: memory_id.clone(),
+                    kind,
+                    content: content.clone(),
+                    subject: subject.clone(),
+                },
+            )
+            .map(|_| ())
         }
     }
 }

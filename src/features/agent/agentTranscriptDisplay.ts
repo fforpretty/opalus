@@ -27,6 +27,21 @@ const MUTATING_TOOL_IDS = new Set([
   "delete_knowledge_entry",
   "delete_chapter",
   "delete_project",
+  "create_simulation_session",
+  "update_simulation_session",
+  "archive_simulation_session",
+  "unarchive_simulation_session",
+  "create_simulation_participant",
+  "update_simulation_participant",
+  "refresh_simulation_participant",
+  "upsert_simulation_user_avatar",
+  "create_scene_memory",
+  "update_scene_memory",
+  "confirm_scene_memory_candidate",
+  "dismiss_scene_memory_candidate",
+  "delete_simulation_session",
+  "delete_simulation_participant",
+  "delete_scene_memory",
 ]);
 
 export function isMutatingToolId(toolId: string): boolean {

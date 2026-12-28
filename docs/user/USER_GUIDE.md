@@ -175,7 +175,7 @@ The Knowledge **Library** view is a **cross-project read catalog** of entries. C
 
 ## 5. Story Simulation (Beta)
 
-Open **Simulation** in the sidebar (marked **Beta**). Sessions belong to a project and use your configured AI provider (same Settings → AI Provider as Agent). Simulation does **not** write chapter bodies and does **not** share Agent chats.
+Open **Simulation** in the sidebar (marked **Beta**). Sessions belong to a project and use your configured AI provider (same Settings → AI Provider as Agent). Simulation does **not** write chapter bodies and does **not** share Agent chats. From the Agent you can ask to create or open a Simulation session and manage cast/memory structure; **turns** (send / regenerate / continue) still happen only in the Simulation workspace.
 
 ### Create a session
 
@@ -282,7 +282,8 @@ Sections:
 - Keeps **multiple chat sessions** in local SQLite (create / switch / delete).
 - Can **search** and **ask** about **already saved** chapter and knowledge content. **Unsaved editor drafts are not included**—save first if you need recent edits in context.
 - Can list **sources** that were inserted into model context when the ask path returns them.
-- Can **open** a writing project, chapter, or knowledge entry in the UI when those navigation tools succeed (you should land on the matching workspace view).
+- Can **open** a writing project, chapter, knowledge entry, or Simulation session in the UI when those navigation tools succeed (you should land on the matching workspace view).
+- Can manage Story Simulation **structure** (sessions, cast, memories) and open a session; it does **not** send Simulation turns — play those in the Simulation workspace.
 - Can **apply WRITE tools immediately**, then show a review strip to **undo** one or all changes from that run (undo survives restart for about 7 days). **DANGER** deletes still need strong confirmation first.
 - Writing structure tools match the outline: list/create **volumes**, create chapters with optional `volume_id` (omit for an independent body chapter), relocate chapters, regenerate TOC, and read `parent_id` / `role` / `matter` on chapter lists.
 - After a confirmed mutation, Writing / Home / Knowledge refresh so new content appears without remounting the page.

@@ -435,7 +435,7 @@ OPALUS 1.0 — A usable proprietary novel writing and knowledge workspace.
 
 ## Story Simulation (Phase 1.x)
 
-**Status:** Delivered through **2.4** (Roleplay player identity) and abortable turn cancel. Independent of Agent Runtime; Simulation turns use cancellable Chat Completions. Interactive remains schema-reserved.
+**Status:** Delivered through **2.4** (Roleplay player identity) and abortable turn cancel. Simulation turns stay independent of Agent (cancellable Chat Completions). Agent can manage Simulation **structure + UI navigation** (sessions / cast / memory / open session); turn driving and chapter write-back remain deferred. Interactive remains schema-reserved.
 
 | Slice | Status | Notes |
 |---|---|---|
@@ -460,7 +460,9 @@ OPALUS 1.0 — A usable proprietary novel writing and knowledge workspace.
 | 2.3.4 Story Length hard caps + Unlimited | Done | Migration `0030`; Short 8k / Medium 25k / Long 60k generated chars; Unlimited = Long strategy, no hard stop; Scene-only soft warn + block send/continue |
 | 2.4 Roleplay player identity | Done | ADR-043; migration `0031`; session-scoped `user_avatar` (manual or Knowledge); NPC-only cast gates; prompt/card injection |
 
-**Not in this track (deferred):** history-turn edit; multi-branch timelines; chapter body write-back; Agent↔Simulation bridge; Interactive Story; persisted context snapshots for regenerate; world-state / event planners; phase summaries / memory merge (later).
+**Agent↔Simulation bridge (structure + nav):** Delivered — SAFE list/get/open; WRITE session/cast/memory; DANGER deletes; UI open via `open_simulation_session`. Agent does **not** send/regenerate/continue turns.
+
+**Still deferred:** history-turn edit; multi-branch timelines; chapter body write-back; Agent turn driving; Interactive Story; persisted context snapshots for regenerate; world-state / event planners; phase summaries / memory merge (later).
 
 **Roleplay Memory:** Enabled by reusing Scene Memory inject/extract for Roleplay sessions (same tables; Story Length remains Scene-only).
 

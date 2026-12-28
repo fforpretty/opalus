@@ -143,7 +143,8 @@ pub struct VolumeWordCount {
 pub struct RecentChapterStat {
     pub id: String,
     pub title: String,
-    pub volume_id: String,
+    /// Null for independent body chapters (no volume).
+    pub volume_id: Option<String>,
     pub word_count: i64,
     pub status: ChapterStatus,
     pub updated_at: String,

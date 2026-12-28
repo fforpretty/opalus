@@ -373,6 +373,46 @@ mod tests {
     }
 
     #[test]
+    fn project_stats_include_independent_chapters() {
+        let connection = setup();
+        let project = project_service::create_project(
+            &connection,
+            CreateProjectInput {
+                name: "Independent".to_string(),
+                description: None,
+                status: Some(ProjectStatus::Active),
+            },
+        )
+        .expect("project");
+        let chapter = chapter_service::create_chapter(
+            &connection,
+            CreateChapterInput {
+                project_id: project.id.clone(),
+                volume_id: None,
+                parent_id: None,
+                title: "无卷章".to_string(),
+                role: None,
+            },
+        )
+        .expect("chapter");
+        chapter_service::save_chapter_content(
+            &connection,
+            SaveChapterContentInput {
+                id: chapter.id.clone(),
+                content: "hello stats".to_string(),
+            },
+        )
+        .expect("save");
+
+        let stats = get_project_statistics(&connection, &project.id).expect("stats");
+        assert_eq!(stats.writing.chapter_count, 1);
+        assert_eq!(stats.writing.recent_chapters.len(), 1);
+        assert_eq!(stats.writing.recent_chapters[0].id, chapter.id);
+        assert!(stats.writing.recent_chapters[0].volume_id.is_none());
+        assert!(stats.writing.total_word_count > 0);
+    }
+
+    #[test]
     fn workspace_and_project_stats_reflect_word_counts() {
         let connection = setup();
         let (project_id, chapter_id) = seed_chapter(&connection);

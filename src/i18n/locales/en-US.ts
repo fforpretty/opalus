@@ -1150,6 +1150,7 @@ export const enUS = {
   "writing.toolbar.tableHint":
     "Insert a 3×3 table. Hover to edit rows/columns. Select the whole table and press Delete to remove it. Enter for a line break; Ctrl+Enter to leave.",
   "writing.toolbar.linkPrompt": "Link URL",
+  "writing.toolbar.linkApply": "Insert link",
 
   "writing.leave.title": "Unsaved changes",
   "writing.leave.description":

@@ -41,7 +41,7 @@ This document lists capabilities that are **out of scope or unfinished today**. 
 
 - Marked **Beta** in navigation. Playable modes today: **Roleplay** and **Scene Simulation** (each needs ≥1 NPC cast member before sending; sessions may be created empty). Legacy Character RP / Multi RP sessions remain usable and display as Roleplay. Interactive Story remains schema-reserved.
 - Scene settings (`SceneConfig`) edits affect **later turns only**; they do not rewrite history messages or refresh cast snapshots.
-- Simulation is **independent of Agent**; it does not write chapter bodies or share Agent sessions.
+- Simulation does **not** write chapter bodies and does **not** share Agent chat sessions. The Agent may list/create/update sessions, cast, and memories, and open a session in the UI; it **cannot** send, regenerate, continue, or cancel Simulation turns (play turns in the Simulation UI).
 - **Regenerate / Continue / Edit & Resend** apply only to the **latest** complete assistant turn on an **active** (non-archived) session. Older turns are not editable; there is no multi-branch timeline UI.
 - Edit & Resend versions author input and turn director notes; it does **not** edit Scene Brief or Session Instructions from that control.
 - Cast cards are **snapshots** at add/refresh time. Regenerating a turn uses **current** session instructions and cast snapshots (historical prompt snapshots are not persisted).

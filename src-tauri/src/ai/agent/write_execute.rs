@@ -33,7 +33,7 @@ pub struct MutationExecution {
 }
 
 impl MutationExecution {
-    fn executed(payload: Value, message: impl Into<String>) -> Self {
+    pub(crate) fn executed(payload: Value, message: impl Into<String>) -> Self {
         Self {
             status: ProposalStatus::Executed,
             payload,
@@ -41,7 +41,7 @@ impl MutationExecution {
         }
     }
 
-    fn conflict(message: impl Into<String>) -> Self {
+    pub(crate) fn conflict(message: impl Into<String>) -> Self {
         let message = message.into();
         Self {
             status: ProposalStatus::Conflict,
@@ -50,7 +50,7 @@ impl MutationExecution {
         }
     }
 
-    fn failed(code: &str, message: impl Into<String>) -> Self {
+    pub(crate) fn failed(code: &str, message: impl Into<String>) -> Self {
         let message = message.into();
         Self {
             status: ProposalStatus::Failed,
@@ -127,6 +127,28 @@ pub fn prepare_proposal(
     }
 
     let project_id = project_id_arg(call)?;
+
+    if let Some(sim) =
+        super::simulation_bridge::try_prepare_proposal(connection, decl.id.as_str(), call, &project_id)
+    {
+        let (human_summary, preview, preconditions) = sim?;
+        return Ok(Proposal {
+            proposal_id: uuid::Uuid::new_v4().to_string(),
+            task_id: task_id.to_string(),
+            call_id: call.call_id.clone(),
+            tool_id: decl.id.as_str().to_string(),
+            risk_tier: decl.risk_tier,
+            args_hash: args_hash(&call.arguments),
+            arguments: call.arguments.clone(),
+            project_id: Some(project_id),
+            human_summary,
+            preview,
+            preconditions,
+            status: ProposalStatus::Pending,
+            created_at_ms: now_ms(),
+            ticket: None,
+        });
+    }
 
     let (human_summary, preview, preconditions) = match decl.id.as_str() {
         "create_tag" => {
@@ -913,6 +935,10 @@ pub fn execute_mutating_tool(connection: &Connection, proposal: &Proposal) -> Mu
         .and_then(|v| v.as_str())
         .unwrap_or_default()
         .to_string();
+
+    if let Some(sim) = super::simulation_bridge::try_execute_mutating(connection, proposal) {
+        return sim;
+    }
 
     match proposal.tool_id.as_str() {
         "create_project" => execute_create_project(connection, proposal),

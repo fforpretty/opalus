@@ -17,6 +17,10 @@ import {
   writeWorkspaceFlag,
 } from "../../preferences/workspaceLayoutStore";
 import {
+  shouldReloadOpenProjectSurface,
+  subscribeAgentDataChanged,
+} from "../agent/agentDataChanged";
+import {
   archiveSimulationSession,
   confirmSceneMemoryCandidate,
   createSceneMemory,
@@ -26,6 +30,7 @@ import {
   deleteSimulationParticipant,
   deleteSimulationSession,
   dismissSceneMemoryCandidate,
+  getSimulationSession,
   listSceneMemories,
   listSceneMemoryCandidates,
   listSceneMemoryExtractions,
@@ -111,6 +116,10 @@ import {
 type SimulationWorkspaceProps = {
   project: Project;
   onBack: () => void;
+  /** Agent navigation: select this session after list load. */
+  focusSessionId?: string | null;
+  focusSessionGeneration?: number;
+  onFocusSessionConsumed?: () => void;
   /** Open a linked Knowledge entry (may be cross-project). */
   onOpenKnowledgeEntry?: (projectId: string, entryId: string) => void;
 };
@@ -198,6 +207,9 @@ function speakerLabel(
 export function SimulationWorkspace({
   project,
   onBack,
+  focusSessionId = null,
+  focusSessionGeneration = 0,
+  onFocusSessionConsumed,
   onOpenKnowledgeEntry,
 }: SimulationWorkspaceProps) {
   const t = useT();
@@ -633,6 +645,77 @@ export function SimulationWorkspace({
   useEffect(() => {
     void refreshSessions();
   }, [refreshSessions]);
+
+  // Agent open_simulation_session: select the target session (switch list scope if needed).
+  useEffect(() => {
+    if (!focusSessionId || focusSessionGeneration <= 0) {
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const session = await getSimulationSession(focusSessionId);
+        if (cancelled || projectIdRef.current !== project.id) {
+          return;
+        }
+        if (session.project_id !== project.id) {
+          onFocusSessionConsumed?.();
+          return;
+        }
+        const nextScope =
+          session.status === "archived" ? "archived" : "active";
+        if (listScope !== nextScope) {
+          setListScope(nextScope);
+          return;
+        }
+        setActiveSessionId(focusSessionId);
+        onFocusSessionConsumed?.();
+      } catch {
+        if (!cancelled) {
+          onFocusSessionConsumed?.();
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    focusSessionId,
+    focusSessionGeneration,
+    listScope,
+    project.id,
+    onFocusSessionConsumed,
+  ]);
+
+  // After scope switch for focus, select once the session appears in the list.
+  useEffect(() => {
+    if (!focusSessionId || focusSessionGeneration <= 0) {
+      return;
+    }
+    if (sessions.some((item) => item.id === focusSessionId)) {
+      setActiveSessionId(focusSessionId);
+      onFocusSessionConsumed?.();
+    }
+  }, [
+    sessions,
+    focusSessionId,
+    focusSessionGeneration,
+    onFocusSessionConsumed,
+  ]);
+
+  // Agent WRITE/DANGER to Simulation: refresh open workspace for this project.
+  useEffect(() => {
+    return subscribeAgentDataChanged((detail) => {
+      if (!shouldReloadOpenProjectSurface(detail, project.id)) {
+        return;
+      }
+      void refreshSessions();
+      const sessionId = activeSessionIdRef.current;
+      if (sessionId) {
+        void loadThread(sessionId);
+      }
+    });
+  }, [project.id, refreshSessions, loadThread]);
 
   useEffect(() => {
     setEditResendOpen(false);

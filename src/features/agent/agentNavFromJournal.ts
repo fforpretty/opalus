@@ -13,6 +13,12 @@ export type AgentUiNavIntent =
       projectId: string;
       entryId: string;
       callId: string;
+    }
+  | {
+      kind: "simulation_session";
+      projectId: string;
+      sessionId: string;
+      callId: string;
     };
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -78,6 +84,21 @@ export function collectAgentUiNavIntents(
           kind: "knowledge_entry",
           projectId,
           entryId,
+          callId: entry.call_id,
+        });
+      }
+      continue;
+    }
+    if (
+      action === "open_simulation_session" ||
+      entry.tool_id === "open_simulation_session"
+    ) {
+      const sessionId = readString(payload, "session_id");
+      if (sessionId) {
+        intents.push({
+          kind: "simulation_session",
+          projectId,
+          sessionId,
           callId: entry.call_id,
         });
       }

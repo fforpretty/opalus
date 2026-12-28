@@ -39,11 +39,15 @@ pub fn execute_safe_tool(
         "list_relationships" => exec_list_relationships(connection, call)?,
         "get_staged_import_summary" => exec_get_staged_import_summary(call)?,
         other => {
-            return Err(ToolError::new(
-                &call.call_id,
-                error_codes::UNKNOWN_TOOL,
-                format!("no SAFE executor for '{other}'"),
-            ));
+            if let Some(sim) = super::simulation_bridge::try_execute_safe(connection, other, call) {
+                sim?
+            } else {
+                return Err(ToolError::new(
+                    &call.call_id,
+                    error_codes::UNKNOWN_TOOL,
+                    format!("no SAFE executor for '{other}'"),
+                ));
+            }
         }
     };
 

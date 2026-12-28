@@ -1080,6 +1080,7 @@ export const zhHans: Record<MessageKey, string> = {
   "writing.toolbar.tableHint":
     "插入 3×3 表格。悬停可增减行列；框选整表后按 Delete 删除；Enter 格内换行，Ctrl+Enter 跳出。",
   "writing.toolbar.linkPrompt": "链接地址",
+  "writing.toolbar.linkApply": "插入链接",
 
   "writing.leave.title": "未保存的更改",
   "writing.leave.description":

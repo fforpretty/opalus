@@ -193,11 +193,27 @@ export function VolumeChapterTree({
   >({ front: false, body: false, back: false });
 
   function toggleSection(section: "front" | "body" | "back") {
+    const willCollapse = !collapsedSections[section];
     setCollapsedSections((current) => ({
       ...current,
       [section]: !current[section],
     }));
-    setSectionMenu((current) => (current === section ? null : current));
+    // Closing the section also dismisses its add menu.
+    if (willCollapse && sectionMenu === section) {
+      setSectionMenu(null);
+    }
+  }
+
+  /** Open/close the section add menu; expand the section when opening. */
+  function toggleSectionMenu(section: "front" | "body" | "back") {
+    if (sectionMenu === section) {
+      setSectionMenu(null);
+      return;
+    }
+    setCollapsedSections((collapsed) =>
+      collapsed[section] ? { ...collapsed, [section]: false } : collapsed,
+    );
+    setSectionMenu(section);
   }
 
   const refreshGenerationRef = useRef(0);
@@ -1182,68 +1198,62 @@ export function VolumeChapterTree({
                     title={translate("writing.tree.addMatter")}
                     aria-label={translate("writing.tree.addMatter")}
                     aria-expanded={sectionMenu === "front"}
-                    onClick={() =>
-                      setSectionMenu((current) =>
-                        current === "front" ? null : "front",
-                      )
-                    }
+                    onClick={() => toggleSectionMenu("front")}
                   >
                     <Icon name="plus" size={14} />
                   </button>
                 ) : null}
               </div>
             </header>
-            {!collapsedSections.front ? (
-              <>
-                {sectionMenu === "front" && projectWritable ? (
-                  <div className="tree-matter-menu" role="menu">
-                    {(
-                      [
-                        "title_page",
-                        "copyright",
-                        "dedication",
-                        "toc",
-                        "preface",
-                      ] as ChapterRole[]
-                    )
-                      .filter((role) => !existingRoles.has(role))
-                      .map((role) => (
-                        <button
-                          key={role}
-                          type="button"
-                          role="menuitem"
-                          className="tree-matter-menu__item"
-                          onClick={() => void addMatterRole(role)}
-                        >
-                          {roleLabel(role)}
-                        </button>
-                      ))}
+            {sectionMenu === "front" && projectWritable ? (
+              <div className="tree-matter-menu" role="menu">
+                {(
+                  [
+                    "title_page",
+                    "copyright",
+                    "dedication",
+                    "toc",
+                    "preface",
+                  ] as ChapterRole[]
+                )
+                  .filter((role) => !existingRoles.has(role))
+                  .map((role) => (
                     <button
+                      key={role}
                       type="button"
                       role="menuitem"
                       className="tree-matter-menu__item"
-                      onClick={() =>
-                        startNewCustomMatterPage(
-                          frontVolume,
-                          translate("writing.tree.section.front"),
-                        )
-                      }
+                      onClick={() => void addMatterRole(role)}
                     >
-                      {translate("writing.tree.customMatter")}
+                      {roleLabel(role)}
                     </button>
-                  </div>
-                ) : null}
-                <div className="tree-section__body">
-                  {(chaptersByParent.get(`${frontVolume.id}::root`) ?? [])
-                    .length === 0 ? (
-                    <p className="tree-empty">
-                      {translate("writing.tree.noMatter")}
-                    </p>
-                  ) : (
-                    renderChapterNodes(frontVolume.id, null, 0)
-                  )}
-                </div>
-              </>
+                  ))}
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="tree-matter-menu__item"
+                  onClick={() =>
+                    startNewCustomMatterPage(
+                      frontVolume,
+                      translate("writing.tree.section.front"),
+                    )
+                  }
+                >
+                  {translate("writing.tree.customMatter")}
+                </button>
+              </div>
+            ) : null}
+            {!collapsedSections.front ? (
+              <div className="tree-section__body">
+                {(chaptersByParent.get(`${frontVolume.id}::root`) ?? [])
+                  .length === 0 ? (
+                  <p className="tree-empty">
+                    {translate("writing.tree.noMatter")}
+                  </p>
+                ) : (
+                  renderChapterNodes(frontVolume.id, null, 0)
+                )}
+              </div>
             ) : null}
           </section>
         ) : null}
@@ -1288,45 +1298,41 @@ export function VolumeChapterTree({
                   title={translate("writing.tree.addInBody")}
                   aria-label={translate("writing.tree.addInBody")}
                   aria-expanded={sectionMenu === "body"}
-                  onClick={() =>
-                    setSectionMenu((current) =>
-                      current === "body" ? null : "body",
-                    )
-                  }
+                  onClick={() => toggleSectionMenu("body")}
                 >
                   <Icon name="plus" size={14} />
                 </button>
               ) : null}
             </div>
           </header>
+          {sectionMenu === "body" && projectWritable ? (
+            <div className="tree-matter-menu" role="menu">
+              <button
+                type="button"
+                role="menuitem"
+                className="tree-matter-menu__item"
+                disabled={draftBusy}
+                onClick={() => startNewBodyChapter()}
+              >
+                {translate("writing.tree.addChapter")}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="tree-matter-menu__item"
+                disabled={draftBusy}
+                onClick={() => {
+                  setSectionMenu(null);
+                  setDialogError(null);
+                  setVolumeDialog({ kind: "create" });
+                }}
+              >
+                {translate("writing.tree.newVolume")}
+              </button>
+            </div>
+          ) : null}
           {!collapsedSections.body ? (
             <>
-              {sectionMenu === "body" && projectWritable ? (
-                <div className="tree-matter-menu" role="menu">
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="tree-matter-menu__item"
-                    disabled={draftBusy}
-                    onClick={() => startNewBodyChapter()}
-                  >
-                    {translate("writing.tree.addChapter")}
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="tree-matter-menu__item"
-                    disabled={draftBusy}
-                    onClick={() => {
-                      setSectionMenu(null);
-                      setDialogError(null);
-                      setVolumeDialog({ kind: "create" });
-                    }}
-                  >
-                    {translate("writing.tree.newVolume")}
-                  </button>
-                </div>
-              ) : null}
               <div className="tree-section__body">
         {independentRootChapters.length > 0 ? (
           <div className="tree-children tree-children--independent">
@@ -1581,70 +1587,64 @@ export function VolumeChapterTree({
                     title={translate("writing.tree.addMatter")}
                     aria-label={translate("writing.tree.addMatter")}
                     aria-expanded={sectionMenu === "back"}
-                    onClick={() =>
-                      setSectionMenu((current) =>
-                        current === "back" ? null : "back",
-                      )
-                    }
+                    onClick={() => toggleSectionMenu("back")}
                   >
                     <Icon name="plus" size={14} />
                   </button>
                 ) : null}
               </div>
             </header>
-            {!collapsedSections.back ? (
-              <>
-                {sectionMenu === "back" && projectWritable ? (
-                  <div className="tree-matter-menu" role="menu">
-                    {(
-                      [
-                        "afterword",
-                        "acknowledgments",
-                        "appendix",
-                        "author_bio",
-                      ] as ChapterRole[]
-                    )
-                      .filter(
-                        (role) =>
-                          role === "appendix" || !existingRoles.has(role),
-                      )
-                      .map((role) => (
-                        <button
-                          key={role}
-                          type="button"
-                          role="menuitem"
-                          className="tree-matter-menu__item"
-                          onClick={() => void addMatterRole(role)}
-                        >
-                          {roleLabel(role)}
-                        </button>
-                      ))}
+            {sectionMenu === "back" && projectWritable ? (
+              <div className="tree-matter-menu" role="menu">
+                {(
+                  [
+                    "afterword",
+                    "acknowledgments",
+                    "appendix",
+                    "author_bio",
+                  ] as ChapterRole[]
+                )
+                  .filter(
+                    (role) =>
+                      role === "appendix" || !existingRoles.has(role),
+                  )
+                  .map((role) => (
                     <button
+                      key={role}
                       type="button"
                       role="menuitem"
                       className="tree-matter-menu__item"
-                      onClick={() =>
-                        startNewCustomMatterPage(
-                          backVolume,
-                          translate("writing.tree.section.back"),
-                        )
-                      }
+                      onClick={() => void addMatterRole(role)}
                     >
-                      {translate("writing.tree.customMatter")}
+                      {roleLabel(role)}
                     </button>
-                  </div>
-                ) : null}
-                <div className="tree-section__body">
-                  {(chaptersByParent.get(`${backVolume.id}::root`) ?? [])
-                    .length === 0 ? (
-                    <p className="tree-empty">
-                      {translate("writing.tree.noBackMatter")}
-                    </p>
-                  ) : (
-                    renderChapterNodes(backVolume.id, null, 0)
-                  )}
-                </div>
-              </>
+                  ))}
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="tree-matter-menu__item"
+                  onClick={() =>
+                    startNewCustomMatterPage(
+                      backVolume,
+                      translate("writing.tree.section.back"),
+                    )
+                  }
+                >
+                  {translate("writing.tree.customMatter")}
+                </button>
+              </div>
+            ) : null}
+            {!collapsedSections.back ? (
+              <div className="tree-section__body">
+                {(chaptersByParent.get(`${backVolume.id}::root`) ?? [])
+                  .length === 0 ? (
+                  <p className="tree-empty">
+                    {translate("writing.tree.noBackMatter")}
+                  </p>
+                ) : (
+                  renderChapterNodes(backVolume.id, null, 0)
+                )}
+              </div>
             ) : null}
           </section>
         ) : null}
