@@ -16,10 +16,11 @@ export function isGlobalAgentPage(page: AppPage): boolean {
   return GLOBAL_AGENT_PAGES.has(page);
 }
 
-/** Shell grid classes from sidebar + Agent expand state. */
+/** Shell grid classes from sidebar + scratch + Agent expand state. */
 export function appShellRootClass(options: {
   agentExpanded: boolean;
   sidebarExpanded: boolean;
+  scratchExpanded: boolean;
 }): string {
   const classes = ["app-shell"];
   if (options.agentExpanded) {
@@ -30,6 +31,11 @@ export function appShellRootClass(options: {
   if (!options.sidebarExpanded) {
     classes.push("app-shell--sidebar-collapsed");
   }
+  if (options.scratchExpanded) {
+    classes.push("app-shell--scratch-expanded");
+  } else {
+    classes.push("app-shell--scratch-collapsed");
+  }
   return classes.join(" ");
 }
 
@@ -38,4 +44,10 @@ export function agentColumnClassName(agentExpanded: boolean): string {
   return agentExpanded
     ? "app-shell__agent"
     : "app-shell__agent app-shell__agent--collapsed";
+}
+
+export function scratchColumnClassName(scratchExpanded: boolean): string {
+  return scratchExpanded
+    ? "app-shell__scratch"
+    : "app-shell__scratch app-shell__scratch--collapsed";
 }

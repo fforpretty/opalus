@@ -1019,3 +1019,19 @@ A Proposal is a **user-visible intent to mutate**, not a mutation — used for D
 
 **Why:** Early Access users need a trusted path to receive fixes without hunting GitHub Releases, while keeping signing keys offline and avoiding Authenticode cost until the product is ready.
 
+---
+
+## ADR-045 — Workspace-global 随记 (scratch) + 简纲 (story brief)
+
+**Status:** Accepted.
+
+**Decision:**
+
+1. **随记** and **简纲** are **application-scoped** SQLite entities (`scratch_notes`, `story_briefs`; migrations `0034` / `0035`). They have **no `project_id`**, like Agent chat sessions.
+2. UI is a **docked AppShell column** (between main content and Agent), toggled from the title bar like the nav sidebar and Agent rail — collapsible, available on every main page. Not a modal dialog and not a Tauri secondary window. Does not replace Writing outline/properties (ADR-028).
+3. **随记** is a simple multi-note notepad (title + body). **简纲** is four classic story-kernel fields only: desire-driven protagonist, forcing event, midpoint reversal, ending with a cost (`core_desire` / `core_event` / `core_midpoint` / `core_ending`). Snowflake / Three-Act / Story Circle templates are out of this slice.
+4. Product copy uses **简纲**, never overloaded onto Writing **大纲** (the Volume/Chapter tree).
+5. No Agent CRUD tools in this slice; optional “pin to project” is out of scope.
+
+**Why:** Writers need a cross-project scratch pad and a minimal story skeleton beside any module, with the same show/hide habit as nav and Agent — four load-bearing questions, not a method catalog.
+

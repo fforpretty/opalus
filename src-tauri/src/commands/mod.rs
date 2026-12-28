@@ -20,6 +20,7 @@ pub mod recent_edits;
 pub mod relationships;
 pub mod relationship_suggestions;
 pub mod restore;
+pub mod scratch;
 pub mod search;
 pub mod simulation;
 pub mod statistics;

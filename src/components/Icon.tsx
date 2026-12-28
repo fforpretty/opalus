@@ -33,7 +33,8 @@ export type IconName =
   | "paperclip"
   | "download"
   | "upload"
-  | "user";
+  | "user"
+  | "notebook";
 
 type IconProps = {
   name: IconName;
@@ -203,6 +204,15 @@ const PATHS: Record<IconName, ReactElement> = {
     <>
       <circle cx="12" cy="8" r="3.25" />
       <path d="M5.5 19.5c1.6-3.2 4-4.8 6.5-4.8s4.9 1.6 6.5 4.8" />
+    </>
+  ),
+  notebook: (
+    <>
+      <path d="M7 4.5h10.5v15H7z" />
+      <path d="M7 4.5H5.5A1.5 1.5 0 0 0 4 6v12a1.5 1.5 0 0 0 1.5 1.5H7" />
+      <path d="M10 8.5h5" />
+      <path d="M10 12h5" />
+      <path d="M10 15.5h3.5" />
     </>
   ),
 };

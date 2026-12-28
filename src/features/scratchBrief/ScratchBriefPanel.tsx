@@ -1,0 +1,538 @@
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
+import { ConfirmDialog } from "../../components/ConfirmDialog";
+import { Icon } from "../../components/Icon";
+import { useT } from "../../i18n";
+import {
+  createScratchNote,
+  deleteScratchNote,
+  listScratchNotes,
+  updateScratchNote,
+} from "../../services/scratchNotes";
+import {
+  createStoryBrief,
+  deleteStoryBrief,
+  listStoryBriefs,
+  updateStoryBrief,
+} from "../../services/storyBriefs";
+import type { ScratchNote, StoryBrief } from "../../types/scratch";
+
+type Tab = "notes" | "briefs";
+
+const AUTOSAVE_MS = 700;
+
+/** Docked AppShell column for workspace-global 随记 / 简纲. */
+export function ScratchBriefPanel() {
+  const t = useT();
+  const titleId = useId();
+  const [tab, setTab] = useState<Tab>("notes");
+  const [notes, setNotes] = useState<ScratchNote[]>([]);
+  const [briefs, setBriefs] = useState<StoryBrief[]>([]);
+  const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
+  const [selectedBriefId, setSelectedBriefId] = useState<string | null>(null);
+  const [noteDraft, setNoteDraft] = useState<{ title: string; body: string }>({
+    title: "",
+    body: "",
+  });
+  const [briefDraft, setBriefDraft] = useState<StoryBrief | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">(
+    "idle",
+  );
+  const [deleteTarget, setDeleteTarget] = useState<
+    | { kind: "note"; id: string; title: string }
+    | { kind: "brief"; id: string; title: string }
+    | null
+  >(null);
+  const noteSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const briefSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const selectedNote =
+    notes.find((note) => note.id === selectedNoteId) ?? null;
+
+  const loadAll = useCallback(async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const [noteRows, briefRows] = await Promise.all([
+        listScratchNotes(),
+        listStoryBriefs(),
+      ]);
+      setNotes(noteRows);
+      setBriefs(briefRows);
+      setSelectedNoteId((current) => current ?? noteRows[0]?.id ?? null);
+      setSelectedBriefId((current) => current ?? briefRows[0]?.id ?? null);
+    } catch {
+      setError(t("scratchBrief.loadFailed"));
+    } finally {
+      setBusy(false);
+    }
+  }, [t]);
+
+  useEffect(() => {
+    void loadAll();
+  }, [loadAll]);
+
+  useEffect(() => {
+    if (!selectedNote) {
+      setNoteDraft({ title: "", body: "" });
+      return;
+    }
+    setNoteDraft({ title: selectedNote.title, body: selectedNote.body });
+  }, [selectedNote?.id, selectedNote?.title, selectedNote?.body]);
+
+  useEffect(() => {
+    const brief = briefs.find((row) => row.id === selectedBriefId) ?? null;
+    setBriefDraft(brief ? { ...brief } : null);
+  }, [selectedBriefId, briefs]);
+
+  useEffect(() => {
+    return () => {
+      if (noteSaveTimer.current) {
+        clearTimeout(noteSaveTimer.current);
+      }
+      if (briefSaveTimer.current) {
+        clearTimeout(briefSaveTimer.current);
+      }
+    };
+  }, []);
+
+  function scheduleNoteSave(next: { title: string; body: string }) {
+    if (!selectedNoteId) {
+      return;
+    }
+    if (noteSaveTimer.current) {
+      clearTimeout(noteSaveTimer.current);
+    }
+    noteSaveTimer.current = setTimeout(() => {
+      void (async () => {
+        setSaveState("saving");
+        try {
+          const saved = await updateScratchNote({
+            id: selectedNoteId,
+            title: next.title,
+            body: next.body,
+          });
+          setNotes((rows) =>
+            rows.map((row) => (row.id === saved.id ? saved : row)),
+          );
+          setSaveState("saved");
+        } catch {
+          setError(t("scratchBrief.saveFailed"));
+          setSaveState("idle");
+        }
+      })();
+    }, AUTOSAVE_MS);
+  }
+
+  function scheduleBriefSave(next: StoryBrief) {
+    if (briefSaveTimer.current) {
+      clearTimeout(briefSaveTimer.current);
+    }
+    briefSaveTimer.current = setTimeout(() => {
+      void (async () => {
+        setSaveState("saving");
+        try {
+          const saved = await updateStoryBrief(next);
+          setBriefs((rows) =>
+            rows.map((row) => (row.id === saved.id ? saved : row)),
+          );
+          setSaveState("saved");
+        } catch {
+          setError(t("scratchBrief.saveFailed"));
+          setSaveState("idle");
+        }
+      })();
+    }, AUTOSAVE_MS);
+  }
+
+  async function handleCreateNote() {
+    setBusy(true);
+    setError(null);
+    try {
+      const created = await createScratchNote({
+        title: t("scratchBrief.noteUntitled"),
+      });
+      setNotes((rows) => [...rows, created]);
+      setSelectedNoteId(created.id);
+      setTab("notes");
+    } catch {
+      setError(t("scratchBrief.createFailed"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleCreateBrief() {
+    setBusy(true);
+    setError(null);
+    try {
+      const created = await createStoryBrief({
+        title: t("scratchBrief.briefUntitled"),
+      });
+      setBriefs((rows) => [...rows, created]);
+      setSelectedBriefId(created.id);
+      setTab("briefs");
+    } catch {
+      setError(t("scratchBrief.createFailed"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget) {
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      if (deleteTarget.kind === "note") {
+        await deleteScratchNote(deleteTarget.id);
+        setNotes((rows) => rows.filter((row) => row.id !== deleteTarget.id));
+        setSelectedNoteId((current) =>
+          current === deleteTarget.id ? null : current,
+        );
+      } else {
+        await deleteStoryBrief(deleteTarget.id);
+        setBriefs((rows) => rows.filter((row) => row.id !== deleteTarget.id));
+        setSelectedBriefId((current) =>
+          current === deleteTarget.id ? null : current,
+        );
+      }
+      setDeleteTarget(null);
+    } catch {
+      setError(t("scratchBrief.deleteFailed"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function patchBrief<K extends keyof StoryBrief>(key: K, value: StoryBrief[K]) {
+    setBriefDraft((current) => {
+      if (!current) {
+        return current;
+      }
+      const next = { ...current, [key]: value };
+      scheduleBriefSave(next);
+      return next;
+    });
+  }
+
+  return (
+    <>
+      <aside
+        className="scratch-brief-panel"
+        aria-labelledby={titleId}
+      >
+          <header className="scratch-brief-panel__header">
+            <div className="scratch-brief-panel__heading">
+              <h2 id={titleId} className="scratch-brief-panel__title">
+                {t("scratchBrief.title")}
+              </h2>
+              <p className="scratch-brief-panel__lead">
+                {t("scratchBrief.description")}
+              </p>
+            </div>
+          </header>
+
+          <div className="scratch-brief-tabs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "notes"}
+              className={
+                tab === "notes"
+                  ? "scratch-brief-tabs__btn scratch-brief-tabs__btn--active"
+                  : "scratch-brief-tabs__btn"
+              }
+              onClick={() => setTab("notes")}
+            >
+              {t("scratchBrief.tabNotes")}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "briefs"}
+              className={
+                tab === "briefs"
+                  ? "scratch-brief-tabs__btn scratch-brief-tabs__btn--active"
+                  : "scratch-brief-tabs__btn"
+              }
+              onClick={() => setTab("briefs")}
+            >
+              {t("scratchBrief.tabBriefs")}
+            </button>
+          </div>
+
+          {error ? <p className="status status--error">{error}</p> : null}
+          <p className="scratch-brief-panel__save" aria-live="polite">
+            {saveState === "saving"
+              ? t("common.saving")
+              : saveState === "saved"
+                ? t("scratchBrief.saved")
+                : "\u00a0"}
+          </p>
+
+          {tab === "notes" ? (
+            <div className="scratch-brief-layout">
+              <aside className="scratch-brief-rail">
+                <button
+                  type="button"
+                  className="button--quiet button--sm"
+                  disabled={busy}
+                  onClick={() => void handleCreateNote()}
+                >
+                  <Icon name="plus" size={14} />
+                  {t("scratchBrief.newNote")}
+                </button>
+                <ul className="scratch-brief-list">
+                  {notes.map((note) => (
+                    <li key={note.id}>
+                      <button
+                        type="button"
+                        className={
+                          note.id === selectedNoteId
+                            ? "scratch-brief-list__item scratch-brief-list__item--active"
+                            : "scratch-brief-list__item"
+                        }
+                        onClick={() => setSelectedNoteId(note.id)}
+                      >
+                        {note.title || t("scratchBrief.noteUntitled")}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </aside>
+              <div className="scratch-brief-editor">
+                {selectedNoteId ? (
+                  <>
+                    <div className="scratch-brief-editor__toolbar">
+                      <input
+                        className="scratch-brief-title"
+                        value={noteDraft.title}
+                        disabled={busy}
+                        onChange={(event) => {
+                          const title = event.target.value;
+                          const next = { ...noteDraft, title };
+                          setNoteDraft(next);
+                          scheduleNoteSave(next);
+                        }}
+                        aria-label={t("common.title")}
+                      />
+                      <button
+                        type="button"
+                        className="icon-button"
+                        title={t("common.delete")}
+                        aria-label={t("common.delete")}
+                        disabled={busy}
+                        onClick={() =>
+                          setDeleteTarget({
+                            kind: "note",
+                            id: selectedNoteId,
+                            title: noteDraft.title,
+                          })
+                        }
+                      >
+                        <Icon name="trash" size={15} />
+                      </button>
+                    </div>
+                    <textarea
+                      className="scratch-brief-body"
+                      value={noteDraft.body}
+                      disabled={busy}
+                      onChange={(event) => {
+                        const body = event.target.value;
+                        const next = { ...noteDraft, body };
+                        setNoteDraft(next);
+                        scheduleNoteSave(next);
+                      }}
+                      placeholder={t("scratchBrief.notePlaceholder")}
+                    />
+                  </>
+                ) : (
+                  <p className="statistics-quiet">{t("scratchBrief.notesEmpty")}</p>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="scratch-brief-layout">
+              <aside className="scratch-brief-rail">
+                <button
+                  type="button"
+                  className="button--quiet button--sm"
+                  disabled={busy}
+                  onClick={() => void handleCreateBrief()}
+                >
+                  <Icon name="plus" size={14} />
+                  {t("scratchBrief.newBrief")}
+                </button>
+                <ul className="scratch-brief-list">
+                  {briefs.map((brief) => (
+                    <li key={brief.id}>
+                      <button
+                        type="button"
+                        className={
+                          brief.id === selectedBriefId
+                            ? "scratch-brief-list__item scratch-brief-list__item--active"
+                            : "scratch-brief-list__item"
+                        }
+                        onClick={() => setSelectedBriefId(brief.id)}
+                      >
+                        {brief.title || t("scratchBrief.briefUntitled")}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </aside>
+              <div className="scratch-brief-editor scratch-brief-editor--brief">
+                {briefDraft ? (
+                  <form
+                    className="scratch-brief-form"
+                    onSubmit={(event: FormEvent) => event.preventDefault()}
+                  >
+                    <div className="scratch-brief-editor__toolbar">
+                      <input
+                        className="scratch-brief-title"
+                        value={briefDraft.title}
+                        disabled={busy}
+                        onChange={(event) =>
+                          patchBrief("title", event.target.value)
+                        }
+                        aria-label={t("common.title")}
+                      />
+                      <button
+                        type="button"
+                        className="icon-button"
+                        title={t("common.delete")}
+                        aria-label={t("common.delete")}
+                        disabled={busy}
+                        onClick={() =>
+                          setDeleteTarget({
+                            kind: "brief",
+                            id: briefDraft.id,
+                            title: briefDraft.title,
+                          })
+                        }
+                      >
+                        <Icon name="trash" size={15} />
+                      </button>
+                    </div>
+
+                    <section className="scratch-brief-section">
+                      <h3>{t("scratchBrief.core.desireTitle")}</h3>
+                      <p className="scratch-brief-section__hint">
+                        {t("scratchBrief.core.desireHint")}
+                      </p>
+                      <label className="settings-field">
+                        <span className="visually-hidden">
+                          {t("scratchBrief.core.desireTitle")}
+                        </span>
+                        <textarea
+                          rows={3}
+                          value={briefDraft.core_desire}
+                          disabled={busy}
+                          onChange={(event) =>
+                            patchBrief("core_desire", event.target.value)
+                          }
+                        />
+                      </label>
+                    </section>
+
+                    <section className="scratch-brief-section">
+                      <h3>{t("scratchBrief.core.eventTitle")}</h3>
+                      <p className="scratch-brief-section__hint">
+                        {t("scratchBrief.core.eventHint")}
+                      </p>
+                      <label className="settings-field">
+                        <span className="visually-hidden">
+                          {t("scratchBrief.core.eventTitle")}
+                        </span>
+                        <textarea
+                          rows={3}
+                          value={briefDraft.core_event}
+                          disabled={busy}
+                          onChange={(event) =>
+                            patchBrief("core_event", event.target.value)
+                          }
+                        />
+                      </label>
+                    </section>
+
+                    <section className="scratch-brief-section">
+                      <h3>{t("scratchBrief.core.midpointTitle")}</h3>
+                      <p className="scratch-brief-section__hint">
+                        {t("scratchBrief.core.midpointHint")}
+                      </p>
+                      <label className="settings-field">
+                        <span className="visually-hidden">
+                          {t("scratchBrief.core.midpointTitle")}
+                        </span>
+                        <textarea
+                          rows={3}
+                          value={briefDraft.core_midpoint}
+                          disabled={busy}
+                          onChange={(event) =>
+                            patchBrief("core_midpoint", event.target.value)
+                          }
+                        />
+                      </label>
+                    </section>
+
+                    <section className="scratch-brief-section">
+                      <h3>{t("scratchBrief.core.endingTitle")}</h3>
+                      <p className="scratch-brief-section__hint">
+                        {t("scratchBrief.core.endingHint")}
+                      </p>
+                      <label className="settings-field">
+                        <span className="visually-hidden">
+                          {t("scratchBrief.core.endingTitle")}
+                        </span>
+                        <textarea
+                          rows={3}
+                          value={briefDraft.core_ending}
+                          disabled={busy}
+                          onChange={(event) =>
+                            patchBrief("core_ending", event.target.value)
+                          }
+                        />
+                      </label>
+                    </section>
+                  </form>
+                ) : (
+                  <p className="statistics-quiet">
+                    {t("scratchBrief.briefsEmpty")}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+      </aside>
+
+      {deleteTarget ? (
+        <ConfirmDialog
+          title={t("common.delete")}
+          message={t("scratchBrief.deleteConfirm", {
+            title: deleteTarget.title || t("scratchBrief.untitled"),
+          })}
+          confirmLabel={t("common.delete")}
+          busy={busy}
+          danger
+          onCancel={() => {
+            if (!busy) {
+              setDeleteTarget(null);
+            }
+          }}
+          onConfirm={() => void confirmDelete()}
+        />
+      ) : null}
+    </>
+  );
+}

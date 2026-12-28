@@ -472,6 +472,14 @@ Deliverable: writers can run Roleplay and Scene Simulation from Knowledge cast (
 
 ---
 
+## Scratch notes & story briefs (随记 / 简纲)
+
+| Slice | Status | Notes |
+|---|---|---|
+| Workspace-global notepad + structured brief | Done | ADR-045; migrations `0034`/`0035`; docked AppShell column; 简纲 = four story kernels; not project-scoped; not Writing 大纲 |
+
+---
+
 ## Future Development
 
 The following features are not part of the initial MVP:

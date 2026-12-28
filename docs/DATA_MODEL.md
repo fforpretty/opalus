@@ -353,6 +353,28 @@ Columns:
 
 IPC: `agent_list_sessions` / `agent_create_session` / `agent_delete_session` / `agent_get_session` / `agent_ensure_session`. Restore clears all rows and recreates a default chat.
 
+### 3.5b Scratch notes & story briefs (`scratch_notes`, `story_briefs`)
+
+**Status:** Migration `0034_scratch_and_briefs` (ADR-045).
+
+**Application-scoped** writing aids (no `project_id`). Docked AppShell column toggled from the title bar (ADR-045).
+
+#### `scratch_notes` (随记)
+
+- `id`, `title`, `body`, `sort_order`, `created_at`, `updated_at`
+
+#### `story_briefs` (简纲)
+
+**Status:** Migration `0035_story_brief_core` rebuilds the table (ADR-045 revised).
+
+- `id`, `title`
+- Four kernels: `core_desire`, `core_event`, `core_midpoint`, `core_ending`
+- `sort_order`, `created_at`, `updated_at`
+
+IPC: `list_scratch_notes` / `create_scratch_note` / `update_scratch_note` / `delete_scratch_note` (and get); `list_story_briefs` / `create_story_brief` / `update_story_brief` / `delete_story_brief` (and get). Included in DB backup/restore.
+
+Distinct from Writing **大纲** (Volume/Chapter tree).
+
 ### 3.6 Story Simulation (`simulation_*`)
 
 **Status:** Migrations `0018`–`0030` (Story Simulation through Phase 2.3.4 Story Length caps). Independent of `agent_chat_sessions`.

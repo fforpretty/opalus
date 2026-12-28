@@ -1803,6 +1803,42 @@ export const enUS = {
   "simulation.error.archived":
     "This session is archived and cannot accept new turns.",
   "simulation.rename.title": "Rename session",
+
+  "scratchBrief.action": "Scratch & brief",
+  "scratchBrief.expand": "Show notes & brief",
+  "scratchBrief.collapse": "Hide notes & brief",
+  "scratchBrief.resize": "Resize notes & brief panel",
+  "scratchBrief.title": "Scratch & brief",
+  "scratchBrief.description": "Workspace notepad and story brief.",
+  "scratchBrief.tabNotes": "Scratch",
+  "scratchBrief.tabBriefs": "Brief",
+  "scratchBrief.newNote": "New note",
+  "scratchBrief.newBrief": "New brief",
+  "scratchBrief.noteUntitled": "Untitled note",
+  "scratchBrief.briefUntitled": "Untitled brief",
+  "scratchBrief.untitled": "Untitled",
+  "scratchBrief.notesEmpty": "No notes yet. Create one to jot ideas.",
+  "scratchBrief.briefsEmpty":
+    "No briefs yet. Create one to sketch a story skeleton.",
+  "scratchBrief.notePlaceholder": "Write freely…",
+  "scratchBrief.saved": "Saved",
+  "scratchBrief.loadFailed": "Could not load scratch & brief.",
+  "scratchBrief.saveFailed": "Could not save. Please try again.",
+  "scratchBrief.createFailed": "Could not create. Please try again.",
+  "scratchBrief.deleteFailed": "Could not delete. Please try again.",
+  "scratchBrief.deleteConfirm": "Delete “{title}”? This cannot be undone.",
+  "scratchBrief.core.desireTitle": "1. Desire-driven protagonist",
+  "scratchBrief.core.desireHint":
+    "What do they want most — and why can’t they wait any longer?",
+  "scratchBrief.core.eventTitle": "2. Forcing event",
+  "scratchBrief.core.eventHint":
+    "What happens that means they can’t keep living the same way?",
+  "scratchBrief.core.midpointTitle": "3. Midpoint reversal",
+  "scratchBrief.core.midpointHint":
+    "Halfway through, something clicks — or their situation flips.",
+  "scratchBrief.core.endingTitle": "4. Ending with a cost",
+  "scratchBrief.core.endingHint":
+    "In the end, what do they get — and what do they give up, or become?",
 } as const;
 
 export type MessageKey = keyof typeof enUS;

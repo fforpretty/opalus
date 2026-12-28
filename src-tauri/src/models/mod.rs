@@ -7,6 +7,7 @@ pub mod project;
 pub mod recent_edit;
 pub mod relationship;
 pub mod relationship_suggestion;
+pub mod scratch;
 pub mod search;
 pub mod statistics;
 pub mod tag;
@@ -43,6 +44,10 @@ pub use relationship::{
 pub use relationship_suggestion::{
     RelationshipSuggestion, RelationshipSuggestionView, SUGGESTION_ORIGIN_LOCAL,
     SUGGESTION_STATUS_ACCEPTED, SUGGESTION_STATUS_DISMISSED, SUGGESTION_STATUS_PENDING,
+};
+pub use scratch::{
+    CreateScratchNoteInput, CreateStoryBriefInput, ScratchNote, StoryBrief, UpdateScratchNoteInput,
+    UpdateStoryBriefInput,
 };
 pub use search::{escape_like_pattern, SearchHit, SearchProjectInput};
 pub use statistics::{

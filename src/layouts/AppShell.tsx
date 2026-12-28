@@ -15,6 +15,11 @@ import {
   getAgentPanelExpanded,
   subscribeAgentPanelExpanded,
 } from "../features/agent/agentPanelStore";
+import { ScratchBriefPanel } from "../features/scratchBrief/ScratchBriefPanel";
+import {
+  getScratchBriefPanelExpanded,
+  subscribeScratchBriefPanelExpanded,
+} from "../features/scratchBrief/scratchBriefPanelStore";
 import { useLocale } from "../i18n";
 import { getNavItem } from "../navigation/navItems";
 import type { AppPage } from "../navigation/types";
@@ -22,7 +27,11 @@ import {
   getSidebarExpanded,
   subscribeSidebarExpanded,
 } from "../preferences/sidebarExpandedStore";
-import { agentColumnClassName, appShellRootClass } from "./appShellAgent";
+import {
+  agentColumnClassName,
+  appShellRootClass,
+  scratchColumnClassName,
+} from "./appShellAgent";
 
 const AGENT_WIDTH_STORAGE_KEY = "opalus.agent.width.v1";
 const AGENT_DEFAULT_WIDTH = 320;
@@ -33,6 +42,11 @@ const SIDEBAR_WIDTH_STORAGE_KEY = "opalus.sidebar.width.v1";
 const SIDEBAR_DEFAULT_WIDTH = 232;
 const SIDEBAR_MIN_WIDTH = 168;
 const SIDEBAR_MAX_WIDTH = 320;
+
+const SCRATCH_WIDTH_STORAGE_KEY = "opalus.scratchBrief.width.v1";
+const SCRATCH_DEFAULT_WIDTH = 340;
+const SCRATCH_MIN_WIDTH = 280;
+const SCRATCH_MAX_WIDTH = 520;
 
 function readStoredWidth(
   key: string,
@@ -80,6 +94,9 @@ export function AppShell({
   const [sidebarExpanded, setSidebarExpanded] = useState(() =>
     getSidebarExpanded(),
   );
+  const [scratchExpanded, setScratchExpanded] = useState(() =>
+    getScratchBriefPanelExpanded(),
+  );
   const [agentWidth, setAgentWidth] = useState<number>(() =>
     readStoredWidth(
       AGENT_WIDTH_STORAGE_KEY,
@@ -96,15 +113,30 @@ export function AppShell({
       SIDEBAR_MAX_WIDTH,
     ),
   );
+  const [scratchWidth, setScratchWidth] = useState<number>(() =>
+    readStoredWidth(
+      SCRATCH_WIDTH_STORAGE_KEY,
+      SCRATCH_DEFAULT_WIDTH,
+      SCRATCH_MIN_WIDTH,
+      SCRATCH_MAX_WIDTH,
+    ),
+  );
   const agentDragRef = useRef<{ startX: number; startWidth: number } | null>(
     null,
   );
   const sidebarDragRef = useRef<{ startX: number; startWidth: number } | null>(
     null,
   );
+  const scratchDragRef = useRef<{ startX: number; startWidth: number } | null>(
+    null,
+  );
 
   useEffect(() => subscribeAgentPanelExpanded(setAgentExpanded), []);
   useEffect(() => subscribeSidebarExpanded(setSidebarExpanded), []);
+  useEffect(
+    () => subscribeScratchBriefPanelExpanded(setScratchExpanded),
+    [],
+  );
 
   const persistAgent = useCallback((next: number) => {
     try {
@@ -117,6 +149,14 @@ export function AppShell({
   const persistSidebar = useCallback((next: number) => {
     try {
       localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(next));
+    } catch {
+      // Ignore quota / private-mode failures.
+    }
+  }, []);
+
+  const persistScratch = useCallback((next: number) => {
+    try {
+      localStorage.setItem(SCRATCH_WIDTH_STORAGE_KEY, String(next));
     } catch {
       // Ignore quota / private-mode failures.
     }
@@ -144,6 +184,17 @@ export function AppShell({
     );
   }, []);
 
+  const clampScratchWidth = useCallback((width: number) => {
+    const viewport = rootRef.current?.clientWidth ?? window.innerWidth;
+    const sideReserve = 720;
+    const maxByViewport = Math.max(SCRATCH_MIN_WIDTH, viewport - sideReserve);
+    return Math.min(
+      SCRATCH_MAX_WIDTH,
+      maxByViewport,
+      Math.max(SCRATCH_MIN_WIDTH, width),
+    );
+  }, []);
+
   const applyAgentWidth = useCallback(
     (width: number, shouldPersist: boolean) => {
       const next = clampAgentWidth(width);
@@ -166,14 +217,26 @@ export function AppShell({
     [clampSidebarWidth, persistSidebar],
   );
 
+  const applyScratchWidth = useCallback(
+    (width: number, shouldPersist: boolean) => {
+      const next = clampScratchWidth(width);
+      setScratchWidth(next);
+      if (shouldPersist) {
+        persistScratch(next);
+      }
+    },
+    [clampScratchWidth, persistScratch],
+  );
+
   useEffect(() => {
     function onResize() {
       setAgentWidth((prev) => clampAgentWidth(prev));
       setSidebarWidth((prev) => clampSidebarWidth(prev));
+      setScratchWidth((prev) => clampScratchWidth(prev));
     }
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
-  }, [clampAgentWidth, clampSidebarWidth]);
+  }, [clampAgentWidth, clampSidebarWidth, clampScratchWidth]);
 
   function onAgentResizePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
     if (event.button !== 0 || !agentExpanded) {
@@ -252,16 +315,67 @@ export function AppShell({
     });
   }
 
+  function onScratchResizePointerDown(
+    event: ReactPointerEvent<HTMLDivElement>,
+  ) {
+    if (event.button !== 0 || !scratchExpanded) {
+      return;
+    }
+    event.preventDefault();
+    scratchDragRef.current = {
+      startX: event.clientX,
+      startWidth: scratchWidth,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    document.body.classList.add("is-resizing-scratch");
+  }
+
+  function onScratchResizePointerMove(
+    event: ReactPointerEvent<HTMLDivElement>,
+  ) {
+    const drag = scratchDragRef.current;
+    if (!drag) {
+      return;
+    }
+    // Left-edge handle: drag left widens the panel (same as Agent).
+    applyScratchWidth(drag.startWidth - (event.clientX - drag.startX), false);
+  }
+
+  function onScratchResizePointerUp(event: ReactPointerEvent<HTMLDivElement>) {
+    if (!scratchDragRef.current) {
+      return;
+    }
+    scratchDragRef.current = null;
+    document.body.classList.remove("is-resizing-scratch");
+    try {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    } catch {
+      // Capture may already be released.
+    }
+    setScratchWidth((prev) => {
+      const next = clampScratchWidth(prev);
+      persistScratch(next);
+      return next;
+    });
+  }
+
   return (
     <div className="app-window">
       <WindowBar />
       <div
         ref={rootRef}
-        className={appShellRootClass({ agentExpanded, sidebarExpanded })}
+        className={appShellRootClass({
+          agentExpanded,
+          sidebarExpanded,
+          scratchExpanded,
+        })}
         style={
           {
-            "--agent-panel-width": `${agentWidth}px`,
-            "--sidebar-width": `${sidebarWidth}px`,
+            "--agent-panel-width": agentExpanded ? `${agentWidth}px` : "0px",
+            "--sidebar-width": sidebarExpanded ? `${sidebarWidth}px` : "0px",
+            "--scratch-panel-width": scratchExpanded
+              ? `${scratchWidth}px`
+              : "0px",
           } as CSSProperties
         }
       >
@@ -305,6 +419,33 @@ export function AppShell({
         <div className="app-shell__main">
           <Header item={item} />
           <main className="app-shell__content">{children}</main>
+        </div>
+        <div className={scratchColumnClassName(scratchExpanded)}>
+          {scratchExpanded ? (
+            <>
+              <div
+                className="scratch-resizer"
+                role="separator"
+                aria-orientation="vertical"
+                aria-label={t("scratchBrief.resize")}
+                tabIndex={0}
+                onPointerDown={onScratchResizePointerDown}
+                onPointerMove={onScratchResizePointerMove}
+                onPointerUp={onScratchResizePointerUp}
+                onPointerCancel={onScratchResizePointerUp}
+                onKeyDown={(event) => {
+                  if (event.key === "ArrowLeft") {
+                    event.preventDefault();
+                    applyScratchWidth(scratchWidth + 24, true);
+                  } else if (event.key === "ArrowRight") {
+                    event.preventDefault();
+                    applyScratchWidth(scratchWidth - 24, true);
+                  }
+                }}
+              />
+              <ScratchBriefPanel />
+            </>
+          ) : null}
         </div>
         <div className={agentColumnClassName(agentExpanded)}>
           {agentExpanded ? (

@@ -144,6 +144,14 @@ const MIGRATIONS: &[(&str, &str)] = &[
         "0033_chapter_volume_optional",
         include_str!("../migrations/0033_chapter_volume_optional.sql"),
     ),
+    (
+        "0034_scratch_and_briefs",
+        include_str!("../migrations/0034_scratch_and_briefs.sql"),
+    ),
+    (
+        "0035_story_brief_core",
+        include_str!("../migrations/0035_story_brief_core.sql"),
+    ),
 ];
 
 /// Known migration version ids in apply order (derived from [`MIGRATIONS`], not a second list).

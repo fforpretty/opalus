@@ -5,6 +5,11 @@ import {
   setAndPersistAgentPanelExpanded,
   subscribeAgentPanelExpanded,
 } from "../features/agent/agentPanelStore";
+import {
+  getScratchBriefPanelExpanded,
+  setAndPersistScratchBriefPanelExpanded,
+  subscribeScratchBriefPanelExpanded,
+} from "../features/scratchBrief/scratchBriefPanelStore";
 import { useT } from "../i18n";
 import {
   getSidebarExpanded,
@@ -53,6 +58,30 @@ export function ShellNavToggle({ variant = "toolbar" }: ShellToggleProps) {
   );
 }
 
+export function ShellScratchToggle({ variant = "toolbar" }: ShellToggleProps) {
+  const t = useT();
+  const [expanded, setExpanded] = useState(() =>
+    getScratchBriefPanelExpanded(),
+  );
+
+  useEffect(() => subscribeScratchBriefPanelExpanded(setExpanded), []);
+
+  return (
+    <button
+      type="button"
+      className={toggleClassName(variant, expanded)}
+      aria-pressed={expanded}
+      aria-label={
+        expanded ? t("scratchBrief.collapse") : t("scratchBrief.expand")
+      }
+      title={expanded ? t("scratchBrief.collapse") : t("scratchBrief.expand")}
+      onClick={() => setAndPersistScratchBriefPanelExpanded(!expanded)}
+    >
+      <Icon name="notebook" size={variant === "window" ? 14 : 16} />
+    </button>
+  );
+}
+
 export function ShellAgentToggle({ variant = "toolbar" }: ShellToggleProps) {
   const t = useT();
   const [expanded, setExpanded] = useState(() => getAgentPanelExpanded());
@@ -77,7 +106,7 @@ export function ShellAgentToggle({ variant = "toolbar" }: ShellToggleProps) {
   );
 }
 
-/** Paired nav + agent toggles (title bar or toolbar). */
+/** Nav + scratch + agent toggles (title bar or toolbar). */
 export function ShellPanelToggles({
   variant = "toolbar",
 }: {
@@ -95,6 +124,7 @@ export function ShellPanelToggles({
       role="group"
       aria-label={t("shell.panels.aria")}
     >
+      <ShellScratchToggle variant={variant} />
       <ShellNavToggle variant={variant} />
       <ShellAgentToggle variant={variant} />
     </div>
