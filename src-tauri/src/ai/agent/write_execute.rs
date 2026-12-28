@@ -453,7 +453,7 @@ pub fn prepare_proposal(
         ),
         "apply_staged_import" => {
             let staged_import_id = req_str_arg(call, "staged_import_id")?;
-            let volume_id = req_str_arg(call, "volume_id")?;
+            let volume_id = opt_str_arg(call, "volume_id");
             let mode = match call
                 .arguments
                 .get("mode")
@@ -463,18 +463,24 @@ pub fn prepare_proposal(
                 "split_md_headings" => crate::models::ImportSplitMode::SplitMdHeadings,
                 _ => crate::models::ImportSplitMode::Single,
             };
-            let volume = crate::repositories::volume_repository::get_by_id(connection, volume_id)
-                .map_err(|e| map_prepare_err(&call.call_id, e))?
-                .ok_or_else(|| {
-                    ToolError::new(
-                        &call.call_id,
-                        "NOT_FOUND",
-                        format!("volume not found: {volume_id}"),
-                    )
-                })?;
-            if volume.project_id != project_id {
-                return Err(entity_mismatch(&call.call_id, "volume"));
-            }
+            let volume_title = if let Some(volume_id) = volume_id {
+                let volume =
+                    crate::repositories::volume_repository::get_by_id(connection, volume_id)
+                        .map_err(|e| map_prepare_err(&call.call_id, e))?
+                        .ok_or_else(|| {
+                            ToolError::new(
+                                &call.call_id,
+                                "NOT_FOUND",
+                                format!("volume not found: {volume_id}"),
+                            )
+                        })?;
+                if volume.project_id != project_id {
+                    return Err(entity_mismatch(&call.call_id, "volume"));
+                }
+                Some(volume.title)
+            } else {
+                None
+            };
             let summary = crate::services::import_service::summary_for_agent(
                 crate::services::import_staging::global().as_ref(),
                 staged_import_id,
@@ -489,16 +495,21 @@ pub fn prepare_proposal(
                 .get("source_label")
                 .and_then(|v| v.as_str())
                 .unwrap_or("import");
-            (
-                format!(
-                    "Import \"{label}\" into volume \"{}\" as {chapter_count} chapter(s)",
-                    volume.title
+            let human_summary = match volume_title.as_deref() {
+                Some(title) => format!(
+                    "Import \"{label}\" into volume \"{title}\" as {chapter_count} chapter(s)"
                 ),
+                None => format!(
+                    "Import \"{label}\" as {chapter_count} independent chapter(s)"
+                ),
+            };
+            (
+                human_summary,
                 Some(json!({
                     "action": "apply_staged_import",
                     "staged_import_id": staged_import_id,
                     "volume_id": volume_id,
-                    "volume_title": volume.title,
+                    "volume_title": volume_title,
                     "mode": mode,
                     "summary": summary,
                     "title_overrides": call.arguments.get("title_overrides"),
@@ -820,11 +831,11 @@ fn prepare_create_project_proposal(call: &ToolCall, task_id: &str) -> Result<Pro
         }
     }
 
-    // Import still needs a body volume. A first chapter without volume_title becomes
-    // an independent body chapter (aligned with the writing outline).
+    // A first chapter / staged import without volume_title becomes independent
+    // body chapter(s) (aligned with the writing outline).
     let seed_import = staged_import_id.is_some();
     let seed_chapter = !seed_import && (chapter_title.is_some() || chapter_content.is_some());
-    let seed_volume = volume_title.is_some() || seed_import;
+    let seed_volume = volume_title.is_some();
 
     let resolved_volume = volume_title
         .clone()
@@ -834,9 +845,14 @@ fn prepare_create_project_proposal(call: &ToolCall, task_id: &str) -> Result<Pro
         .unwrap_or_else(|| "Chapter 1".to_string());
     let resolved_content = chapter_content.clone().unwrap_or_default();
 
-    let human_summary = if seed_import {
+    let human_summary = if seed_import && seed_volume {
         format!(
             "Create project \"{name}\" with volume \"{resolved_volume}\" and import (~{} chars)",
+            staged_chars.unwrap_or(0)
+        )
+    } else if seed_import {
+        format!(
+            "Create project \"{name}\" with independent import (~{} chars)",
             staged_chars.unwrap_or(0)
         )
     } else if seed_chapter && seed_volume {
@@ -1465,7 +1481,7 @@ fn execute_apply_staged_import(
     proposal: &Proposal,
 ) -> MutationExecution {
     let project_id = str_arg(&proposal.arguments, "project_id");
-    let volume_id = str_arg(&proposal.arguments, "volume_id");
+    let volume_id = opt_str(&proposal.arguments, "volume_id");
     let staged_import_id = str_arg(&proposal.arguments, "staged_import_id");
     let mode = match proposal
         .arguments
@@ -1490,7 +1506,7 @@ fn execute_apply_staged_import(
         crate::services::import_staging::global().as_ref(),
         &staged_import_id,
         &project_id,
-        &volume_id,
+        volume_id.as_deref(),
         mode,
         overrides.as_deref(),
     ) {
@@ -1649,7 +1665,7 @@ fn execute_create_project(connection: &Connection, proposal: &Proposal) -> Mutat
         .unwrap_or("single");
     let seed_import = staged_import_id.is_some();
     let seed_chapter = !seed_import && (chapter_title.is_some() || chapter_content.is_some());
-    let seed_volume = volume_title.is_some() || seed_import;
+    let seed_volume = volume_title.is_some();
 
     let project = match project_service::create_project(
         connection,
@@ -1663,7 +1679,7 @@ fn execute_create_project(connection: &Connection, proposal: &Proposal) -> Mutat
         Err(err) => return failed_from(err),
     };
 
-    if !seed_volume && !seed_chapter {
+    if !seed_volume && !seed_chapter && !seed_import {
         return MutationExecution::executed(
             json!({
                 "ok": true,
@@ -1678,6 +1694,53 @@ fn execute_create_project(connection: &Connection, proposal: &Proposal) -> Mutat
             }),
             format!("Created project \"{}\"", project.name),
         );
+    }
+
+    if seed_import && !seed_volume {
+        let staged_import_id = staged_import_id.expect("seed_import");
+        let mode = match import_mode {
+            "split_md_headings" => crate::models::ImportSplitMode::SplitMdHeadings,
+            _ => crate::models::ImportSplitMode::Single,
+        };
+        let overrides = chapter_title
+            .as_ref()
+            .filter(|_| mode == crate::models::ImportSplitMode::Single)
+            .map(|title| vec![title.clone()]);
+        return match import_service::apply_import(
+            connection,
+            import_staging::global().as_ref(),
+            &staged_import_id,
+            &project.id,
+            None,
+            mode,
+            overrides.as_deref(),
+        ) {
+            Ok(result) => MutationExecution::executed(
+                json!({
+                    "ok": true,
+                    "project": {
+                        "id": project.id,
+                        "name": project.name,
+                        "description": project.description,
+                    },
+                    "seeded": true,
+                    "seed_chapter": true,
+                    "seed_import": true,
+                    "volume": Value::Null,
+                    "chapter_ids": result.chapter_ids,
+                    "titles": result.titles,
+                }),
+                format!(
+                    "Created project \"{}\" with {} independent imported chapter(s)",
+                    project.name,
+                    result.chapter_ids.len()
+                ),
+            ),
+            Err(err) => {
+                let _ = project_service::delete_project(connection, &project.id);
+                failed_from(err)
+            }
+        };
     }
 
     if seed_chapter && !seed_volume {
@@ -1784,7 +1847,7 @@ fn execute_create_project(connection: &Connection, proposal: &Proposal) -> Mutat
             import_staging::global().as_ref(),
             &staged_import_id,
             &project.id,
-            &volume.id,
+            Some(&volume.id),
             mode,
             overrides.as_deref(),
         ) {
@@ -1961,33 +2024,55 @@ pub fn maybe_complete_create_project_from_user_message(
         .map(str::to_string);
 
     if let Some(staged_id) = extract_staged_import_id(user_message) {
-        let volume = if let Some(volume_id) = existing_volume_id {
-            match volume_service::get_volume(connection, &volume_id) {
-                Ok(volume) => volume,
-                Err(_) => return None,
-            }
-        } else {
-            match volume_service::create_volume(
-                connection,
-                CreateVolumeInput {
-                    project_id: project_id.clone(),
-                    title: "Volume 1".into(),
-                    description: None,
-                },
-            ) {
-                Ok(volume) => volume,
-                Err(_) => return None,
-            }
-        };
-        let volume_title = existing_volume_title.unwrap_or_else(|| volume.title.clone());
         let title_hint = extract_chapter_title_hint(user_message);
         let overrides = title_hint.map(|title| vec![title]);
+        // Prefer an existing volume from the create payload; otherwise import as
+        // independent chapters (do not auto-create Volume 1).
+        if let Some(volume_id) = existing_volume_id {
+            let volume = match volume_service::get_volume(connection, &volume_id) {
+                Ok(volume) => volume,
+                Err(_) => return None,
+            };
+            let volume_title = existing_volume_title.unwrap_or_else(|| volume.title.clone());
+            return match import_service::apply_import(
+                connection,
+                import_staging::global().as_ref(),
+                &staged_id,
+                &project_id,
+                Some(&volume.id),
+                crate::models::ImportSplitMode::Single,
+                overrides.as_deref(),
+            ) {
+                Ok(result) => Some(MutationExecution::executed(
+                    json!({
+                        "ok": true,
+                        "project": {
+                            "id": project_id,
+                            "name": project_name,
+                            "description": project_description,
+                        },
+                        "seeded": true,
+                        "seed_chapter": true,
+                        "seed_import": true,
+                        "auto_completed": true,
+                        "volume": { "id": volume.id, "title": volume_title },
+                        "chapter_ids": result.chapter_ids,
+                        "titles": result.titles,
+                    }),
+                    format!(
+                        "Created project \"{project_name}\" with {} imported chapter(s)",
+                        result.chapter_ids.len()
+                    ),
+                )),
+                Err(_) => None,
+            };
+        }
         return match import_service::apply_import(
             connection,
             import_staging::global().as_ref(),
             &staged_id,
             &project_id,
-            &volume.id,
+            None,
             crate::models::ImportSplitMode::Single,
             overrides.as_deref(),
         ) {
@@ -2003,12 +2088,12 @@ pub fn maybe_complete_create_project_from_user_message(
                     "seed_chapter": true,
                     "seed_import": true,
                     "auto_completed": true,
-                    "volume": { "id": volume.id, "title": volume_title },
+                    "volume": Value::Null,
                     "chapter_ids": result.chapter_ids,
                     "titles": result.titles,
                 }),
                 format!(
-                    "Created project \"{project_name}\" with {} imported chapter(s)",
+                    "Created project \"{project_name}\" with {} independent imported chapter(s)",
                     result.chapter_ids.len()
                 ),
             )),

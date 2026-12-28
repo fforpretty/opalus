@@ -110,7 +110,7 @@ With a writable project open in Writing:
 
 1. In the volume/chapter rail, choose **Import**.
 2. Pick one or more **.txt**, **.md**, **.docx**, or **.pdf** files (multi-select), or paste text into the Paste tab.
-3. Choose the target volume. Optionally split Markdown by `#` / `##` headings into multiple chapters (applies per file).
+3. Choose the destination: **independent chapters** (no volume) or a body volume. Optionally split Markdown by `#` / `##` headings into multiple chapters (applies per file).
 4. Review the combined preview, then confirm. OPALUS creates the chapter(s) in selection order and opens the first one when possible.
 
 PDF and Word imports keep **plain text only** (no layout, images, or styles).
@@ -127,7 +127,7 @@ Export uses a system Chinese-capable font when available. Markdown markers are l
 
 ### Agent (writing-related)
 
-The **Agent** panel is a multi-chat column: create or switch chats, then ask about any project by name. You can **Attach file**, or paste a long block (about **500+** characters)—OPALUS stages that paste automatically. Ask the Agent to import into a project/volume; it must show a confirmation proposal before chapters are created. The Agent cannot open arbitrary disk paths—only dialog-selected or auto-staged pasted content.
+The **Agent** panel is a multi-chat column: create or switch chats, then ask about any project by name. You can **Attach file**, or paste a long block (about **500+** characters)—OPALUS stages that paste automatically. Ask the Agent to import into a project (independent chapters by default, or into a volume when you ask); WRITE tools run immediately and can be undone in chat. The Agent cannot open arbitrary disk paths—only dialog-selected or auto-staged pasted content.
 
 ### Statistics
 

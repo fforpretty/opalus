@@ -53,7 +53,8 @@ pub fn import_apply(
     staging: State<'_, Arc<ImportStagingStore>>,
     staged_import_id: String,
     project_id: String,
-    volume_id: String,
+    // Omit / null for independent body chapters (no volume).
+    volume_id: Option<String>,
     mode: Option<ImportSplitMode>,
     title_overrides: Option<Vec<String>>,
 ) -> Result<ImportApplyResult, CommandError> {
@@ -63,7 +64,7 @@ pub fn import_apply(
         staging.inner(),
         &staged_import_id,
         &project_id,
-        &volume_id,
+        volume_id.as_deref(),
         mode.unwrap_or_default(),
         title_overrides.as_deref(),
     )?)

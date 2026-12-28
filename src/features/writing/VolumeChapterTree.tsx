@@ -1118,7 +1118,7 @@ export function VolumeChapterTree({
             <button
               type="button"
               className="icon-button"
-              disabled={draftBusy || bodyVolumes.length === 0}
+              disabled={draftBusy}
               title={translate("writing.import.action")}
               aria-label={translate("writing.import.action")}
               onClick={() => setImportOpen(true)}

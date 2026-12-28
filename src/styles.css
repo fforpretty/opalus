@@ -6803,13 +6803,13 @@ button.agent-chapter-attach__chip-title:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
-  min-width: min(14rem, 100%);
+  min-width: 0;
 }
 
 .statistics-donut__legend-item {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.55rem;
   align-items: baseline;
   font-size: 0.875rem;
 }

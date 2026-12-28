@@ -577,11 +577,16 @@ pub fn default_mutating_declarations() -> Vec<ToolDeclaration> {
         ToolDeclaration {
             id: ToolId::new("apply_staged_import"),
             name: "apply_staged_import".into(),
-            description: "Apply a staged text import into a volume as one or more chapters. Requires a staged_import_id from the user attach/import flow. Does not read arbitrary filesystem paths.".into(),
+            description: "Apply a staged text import as one or more chapters. Omit volume_id for independent body chapters; pass a body volume_id to place them in a volume. Requires a staged_import_id from the user attach/import flow. Does not read arbitrary filesystem paths.".into(),
             parameters: project_scoped_params(
                 json!({
                     "staged_import_id": { "type": "string", "minLength": 1, "maxLength": 64 },
-                    "volume_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+                    "volume_id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64,
+                        "description": "Optional body volume. Omit for independent body chapters."
+                    },
                     "mode": {
                         "type": "string",
                         "enum": ["single", "split_md_headings"],
@@ -593,7 +598,7 @@ pub fn default_mutating_declarations() -> Vec<ToolDeclaration> {
                         "description": "Optional titles matching planned chapter count."
                     }
                 }),
-                &["staged_import_id", "volume_id"],
+                &["staged_import_id"],
             ),
             risk_tier: RiskTier::Write,
             scope_class: ScopeClass::ProjectContent,
@@ -1230,6 +1235,24 @@ mod tests {
             .collect();
         assert!(required.contains(&"project_id"));
         assert!(required.contains(&"title"));
+        assert!(!required.contains(&"volume_id"));
+    }
+
+    #[test]
+    fn apply_staged_import_volume_id_is_optional() {
+        let reg = build_default_agent_registry();
+        let decl = reg.get_str("apply_staged_import").unwrap();
+        let required = decl
+            .parameters
+            .get("required")
+            .and_then(|v| v.as_array())
+            .expect("required");
+        let required: Vec<&str> = required
+            .iter()
+            .filter_map(|v| v.as_str())
+            .collect();
+        assert!(required.contains(&"project_id"));
+        assert!(required.contains(&"staged_import_id"));
         assert!(!required.contains(&"volume_id"));
     }
 }

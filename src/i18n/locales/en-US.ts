@@ -1031,7 +1031,8 @@ export const enUS = {
   "writing.import.pasteAsMarkdown": "Treat as Markdown (enable heading split)",
   "writing.import.stagePaste": "Build preview",
   "writing.import.pastedLabel": "Pasted text",
-  "writing.import.targetVolume": "Import into volume",
+  "writing.import.targetVolume": "Import destination",
+  "writing.import.independentChapters": "Independent chapters (no volume)",
   "writing.import.splitHeadings": "Split into chapters by Markdown # / ## headings",
   "writing.import.previewCount": "Will create {count} chapter(s)",
   "writing.import.chars": "chars",
@@ -1042,7 +1043,7 @@ export const enUS = {
   "writing.import.partialParseFailed":
     "Prepared {ok} file(s); {failed} could not be parsed (format, encoding, or size).",
   "writing.import.applyFailed":
-    "Import failed. Make sure the project is writable and the volume still exists.",
+    "Import failed. Make sure the project is writable and the chosen volume still exists.",
   "writing.import.pasteRequired": "Paste some text first.",
   "writing.import.needPreview": "Choose a file or build a paste preview first.",
   "writing.tree.loading": "Loading structure…",

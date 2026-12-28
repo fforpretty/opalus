@@ -59,14 +59,15 @@ export function importPreviewPlan(
 export function importApply(input: {
   stagedImportId: string;
   projectId: string;
-  volumeId: string;
+  /** Null / omit for independent body chapters (no volume). */
+  volumeId?: string | null;
   mode?: ImportSplitMode;
   titleOverrides?: string[];
 }): Promise<ImportApplyResult> {
   return invokeCommand<ImportApplyResult>("import_apply", {
     stagedImportId: input.stagedImportId,
     projectId: input.projectId,
-    volumeId: input.volumeId,
+    volumeId: input.volumeId ?? null,
     mode: input.mode ?? "single",
     titleOverrides: input.titleOverrides ?? null,
   });

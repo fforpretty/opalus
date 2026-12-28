@@ -965,7 +965,8 @@ export const zhHans: Record<MessageKey, string> = {
   "writing.import.pasteAsMarkdown": "按 Markdown 处理（可用标题拆章）",
   "writing.import.stagePaste": "生成预览",
   "writing.import.pastedLabel": "粘贴文本",
-  "writing.import.targetVolume": "导入到卷",
+  "writing.import.targetVolume": "导入目标",
+  "writing.import.independentChapters": "独立章节（不归属卷）",
   "writing.import.splitHeadings": "按 Markdown 一级/二级标题拆成多章",
   "writing.import.previewCount": "将创建 {count} 章",
   "writing.import.chars": "字",
@@ -974,7 +975,7 @@ export const zhHans: Record<MessageKey, string> = {
   "writing.import.parseFailed": "无法解析导入内容。请检查格式、编码与文件大小。",
   "writing.import.partialParseFailed":
     "已准备 {ok} 个文件；另有 {failed} 个无法解析（格式、编码或大小）。",
-  "writing.import.applyFailed": "导入失败。请确认项目可写且目标卷仍存在。",
+  "writing.import.applyFailed": "导入失败。请确认项目可写，且所选目标卷仍存在。",
   "writing.import.pasteRequired": "请先粘贴文本。",
   "writing.import.needPreview": "请先选择文件或生成粘贴预览。",
   "writing.tree.loading": "正在加载结构…",

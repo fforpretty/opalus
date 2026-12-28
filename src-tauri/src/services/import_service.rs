@@ -96,22 +96,25 @@ pub fn preview_plan(
     })
 }
 
+/// Apply a staged import. Pass `volume_id: None` for independent body chapters.
 pub fn apply_import(
     connection: &Connection,
     store: &ImportStagingStore,
     staged_import_id: &str,
     project_id: &str,
-    volume_id: &str,
+    volume_id: Option<&str>,
     mode: ImportSplitMode,
     title_overrides: Option<&[String]>,
 ) -> Result<ImportApplyResult, AppError> {
     project_guard::require_writable_project(connection, project_id)?;
-    let volume = volume_repository::get_by_id(connection, volume_id)?
-        .ok_or_else(|| AppError::NotFound(format!("volume not found: {volume_id}")))?;
-    if volume.project_id != project_id {
-        return Err(AppError::Validation(
-            "volume does not belong to the given project".to_string(),
-        ));
+    if let Some(volume_id) = volume_id {
+        let volume = volume_repository::get_by_id(connection, volume_id)?
+            .ok_or_else(|| AppError::NotFound(format!("volume not found: {volume_id}")))?;
+        if volume.project_id != project_id {
+            return Err(AppError::Validation(
+                "volume does not belong to the given project".to_string(),
+            ));
+        }
     }
 
     let staged = store.get(staged_import_id)?;
@@ -129,11 +132,11 @@ pub fn apply_import(
             connection,
             CreateChapterInput {
                 project_id: project_id.to_string(),
-                volume_id: Some(volume_id.to_string()),
+                volume_id: volume_id.map(str::to_string),
                 parent_id: None,
                 title: title.clone(),
-                        role: None,
-        },
+                role: None,
+            },
         )?;
         if !body.is_empty() {
             let content = chapter_body_format::format_chapter_body_for_editor(&body);
@@ -388,12 +391,42 @@ mod tests {
             &store,
             &view.id,
             &project.id,
-            &volume.id,
+            Some(&volume.id),
             ImportSplitMode::Single,
             None,
         )
         .unwrap();
         assert_eq!(result.chapter_ids.len(), 1);
         assert!(store.get(&view.id).is_err());
+    }
+
+    #[test]
+    fn apply_creates_independent_chapters_without_volume() {
+        let (conn, store) = setup();
+        let project = project_service::create_project(
+            &conn,
+            CreateProjectInput {
+                name: "P".into(),
+                description: None,
+                status: Some(ProjectStatus::Active),
+            },
+        )
+        .unwrap();
+        let view = stage_from_text(&store, "body", Some("a.txt".into()), None).unwrap();
+        let result = apply_import(
+            &conn,
+            &store,
+            &view.id,
+            &project.id,
+            None,
+            ImportSplitMode::Single,
+            None,
+        )
+        .unwrap();
+        assert_eq!(result.chapter_ids.len(), 1);
+        let chapters =
+            crate::repositories::chapter_repository::list_summaries_by_project(&conn, &project.id)
+                .unwrap();
+        assert!(chapters.iter().any(|c| c.volume_id.is_none() && c.id == result.chapter_ids[0]));
     }
 }

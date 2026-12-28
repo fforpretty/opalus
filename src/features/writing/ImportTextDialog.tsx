@@ -40,6 +40,7 @@ export function ImportTextDialog({
   const titleId = useId();
   const volumeFieldId = useId();
   const [tab, setTab] = useState<Tab>("file");
+  // Empty string = independent body chapters (no volume).
   const [volumeId, setVolumeId] = useState(
     defaultVolumeId ?? volumes[0]?.id ?? "",
   );
@@ -57,12 +58,6 @@ export function ImportTextDialog({
   );
   const showingFileBatch =
     batch.length > 0 && batch[0]?.view.source_kind === "file";
-
-  useEffect(() => {
-    if (!volumeId && volumes[0]) {
-      setVolumeId(volumes[0].id);
-    }
-  }, [volumeId, volumes]);
 
   useEffect(() => {
     return () => {
@@ -197,7 +192,7 @@ export function ImportTextDialog({
 
   async function handleApply(event: FormEvent) {
     event.preventDefault();
-    if (batch.length === 0 || !volumeId || chapterCount === 0) {
+    if (batch.length === 0 || chapterCount === 0) {
       setError(t("writing.import.needPreview"));
       return;
     }
@@ -209,7 +204,7 @@ export function ImportTextDialog({
         const result = await importApply({
           stagedImportId: item.view.id,
           projectId,
-          volumeId,
+          volumeId: volumeId || null,
           mode: splitMode,
         });
         importedIds.push(...result.chapter_ids);
@@ -400,10 +395,12 @@ export function ImportTextDialog({
                 <select
                   id={volumeFieldId}
                   value={volumeId}
-                  disabled={busy || volumes.length === 0}
+                  disabled={busy}
                   onChange={(event) => setVolumeId(event.target.value)}
-                  required
                 >
+                  <option value="">
+                    {t("writing.import.independentChapters")}
+                  </option>
                   {volumes.map((volume) => (
                     <option key={volume.id} value={volume.id}>
                       {volume.title}
@@ -473,7 +470,7 @@ export function ImportTextDialog({
             <button
               type="submit"
               className="button--primary"
-              disabled={busy || chapterCount === 0 || !volumeId}
+              disabled={busy || chapterCount === 0}
             >
               {busy
                 ? t("writing.import.applying")
