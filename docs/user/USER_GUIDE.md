@@ -72,12 +72,14 @@ Logs (when file logging starts) usually go under:
 
 ## 3. Writing
 
-### Projects, volumes, and chapters
+### Projects, outline, volumes, and chapters
 
 - **Projects** hold one body of work. You can create, rename, and archive projects (archived projects limit writes). The project list toggles between **Active** and **Archived** views (they are not mixed).
-- **Volumes** group chapters inside a project.
+- The writing rail is the **outline** (大纲). It has three sections: **Front** (前置), **Body** (正文), and **Back** (后置).
+- **Body volumes** group chapters inside the body section. You can also create **independent body chapters** with no volume (they appear as roots in Body). New drafts often start as independent chapters.
+- **Front / Back** hold publishing pages: add built-in roles (title page, TOC, preface, afterword, appendix, …) or a **custom page** with your own title.
 - **Chapters** can be nested. The editor stores Markdown in the chapter’s saved `content`.
-- Drag the grip on a volume or chapter row to **reorder**. Drop a chapter on another volume’s header (or empty volume area) to **move it across volumes** (subtree moves with it).
+- Drag a volume or chapter row to **reorder**. Drag a chapter onto another volume (or into Body as an independent root) to **relocate** it; the subtree moves with it.
 
 ### Markdown editing and saving
 
@@ -86,10 +88,11 @@ Logs (when file logging starts) usually go under:
 - **Ctrl+S** (or **Meta+S**) triggers the same save path when a workspace save handler is active.
 - **Undo / redo** are available for chapter edits (editor history).
 - Right-click the editor for an **in-app context menu** (cut / copy / paste / select all, find, replace, add selection to Agent chat). If the selection matches a knowledge entry name in the project, **Open in Knowledge** appears.
+- Chapter body **font**, **size**, and **line spacing** come from Settings → Editor (see §7).
 
 Autosave lowers the chance of losing work; it is **not** a guarantee against crash or forced quit before the last save finishes. For important edits, use **Ctrl+S** and wait for a successful save.
 
-Theme (light / dark / system) and UI language (zh-Hans / en-US) are configurable in Settings and persist locally. Editor preferences (autosave on/off and delay presets, body text size, line spacing, find match-case default), workspace pane defaults, and Agent rail expand-by-default also persist locally on this computer. They are **not** included in database backup/restore.
+Theme (light / dark / system), **interface text size**, and UI language (zh-Hans / en-US) are configurable in Settings and persist locally. Editor preferences (autosave, delay presets, body font / size / line spacing, custom font import, find match-case default), workspace pane defaults, close-to-tray, and Agent rail expand-by-default also persist locally on this computer. They are **not** included in database backup/restore.
 
 ### Find and replace
 
@@ -114,9 +117,10 @@ PDF and Word imports keep **plain text only** (no layout, images, or styles).
 
 ### Exporting to PDF
 
-In the volume/chapter rail:
+From the outline menus:
 
-- Project export writes volumes and chapters in order to a `.pdf` you choose.
+- **Project** export writes front → body → back in order to a `.pdf` you choose.
+- **Body**, **volume**, **front**, or **back** export covers that section only.
 - On a chapter row, export that chapter only.
 
 Export uses a system Chinese-capable font when available. Markdown markers are lightly stripped; this is not a typeset print pipeline.
@@ -254,14 +258,17 @@ Matching is **keyword / substring** based, not semantic search.
 
 ### Settings overview
 
-Open **Settings** for:
+Open **Settings**. Use the **search box** in the settings sidebar to jump to a matching option.
 
-- **Appearance / Language** — theme and UI locale
-- **Editor** — autosave, delay (1s / 2s / 5s / 10s), chapter body size and line spacing, find match-case default
-- **Workspace** — default Writing/Knowledge panes; **Reset workspace layout** restores defaults and clears saved split widths
-- **AI & Agent** — expand Agent rail by default; allow relationship writes; AI provider configs
-- **Data** — shows the local data folder and database path; **Open data folder**; Backup / Restore
-- **About** — version and data folder summary
+Sections:
+
+- **General** — theme, **interface text size**, UI language, **close to system tray**
+- **Editor** — autosave and delay (1s / 2s / 5s / 10s); chapter body **font** (serif / sans / song / kai / hei, or an imported `.ttf` / `.otf` / `.woff` / `.woff2`); body size and line spacing; find match-case default
+- **Workspace** — default Writing/Knowledge/Simulation panes; focus ring / idle; **Reset workspace layout**
+- **AI & Agent** — expand Agent rail by default; allow relationship writes; simulation memory default; AI provider configs
+- **Account** — optional sign-in (not required for core writing/knowledge)
+- **Data** — local backup/restore, encrypted `.opbackup`, optional Google Drive backup; **Open data folder**
+- **About** — version, check for updates, feedback link
 
 ### Configure a provider (required for model features)
 
@@ -277,6 +284,7 @@ Open **Settings** for:
 - Can list **sources** that were inserted into model context when the ask path returns them.
 - Can **open** a writing project, chapter, or knowledge entry in the UI when those navigation tools succeed (you should land on the matching workspace view).
 - Can **apply WRITE tools immediately**, then show a review strip to **undo** one or all changes from that run (undo survives restart for about 7 days). **DANGER** deletes still need strong confirmation first.
+- Writing structure tools match the outline: list/create **volumes**, create chapters with optional `volume_id` (omit for an independent body chapter), relocate chapters, regenerate TOC, and read `parent_id` / `role` / `matter` on chapter lists.
 - After a confirmed mutation, Writing / Home / Knowledge refresh so new content appears without remounting the page.
 - Restoring a database backup clears Agent chat sessions (see Limitations).
 
@@ -298,9 +306,9 @@ Attached chapters appear as chips above the input. Click a chip title to open it
 
 ## 8. Backup and Restore
 
-Open **Settings →Data**.
+Open **Settings → Data**.
 
-### Backup
+### Local SQLite backup
 
 1. Choose **Backup**.
 2. Pick a destination file path that **does not already exist**.
@@ -308,7 +316,7 @@ Open **Settings →Data**.
 
 Backup creates a consistent copy of the live database. Prefer keeping backups outside the install folder, on a volume that supports normal file linking (some FAT/network locations may fail the backup publish step).
 
-### Restore
+### Local SQLite restore
 
 1. Choose **Restore** and select a backup file.
 2. Confirm the in-app warning: restore **replaces your current local database**.
@@ -316,6 +324,15 @@ Backup creates a consistent copy of the live database. Prefer keeping backups ou
 4. On **success**, you remain on **Settings**, the workspace **project selection is cleared**, and Agent in-flight project-scoped work is invalidated. Pick a project again before continuing to write.
 
 If restore validation fails, or the app reports that the database could not be recovered, follow the on-screen message. Do not assume the database was restored safely when the UI says otherwise.
+
+### Encrypted backup (`.opbackup`)
+
+1. Under **Encrypted backup**, choose **Export**, pick a new path, and set a password (you will need it to restore).
+2. To restore, choose **Restore**, select the `.opbackup` file, enter the password, and confirm. This also replaces the live database.
+
+### Google Drive (optional)
+
+If you sign in under **Account** and connect Google Drive, you can upload/list/restore encrypted packages from **your** Drive. OPALUS does **not** keep devices in sync automatically—you restore when you choose.
 
 ### Uninstall and leftover data
 

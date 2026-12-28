@@ -87,7 +87,7 @@ Migration and integrity failures are fail-closed by design. A validation error m
 
 ## 4. Backup and Restore
 
-All of these operations live under **Settings →Data**.
+All of these operations live under **Settings → Data**.
 
 ### Backup: destination already exists
 
@@ -181,7 +181,7 @@ When using the GitHub Release NSIS installer (or one you built yourself):
 
 **Do**
 
-- Keep Settings →Data backups in a folder you control (prefer local NTFS).
+- Keep Settings → Data backups in a folder you control (prefer local NTFS).
 - Copy the AppData database folder before risky experiments.
 - Redact logs before sharing.
 - Verify installers come from the official GitHub Release.

@@ -26,7 +26,7 @@ This document lists capabilities that are **out of scope or unfinished today**. 
 ## Writing and editor
 
 - Chapter **character counts** and **writing activity** (added/net by local calendar day) update on save; **effective editing time** is recorded from chapter editing, knowledge draft edits, and Agent composer typing (idle session split; default 2 minutes, adjustable in Settings). Both appear on the **Statistics** page from when tracking began—there is still **no** invented historical chart, writing streak gamification, or Agent token/cost dashboard.
-- **Theme**, **UI language**, **editor preferences** (autosave on/off, delay presets, body size, line spacing, find match-case default), **workspace pane defaults**, and **Agent rail expand-by-default** persist locally (for example via `localStorage`) and **do change runtime behavior**. They are **not** stored in the SQLite `AppSettings` table yet and are **not** included in database backup/restore; wiping browser/webview storage or using a fresh profile resets them independently of the database.
+- **Theme**, **UI language**, **interface text size**, **close-to-tray**, **editor preferences** (autosave on/off, delay presets, body font preset or imported custom font, size, line spacing, find match-case default), **workspace pane defaults**, and **Agent rail expand-by-default** persist locally (for example via `localStorage`) and **do change runtime behavior**. They are **not** stored in the SQLite `AppSettings` table yet and are **not** included in database backup/restore; wiping browser/webview storage or using a fresh profile resets them independently of the database. Imported custom font **files** live under app data and are also outside SQLite backup/restore.
 - Autosave delay is limited to **presets** (1s / 2s / 5s / 10s); there is no free-form millisecond control.
 - Keyboard shortcuts are **fixed** in this Early Access build (not user-remappable).
 - Autosave reduces risk of loss but **does not guarantee** that every keystroke survives a crash or forced process kill. Prefer an explicit save when you change something important.
@@ -35,7 +35,7 @@ This document lists capabilities that are **out of scope or unfinished today**. 
 ## Knowledge
 
 - Knowledge entries are **owned by a single project**. The Knowledge **Library** view is a cross-project **read catalog**; create/edit/delete still happen in the source project. There is no separate global entry store or top-level Library module.
-- Built-in knowledge type names are **English only** in the UI (`Character`, `Location`, `Event`, `Object`, `Organization`, `World Rule`).
+- Default knowledge type **storage names** remain English (`Character`, `Location`, …). The UI shows **localized labels** for those builtins (zh-Hans / en-US); user-renamed or custom types display as stored.
 
 ## Story Simulation
 
@@ -52,9 +52,10 @@ This document lists capabilities that are **out of scope or unfinished today**. 
 
 ## Search
 
-- There is **no** separate header Search dialog. Search is exposed through the **Agent** rail.
-- Search is **keyword-based** (`LIKE` substring matching), not semantic or vector search.
-- The search UI path is **query-only** for the current / named project. **Type and tag filters are not available in the UI** (even if related APIs exist for other callers).
+- There is **no** separate header Search dialog for project content. Content search is exposed through the **Agent** rail.
+- **Settings** has its own sidebar keyword search (jumps to matching options); it does not search manuscripts or knowledge.
+- Project search is **keyword-based** (`LIKE` substring matching), not semantic or vector search.
+- The Agent search UI path is **query-only** for the current / named project. **Type and tag filters are not available in the UI** (even if related APIs exist for other callers).
 - Results are capped (about **100** merged hits). Search is not a full-text index product.
 
 ## Text import
@@ -88,9 +89,10 @@ This document lists capabilities that are **out of scope or unfinished today**. 
 
 ## Backup, restore, and uninstall
 
-- Backup and restore are **manual** (Settings →Data). There is no schedule, backup catalog, or cloud backup.
-- Backup will **not overwrite** an existing destination file; choose a new path.
-- Backup publish uses a fail-closed step that may **fail on some volumes** (for example certain FAT/exFAT or network locations that cannot hard-link). Prefer a normal local NTFS folder you control.
+- Backup and restore are **manual** (Settings → Data). There is no schedule and no automatic multi-device sync.
+- Local SQLite backup will **not overwrite** an existing destination file; choose a new path.
+- Encrypted `.opbackup` export/restore and optional **Google Drive** upload/list/restore of those packages are available; Drive is not real-time sync.
+- Local SQLite backup publish uses a fail-closed step that may **fail on some volumes** (for example certain FAT/exFAT or network locations that cannot hard-link). Prefer a normal local NTFS folder you control.
 - Uninstall **keeps app data by default**. Choosing “delete application data—**typically removes** the app’s Roaming and LocalAppData folders for the bundle identifier (including the local database and usual log folders). This is the installer’s expected behavior, not a guarantee re-verified on every machine. **API keys in Windows Credential Manager are not automatically removed** by uninstall.
 
 ## What this document is not

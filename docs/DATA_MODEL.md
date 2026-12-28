@@ -66,7 +66,7 @@ Fields:
 |---|---|---|
 | id | UUID | Primary identifier |
 | project_id | UUID | Parent project |
-| volume_id | UUID | Parent volume |
+| volume_id | UUID | Parent volume, **nullable** (migration `0033_chapter_volume_optional`) |
 | parent_id | UUID | Parent chapter, nullable |
 | title | TEXT | Chapter title |
 | content | TEXT | Markdown content |
@@ -77,11 +77,13 @@ Fields:
 | created_at | DATETIME | Creation time |
 | updated_at | DATETIME | Last modification time |
 
-`role` values: `title_page`, `copyright`, `dedication`, `toc`, `preface` (front); `afterword`, `acknowledgments`, `appendix`, `author_bio` (back). Body chapters keep `role` null. Chapter summaries also expose derived `matter` from the parent volume.
+`volume_id` may be **NULL** for independent body-root chapters (and their descendants when nested under such a root). Front/back pages live under the system front/back volumes.
+
+`role` values: `title_page`, `copyright`, `dedication`, `toc`, `preface` (front); `afterword`, `acknowledgments`, `appendix`, `author_bio` (back). Body chapters and **custom** front/back pages keep `role` null. Chapter summaries also expose derived `matter` (`front` / `body` / `back`): from the parent volume when present, otherwise `body` for independent chapters.
 
 The parent_id field supports hierarchical chapters with multiple nesting levels.
 
-Chapter content is stored as Markdown in `content`. Autosave updates `content`, `word_count`, and `updated_at` in one transaction. Nested chapters must belong to the same project and volume as their parent. `parent_id` must not form a cycle. `word_count` is Unicode character length of `content` (Markdown markers included). The table of contents is an editable chapter with `role = toc`; regenerate overwrites its content from the body outline on demand.
+Chapter content is stored as Markdown in `content`. Autosave updates `content`, `word_count`, and `updated_at` in one transaction. Nested chapters must belong to the same project; when the parent has a volume, the child must share that `volume_id`, and when the parent is independent (`volume_id` NULL), the child stays independent. `parent_id` must not form a cycle. `word_count` is Unicode character length of `content` (Markdown markers included). The table of contents is an editable chapter with `role = toc`; regenerate overwrites its content from the body outline on demand.
 
 ### 2.3.1 WritingDayStats
 
@@ -427,7 +429,7 @@ KnowledgeEntry
 
 - Every entity must have a unique UUID.
 - A volume must belong to a valid project.
-- A chapter must belong to a valid project and volume.
+- A chapter must belong to a valid project; `volume_id` may be NULL for independent body chapters (when set, the volume must exist in the same project).
 - Nested chapters must not form circular parent relationships.
 - Knowledge entries must have a project_id and a valid type_id.
 - Knowledge types must belong to a project (`project_id` required for user-facing types).

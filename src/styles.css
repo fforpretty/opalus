@@ -3329,7 +3329,8 @@ body.is-tree-reordering * {
   flex: 1 1 auto;
   min-height: 16rem;
   overflow: auto;
-  padding: 0.35rem 0.15rem 0.5rem;
+  /* Extra inset so table row/col handles are not clipped at the scroll edge. */
+  padding: 0.85rem 0.85rem 0.85rem 1.1rem;
 }
 
 .milkdown-chapter__surface:focus-within {
@@ -3355,6 +3356,256 @@ body.is-tree-reordering * {
 .milkdown-chapter__surface .ProseMirror:focus,
 .milkdown-chapter__surface .ProseMirror:focus-visible {
   outline: none;
+}
+
+/* Milkdown tableBlock — borders + row/col handles (headless component) */
+.milkdown-chapter__surface .milkdown {
+  position: relative;
+}
+
+.milkdown-chapter__surface .milkdown-table-block {
+  display: block;
+  position: relative;
+  /* Room for col handle (top) + row handle (left); never clip chrome. */
+  margin: 0.35rem 0 0.85rem;
+  padding: 2.1rem 0.65rem 0.85rem 1.65rem;
+  max-width: min(100%, 52rem);
+  overflow: visible;
+}
+
+.milkdown-chapter__surface .milkdown-table-block .table-wrapper {
+  position: relative;
+  z-index: 0;
+  width: max-content;
+  max-width: 100%;
+  /* Must stay visible: +/- line handles sit outside the table box. */
+  overflow: visible;
+}
+
+.milkdown-chapter__surface .milkdown-table-block table.children {
+  border-collapse: collapse;
+  width: max-content;
+  min-width: 12rem;
+  table-layout: auto;
+}
+
+.milkdown-chapter__surface .milkdown-table-block th,
+.milkdown-chapter__surface .milkdown-table-block td {
+  border: 1px solid color-mix(in srgb, var(--color-border-strong) 70%, transparent);
+  padding: 0.4rem 0.75rem;
+  min-width: 3.5rem;
+  vertical-align: top;
+  text-align: start;
+  background: var(--color-surface);
+}
+
+.milkdown-chapter__surface .milkdown-table-block th {
+  background: color-mix(in srgb, var(--color-accent-soft) 55%, var(--color-surface));
+  font-weight: 600;
+}
+
+.milkdown-chapter__surface .milkdown-table-block th .ProseMirror-selectednode,
+.milkdown-chapter__surface .milkdown-table-block td .ProseMirror-selectednode {
+  background-color: transparent !important;
+}
+
+.milkdown-chapter__surface .milkdown-table-block th:has(.ProseMirror-selectednode),
+.milkdown-chapter__surface .milkdown-table-block td:has(.ProseMirror-selectednode) {
+  outline: 1px solid var(--color-cta);
+  outline-offset: -1px;
+}
+
+.milkdown-chapter__surface .milkdown-table-block .selectedCell::after {
+  background-color: color-mix(in srgb, var(--color-cta) 22%, transparent);
+}
+
+.milkdown-chapter__surface .milkdown-table-block .selectedCell ::selection {
+  background: transparent;
+}
+
+.milkdown-chapter__surface .milkdown-table-block .drag-preview {
+  position: absolute;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-card);
+  opacity: 0.55;
+  outline: 1px solid var(--color-cta);
+  outline-offset: -1px;
+  pointer-events: none;
+}
+
+.milkdown-chapter__surface .milkdown-table-block .drag-preview[data-show="false"] {
+  display: none;
+}
+
+.milkdown-chapter__surface .milkdown-table-block .handle {
+  position: absolute;
+  z-index: 40;
+  font-size: 0.78rem;
+  transition: opacity 0.15s ease;
+}
+
+.milkdown-chapter__surface .milkdown-table-block .handle[data-show="false"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.milkdown-chapter__surface .milkdown-table-block .milkdown-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-ink-muted);
+}
+
+.milkdown-chapter__surface .milkdown-table-block .milkdown-icon svg {
+  display: block;
+}
+
+.milkdown-chapter__surface .milkdown-table-block .cell-handle {
+  z-index: 50;
+  left: -999px;
+  top: -999px;
+  cursor: grab;
+  background-color: var(--color-card);
+  color: var(--color-ink-muted);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  box-shadow: var(--shadow-sm);
+  /* Keep the open toolbar inside the padded chrome, not above the scroll clip. */
+  overflow: visible;
+}
+
+.milkdown-chapter__surface .milkdown-table-block .cell-handle:hover {
+  background-color: var(--color-accent-soft);
+  color: var(--color-ink);
+}
+
+.milkdown-chapter__surface .milkdown-table-block .cell-handle[data-role="col-drag-handle"] {
+  transform: translateY(50%);
+  padding: 0 0.35rem;
+  width: 1.75rem;
+  height: 1rem;
+}
+
+.milkdown-chapter__surface .milkdown-table-block .cell-handle[data-role="row-drag-handle"] {
+  transform: translateX(50%);
+  padding: 0.35rem 0;
+  width: 1rem;
+  height: 1.75rem;
+}
+
+.milkdown-chapter__surface .milkdown-table-block .cell-handle .button-group {
+  position: absolute;
+  left: 50%;
+  /* Below the handle so it stays inside the table-block padding / scrollport. */
+  top: calc(100% + 0.35rem);
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0.1rem;
+  padding: 0.2rem;
+  background-color: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  z-index: 60;
+}
+
+.milkdown-chapter__surface .milkdown-table-block .cell-handle .button-group::after {
+  content: "";
+  position: absolute;
+  top: -0.45rem;
+  left: 0;
+  width: 100%;
+  height: 0.45rem;
+  background: transparent;
+}
+
+.milkdown-chapter__surface
+  .milkdown-table-block
+  .cell-handle[data-role="row-drag-handle"]
+  .button-group {
+  left: calc(100% + 0.35rem);
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.milkdown-chapter__surface .milkdown-table-block .cell-handle .button-group[data-show="false"] {
+  display: none;
+}
+
+.milkdown-chapter__surface .milkdown-table-block .cell-handle .button-group button {
+  margin: 0;
+  padding: 0.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+}
+
+.milkdown-chapter__surface .milkdown-table-block .cell-handle .button-group button:hover {
+  background: var(--color-accent-soft);
+  color: var(--color-ink);
+}
+
+.milkdown-chapter__surface .milkdown-table-block .line-handle {
+  z-index: 20;
+  background-color: var(--color-cta);
+}
+
+.milkdown-chapter__surface .milkdown-table-block .line-handle .add-button {
+  margin: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  background-color: var(--color-card);
+  color: var(--color-ink-muted);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  box-shadow: var(--shadow-sm);
+}
+
+.milkdown-chapter__surface .milkdown-table-block .line-handle .add-button:hover {
+  background-color: var(--color-accent-soft);
+  color: var(--color-ink);
+}
+
+.milkdown-chapter__surface .milkdown-table-block .line-handle[data-role="x-line-drag-handle"] {
+  height: 1px;
+  z-index: 2;
+}
+
+.milkdown-chapter__surface .milkdown-table-block .line-handle[data-role="x-line-drag-handle"] .add-button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 1rem;
+  height: 1.75rem;
+}
+
+.milkdown-chapter__surface .milkdown-table-block .line-handle[data-role="y-line-drag-handle"] {
+  width: 1px;
+  z-index: 1;
+}
+
+.milkdown-chapter__surface .milkdown-table-block .line-handle[data-role="y-line-drag-handle"] .add-button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 1.75rem;
+  height: 1rem;
+}
+
+.milkdown-chapter__surface .milkdown-table-block .line-handle[data-display-type="indicator"] .add-button {
+  display: none;
+}
+
+.milkdown-chapter__surface .milkdown-table-block.readonly .handle {
+  display: none;
 }
 
 /* Related knowledge panel (writing right rail) */

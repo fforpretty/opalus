@@ -5,6 +5,10 @@ import {
   editorViewOptionsCtx,
   rootCtx,
 } from "@milkdown/kit/core";
+import {
+  tableBlock,
+  tableBlockConfig,
+} from "@milkdown/kit/component/table-block";
 import { commonmark } from "@milkdown/kit/preset/commonmark";
 import {
   createCodeBlockCommand,
@@ -19,6 +23,7 @@ import {
 import { gfm } from "@milkdown/kit/preset/gfm";
 import {
   insertTableCommand,
+  tableKeymap,
   toggleStrikethroughCommand,
 } from "@milkdown/kit/preset/gfm";
 import {
@@ -46,6 +51,11 @@ import {
 } from "../../preferences/findCaseSensitiveStore";
 import { isImeCompositionKeyEvent } from "../workspaceSaveShortcut";
 import { EditorFindReplaceBar } from "./EditorFindReplaceBar";
+import {
+  renderTableBlockButton,
+  tableCellEnterPlugin,
+  tableDeleteKeyPlugin,
+} from "./milkdownTableSupport";
 import {
   collectTextMatches,
   nextMatchIndex,
@@ -165,6 +175,19 @@ function MilkdownInner({
             ...prev,
             editable: () => isEditableNow(),
           }));
+          ctx.update(tableBlockConfig.key, (prev) => ({
+            ...prev,
+            // First click places the caret; row/col chrome still uses handles.
+            selectCellOnClick: false,
+            renderButton: renderTableBlockButton,
+          }));
+          // Leave the table with Mod-Enter; plain Enter inserts a hard break in-cell.
+          ctx.update(tableKeymap.key, (keymap) => ({
+            ...keymap,
+            ExitTable: {
+              shortcuts: ["Mod-Enter"],
+            },
+          }));
           ctx.get(listenerCtx).markdownUpdated((listenerCtxInner, markdown) => {
             // Real edits after hydrate. Also a defense path if a doc change
             // is reported before the Created-effect hydrate runs.
@@ -180,6 +203,9 @@ function MilkdownInner({
         })
         .use(commonmark)
         .use(gfm)
+        .use(tableBlock)
+        .use(tableCellEnterPlugin)
+        .use(tableDeleteKeyPlugin)
         .use(history)
         .use(listener),
     [documentKey],
@@ -827,6 +853,7 @@ function MilkdownInner({
         <button
           type="button"
           disabled={!commandsEnabled}
+          title={translate("writing.toolbar.tableHint")}
           onClick={() =>
             runCommand((editor) =>
               editor.action(callCommand(insertTableCommand.key, { row: 3, col: 3 })),

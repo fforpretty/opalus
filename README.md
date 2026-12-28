@@ -54,12 +54,13 @@ Known gaps: [`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md).
 
 ### Writing
 
-- Projects, volumes, and nested chapters with a Markdown editor and autosave
+- Outline (front / body / back), independent or volume-grouped chapters, nested Markdown editing, autosave
+- Chapter body fonts (presets + import), size, and line spacing in Settings
 - Character counts in the chapter editor; saved counts feed the Statistics page
 - Find & replace (**Ctrl+F** / **Ctrl+H**), undo/redo, and in-app context menus
-- Outline rail with drag-and-drop reorder (including moving chapters across volumes)
+- Outline rail with drag-and-drop reorder and relocate (across volumes or to independent roots)
 - Import from **.txt**, **.md**, **.docx**, **.pdf**, or paste (Word/PDF → plain text)
-- Export a project or a single chapter to **PDF** (plain-text oriented; system CJK fonts when available)
+- Export project / section / chapter to **PDF** (plain-text oriented; system CJK fonts when available)
 
 ### Knowledge
 

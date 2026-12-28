@@ -1,11 +1,11 @@
 {
-  "version": "0.6.1",
-  "notes": "In-app updates, close to system tray, Active|Archived toggles.\n\n应用内更新、关闭时收到托盘、进行中|已归档切换。",
-  "pub_date": "2026-12-24T00:00:00Z",
+  "version": "0.7.0",
+  "notes": "Independent chapters, front/back custom pages, editor fonts + import, settings search, Agent writing tools.\n\n独立章节、前置/后置自定义页、正文字体与导入、设置搜索、Agent 写作工具对齐大纲。",
+  "pub_date": "2026-12-28T00:00:00Z",
   "platforms": {
     "windows-x86_64": {
-      "url": "https://github.com/fforpretty/OPALUS-Releases/releases/download/v0.6.1/OPALUS_0.6.1_x64-setup.exe",
-      "signature": "<paste full contents of OPALUS_0.6.1_x64-setup.exe.sig here>"
+      "url": "https://github.com/fforpretty/OPALUS-Releases/releases/download/v0.7.0/OPALUS_0.7.0_x64-setup.exe",
+      "signature": "<paste full contents of OPALUS_0.7.0_x64-setup.exe.sig here>"
     }
   }
 }
