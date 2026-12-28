@@ -766,8 +766,7 @@ export const enUS = {
   "agent.workspace.projectLoading": "Loading project…",
   "agent.workspace.noProject": "Global",
   "agent.workspace.returnToGlobal": "Back to global",
-  "agent.workspace.hint":
-    "Help with writing and knowledge across projects. Attach context from Writing, Knowledge, or Notes / Brief.",
+  "agent.workspace.hint": "Cross-project writing help.",
   "agent.workspace.placeholder": "Search or ask about this project…",
   "agent.workspace.placeholderUnbound": "Ask the Agent about any project…",
   "agent.workspace.toolsUnsupportedUnbound":
@@ -1831,8 +1830,10 @@ export const enUS = {
   "scratchBrief.briefUntitled": "Untitled brief",
   "scratchBrief.untitled": "Untitled",
   "scratchBrief.notesEmpty": "No notes yet. Create one to jot ideas.",
+  "scratchBrief.noteSelectPrompt": "Select a note above to keep editing.",
   "scratchBrief.briefsEmpty":
     "No briefs yet. Create one to sketch a story skeleton.",
+  "scratchBrief.briefSelectPrompt": "Select a brief above to keep editing.",
   "scratchBrief.notePlaceholder": "Write freely…",
   "scratchBrief.saved": "Saved",
   "scratchBrief.loadFailed": "Could not load scratch & brief.",
@@ -1840,6 +1841,8 @@ export const enUS = {
   "scratchBrief.createFailed": "Could not create. Please try again.",
   "scratchBrief.deleteFailed": "Could not delete. Please try again.",
   "scratchBrief.deleteConfirm": "Delete “{title}”? This cannot be undone.",
+  "scratchBrief.summarizeToNote": "Summarize to scratch",
+  "scratchBrief.summarizeToNoteFailed": "Could not summarize this brief into a note.",
   "scratchBrief.core.desireTitle": "1. Desire-driven protagonist",
   "scratchBrief.core.desireHint":
     "What do they want most — and why can’t they wait any longer?",

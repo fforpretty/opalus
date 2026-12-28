@@ -1,10 +1,10 @@
-# OPALUS —User Guide
+﻿# OPALUS —User Guide
 
 **Audience:** Early Access users installing from [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases), and developers who build from source.
 
 OPALUS is a **desktop writing and project knowledge application**. You organize novels (or other long-form work) with volumes and chapters, keep worldbuilding in a project knowledge base, and optionally use the docked **Agent** rail with materials grounded in **saved** project content.
 
-This guide describes **behavior that exists in OPALUS v0.7.0 Early Access**. See [`LIMITATIONS.md`](./LIMITATIONS.md) for what is out of scope.
+This guide describes **behavior that exists in OPALUS v0.7.5 Early Access**. See [`LIMITATIONS.md`](./LIMITATIONS.md) for what is out of scope.
 
 ---
 
@@ -17,7 +17,7 @@ OPALUS helps you:
 - Use the docked **Agent** rail to search saved content, ask questions, open locations in the UI, and (with confirmation) propose writes.
 - Run **Story Simulation** (Beta) for Roleplay and Scene sessions grounded in Knowledge cast.
 - Toggle the **navigation** and **Agent** rails from the page header or Writing/Knowledge toolbars (same icon-button pattern as outline/properties).
-- Toggle **随记 / 简纲** from the title bar (same pattern as nav / Agent) for a docked workspace-wide notepad and a four-point story brief (desire, forcing event, midpoint reversal, ending with cost). You can attach the selected note or brief to Agent as context chips (same idea as chapters/knowledge); Agent can also list and read them, but not edit them.
+- Toggle **随记 / 简纲** from the title bar (same pattern as nav / Agent) for a docked workspace-wide notepad and a four-point story brief (desire, forcing event, midpoint reversal, ending with cost). Summarize a filled brief into a scratch note in one click. Attach the selected note or brief to Agent as context chips (same idea as chapters/knowledge); Agent can also list and read them, but not edit them. Autosaved content is included in database backup/restore.
 - **Back up and restore** your local database from Settings (restore asks for confirmation in the app UI).
 
 Your writing and knowledge live in a **local SQLite database** on your machine. An **optional OPALUS account** (Settings → Account) is available for identity and optional Drive backup; it is **not required** for writing, knowledge, or Agent. **OPALUS does not provide real-time cloud sync**—you may save encrypted backups to your own Google Drive and restore them when needed.
@@ -32,10 +32,10 @@ Release notes: [`RELEASE_NOTES.md`](./RELEASE_NOTES.md).
 
 ### Install from OPALUS-Releases (recommended for most users)
 
-When a **v0.7.0** Release is published on [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases):
+When a **v0.7.5** Release is published on [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases):
 
 1. Open the **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)** page.
-2. Download **`OPALUS_0.7.0_x64-setup.exe`** (Windows x64).
+2. Download **`OPALUS_0.7.5_x64-setup.exe`** (Windows x64).
 3. Run the installer.
 
 **SmartScreen (unsigned installer):** OPALUS Early Access builds are **not code-signed**. Windows may show **“Windows protected your PC—*. If you downloaded the file from the official [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases) page, you can choose **More info** →**Run anyway**. Do not run installers from unknown mirrors.

@@ -1,5 +1,59 @@
 # OPALUS — Release Notes
 
+## v0.7.5 Early Access (Windows x64)
+
+**Installer:** `OPALUS_0.7.5_x64-setup.exe`  
+**Compared to:** v0.7.0
+
+### Highlights
+
+- **Scratch notes & story briefs** — Docked workspace panel for freeform notes and a four-kernel brief (desire, forcing event, midpoint, ending with cost); included in database backup/restore.
+- **Agent context from modules** — Attach chapters, knowledge, scratch notes, or briefs from those surfaces; Agent can list/read notes and briefs (read-only).
+- **Summarize brief → scratch** — One click turns a filled brief into a scratch note.
+- **Writing outline** — TOC regenerate lives on the outline row; attach-to-Agent sits beside the chapter title.
+- **Import & Agent–Simulation** — Independent-chapter import paths and Agent↔Simulation bridge polish from the post-0.7.0 line.
+
+### Install
+
+1. Download **`OPALUS_0.7.5_x64-setup.exe`** from this Release.
+2. Run the installer. Unsigned build: if SmartScreen appears, use **More info → Run anyway** only if you trust this official Release.
+3. WebView2 is required; first install may need network if WebView2 is missing.
+
+### Notes
+
+- Still Early Access: no Authenticode code signing (SmartScreen may warn).
+- **OPALUS does not provide real-time cloud sync.** You may save encrypted backup packages to your own Google Drive and restore them when needed.
+- In-app updates work when `latest.json` is published with the Release.
+
+---
+
+## v0.7.5 Early Access（简体中文）
+
+**安装包：** `OPALUS_0.7.5_x64-setup.exe`  
+**相对版本：** v0.7.0
+
+### 主要更新
+
+- **随记与简纲** — 工作区级侧栏：自由随记 + 四核简纲（欲望、迫使事件、中点翻转、带代价结局）；纳入数据库备份/恢复。
+- **模块挂到 Agent** — 在写作/知识/随记/简纲处挂引用；Agent 可列举与阅读随记、简纲（只读）。
+- **简纲总结成随记** — 一键把已填四核整理为一条随记。
+- **写作大纲** — 「从正文重新生成」目录放到大纲行操作；挂到 Agent 紧挨章节标题。
+- **导入与 Agent–演绎** — 独立章节导入，以及 0.7.0 之后的 Agent↔演绎桥接打磨。
+
+### 安装
+
+1. 从本 Release 下载 **`OPALUS_0.7.5_x64-setup.exe`**。
+2. 运行安装程序。未签名：若出现 SmartScreen，仅在确认来自本仓库官方 Release 时选择 **更多信息 → 仍要运行**。
+3. 需要 WebView2；若本机没有，首次安装可能需联网下载。
+
+### 说明
+
+- 仍为 Early Access：无 Authenticode 代码签名（SmartScreen 可能提示）。
+- **OPALUS 不提供实时云同步。** 你可以选择将加密备份包保存到自己的 Google Drive，并在需要时恢复。
+- 在 Release 附带 `latest.json` 时可应用内更新。
+
+---
+
 ## v0.7.0 Early Access (Windows x64)
 
 **Installer:** `OPALUS_0.7.0_x64-setup.exe`  

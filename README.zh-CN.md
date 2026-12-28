@@ -1,8 +1,8 @@
-# OPALUS
+﻿# OPALUS
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-**v0.7.0 Early Access** — 面向小说与长文作者的**专有闭源**桌面写作与知识工作台。
+**v0.7.5 Early Access** — 面向小说与长文作者的**专有闭源**桌面写作与知识工作台。
 
 OPALUS **不只是 Markdown 编辑器**。它把**长篇写作、世界观知识管理**与**AI 故事演绎**放在同一张 Windows 工作台上——数据默认留在你的电脑上。
 
@@ -12,13 +12,14 @@ OPALUS **不只是 Markdown 编辑器**。它把**长篇写作、世界观知识
 
 **官网：** [opalus.ink](https://opalus.ink) · **下载：** [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases/latest)
 
-## 你能得到什么（v0.7.0）
+## 你能得到什么（v0.7.5）
 
 | 模块 | 作用 |
 |------|------|
 | **Writing · 写作** | 项目、卷、嵌套章节、Markdown 编辑器、自动保存、导入/导出 |
 | **Knowledge · 知识库** | 人物、地点、设定等类型、标签、关系、章节关联，可跨项目引用 |
 | **Agent · 助手** | 侧栏多会话；基于已保存内容检索与提问；写入需确认 |
+| **随记与简纲** | 工作区记事本 + 四核故事骨架；可挂到 Agent；纳入数据库备份 |
 | **Simulation · 演绎** | Beta：基于知识库选角的角色扮演（单角色 / 多角色互动） |
 | **Backup · 备份** | 本机备份/恢复、加密 `.opbackup`，可选上传到**你自己的** Google Drive |
 
@@ -40,8 +41,8 @@ Cream Gallery 风格的界面布局示意。真实窗口细节可能略有差异
 
 ## 状态（Early Access）
 
-- **OPALUS v0.7.0 Early Access**，面向 **Windows x64**
-- 安装包：`OPALUS_0.7.0_x64-setup.exe`（请从 **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)** 下载）
+- **OPALUS v0.7.5 Early Access**，面向 **Windows x64**
+- 安装包：`OPALUS_0.7.5_x64-setup.exe`（请从 **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)** 下载）
 - **尚无 Authenticode 代码签名** — 首次运行可能触发 Windows SmartScreen
 - **应用内更新**经 OPALUS-Releases（`latest.json` + ed25519 校验）
 - 设置中提供**可选**账号身份（本地写作不强制登录）
@@ -98,8 +99,8 @@ Cream Gallery 风格的界面布局示意。真实窗口细节可能略有差异
 
 ## 安装（Windows x64）
 
-1. 打开 **[OPALUS-Releases 最新版](https://github.com/fforpretty/OPALUS-Releases/releases/latest)**（或 **v0.7.0** Release）。
-2. 下载 **`OPALUS_0.7.0_x64-setup.exe`**。
+1. 打开 **[OPALUS-Releases 最新版](https://github.com/fforpretty/OPALUS-Releases/releases/latest)**（或 **v0.7.5** Release）。
+2. 下载 **`OPALUS_0.7.5_x64-setup.exe`**。
 3. 运行安装程序。若出现 **SmartScreen**，仅在确认来自官方 Release 时选择 **更多信息** → **仍要运行**。
 4. 首次启动会在 `%APPDATA%\com.opalus.app\` 下创建本地数据库。
 
@@ -139,9 +140,9 @@ Cream Gallery 风格的界面布局示意。真实窗口细节可能略有差异
 
 完整列表：[`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md)。
 
-## v0.7.0 更新摘要
+## v0.7.5 更新摘要
 
-**独立章节**、**前置/后置自定义页**、**正文字体**（预设 + 导入）、**设置搜索**，以及与新大纲对齐的 **Agent 工具**。完整说明：[`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md)。
+**随记与简纲**、**模块侧挂到 Agent**、**简纲总结成随记**、大纲目录重新生成，以及 Agent↔演绎 / 独立章节导入相关打磨。完整说明：[`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md)。
 
 ## 用户文档
 
@@ -173,7 +174,7 @@ npm run tauri build
 常见产物：
 
 - `src-tauri/target/release/opalus.exe`
-- `src-tauri/target/release/bundle/nsis/OPALUS_0.7.0_x64-setup.exe`
+- `src-tauri/target/release/bundle/nsis/OPALUS_0.7.5_x64-setup.exe`
 
 | 命令 | 用途 |
 |------|------|

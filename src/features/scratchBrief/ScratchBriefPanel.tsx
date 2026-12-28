@@ -28,6 +28,7 @@ import {
   consumeScratchBriefFocus,
   subscribeScratchBriefFocus,
 } from "./scratchBriefPanelStore";
+import { summarizeBriefToNote } from "./summarizeBriefToNote";
 
 type Tab = "notes" | "briefs";
 
@@ -79,6 +80,8 @@ export function ScratchBriefPanel({
     notes.find((note) => note.id === selectedNoteId) ?? null;
   const selectedBrief =
     briefs.find((row) => row.id === selectedBriefId) ?? null;
+  const editingBrief =
+    briefDraft?.id === selectedBriefId ? briefDraft : selectedBrief;
 
   useEffect(() => {
     onSelectionChange?.({
@@ -147,16 +150,40 @@ export function ScratchBriefPanel({
   }, [loadAll]);
 
   useEffect(() => {
-    if (!selectedNote) {
+    if (!selectedNoteId) {
       setNoteDraft({ title: "", body: "" });
       return;
     }
+    if (!selectedNote) {
+      // Keep the current draft while the list catches up after create.
+      return;
+    }
     setNoteDraft({ title: selectedNote.title, body: selectedNote.body });
-  }, [selectedNote?.id, selectedNote?.title, selectedNote?.body]);
+  }, [selectedNoteId, selectedNote?.id, selectedNote?.title, selectedNote?.body]);
 
   useEffect(() => {
-    const brief = briefs.find((row) => row.id === selectedBriefId) ?? null;
-    setBriefDraft(brief ? { ...brief } : null);
+    if (notes.length > 0 && !selectedNoteId) {
+      setSelectedNoteId(notes[0].id);
+    }
+  }, [notes, selectedNoteId]);
+
+  useEffect(() => {
+    if (briefs.length > 0 && !selectedBriefId) {
+      setSelectedBriefId(briefs[0].id);
+    }
+  }, [briefs, selectedBriefId]);
+
+  useEffect(() => {
+    if (!selectedBriefId) {
+      setBriefDraft(null);
+      return;
+    }
+    const brief = briefs.find((row) => row.id === selectedBriefId);
+    if (!brief) {
+      // Keep the current draft while the list catches up after create.
+      return;
+    }
+    setBriefDraft({ ...brief });
   }, [selectedBriefId, briefs]);
 
   useEffect(() => {
@@ -227,6 +254,7 @@ export function ScratchBriefPanel({
         title: t("scratchBrief.noteUntitled"),
       });
       setNotes((rows) => [...rows, created]);
+      setNoteDraft({ title: created.title, body: created.body });
       setSelectedNoteId(created.id);
       setTab("notes");
     } catch {
@@ -244,10 +272,43 @@ export function ScratchBriefPanel({
         title: t("scratchBrief.briefUntitled"),
       });
       setBriefs((rows) => [...rows, created]);
+      setBriefDraft({ ...created });
       setSelectedBriefId(created.id);
       setTab("briefs");
     } catch {
       setError(t("scratchBrief.createFailed"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleSummarizeBriefToNote() {
+    const source = editingBrief;
+    if (!source || busy) {
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const summary = summarizeBriefToNote(
+        source,
+        {
+          desire: t("scratchBrief.core.desireTitle"),
+          event: t("scratchBrief.core.eventTitle"),
+          midpoint: t("scratchBrief.core.midpointTitle"),
+          ending: t("scratchBrief.core.endingTitle"),
+        },
+        t("scratchBrief.briefUntitled"),
+      );
+      const created = await createScratchNote({
+        title: summary.title,
+        body: summary.body,
+      });
+      setNotes((rows) => [...rows, created]);
+      setSelectedNoteId(created.id);
+      setTab("notes");
+    } catch {
+      setError(t("scratchBrief.summarizeToNoteFailed"));
     } finally {
       setBusy(false);
     }
@@ -285,10 +346,14 @@ export function ScratchBriefPanel({
 
   function patchBrief<K extends keyof StoryBrief>(key: K, value: StoryBrief[K]) {
     setBriefDraft((current) => {
-      if (!current) {
+      const base =
+        current?.id === selectedBriefId
+          ? current
+          : (briefs.find((row) => row.id === selectedBriefId) ?? null);
+      if (!base) {
         return current;
       }
-      const next = { ...current, [key]: value };
+      const next = { ...base, [key]: value };
       scheduleBriefSave(next);
       return next;
     });
@@ -361,7 +426,7 @@ export function ScratchBriefPanel({
                   <Icon name="plus" size={14} />
                   {t("scratchBrief.newNote")}
                 </button>
-                <ul className="scratch-brief-list">
+                <ul className="scratch-brief-list opalus-scroll">
                   {notes.map((note) => (
                     <li key={note.id}>
                       <button
@@ -380,7 +445,7 @@ export function ScratchBriefPanel({
                 </ul>
               </aside>
               <div className="scratch-brief-editor">
-                {selectedNoteId ? (
+                {selectedNote ? (
                   <>
                     <div className="scratch-brief-editor__toolbar">
                       <div className="scratch-brief-title-field">
@@ -406,7 +471,7 @@ export function ScratchBriefPanel({
                               aria-label={t("agent.scratchAttach.addCurrent")}
                               onClick={() =>
                                 onAttachScratchToAgent({
-                                  noteId: selectedNoteId,
+                                  noteId: selectedNote.id,
                                   title: noteDraft.title,
                                 })
                               }
@@ -423,7 +488,7 @@ export function ScratchBriefPanel({
                             onClick={() =>
                               setDeleteTarget({
                                 kind: "note",
-                                id: selectedNoteId,
+                                id: selectedNote.id,
                                 title: noteDraft.title,
                               })
                             }
@@ -434,7 +499,7 @@ export function ScratchBriefPanel({
                       </div>
                     </div>
                     <textarea
-                      className="scratch-brief-body"
+                      className="scratch-brief-body opalus-scroll"
                       value={noteDraft.body}
                       disabled={busy}
                       onChange={(event) => {
@@ -447,7 +512,11 @@ export function ScratchBriefPanel({
                     />
                   </>
                 ) : (
-                  <p className="statistics-quiet">{t("scratchBrief.notesEmpty")}</p>
+                  <p className="statistics-quiet">
+                    {notes.length === 0
+                      ? t("scratchBrief.notesEmpty")
+                      : t("scratchBrief.noteSelectPrompt")}
+                  </p>
                 )}
               </div>
             </div>
@@ -463,7 +532,7 @@ export function ScratchBriefPanel({
                   <Icon name="plus" size={14} />
                   {t("scratchBrief.newBrief")}
                 </button>
-                <ul className="scratch-brief-list">
+                <ul className="scratch-brief-list opalus-scroll">
                   {briefs.map((brief) => (
                     <li key={brief.id}>
                       <button
@@ -482,7 +551,7 @@ export function ScratchBriefPanel({
                 </ul>
               </aside>
               <div className="scratch-brief-editor scratch-brief-editor--brief">
-                {briefDraft ? (
+                {editingBrief ? (
                   <form
                     className="scratch-brief-form"
                     onSubmit={(event: FormEvent) => event.preventDefault()}
@@ -491,7 +560,7 @@ export function ScratchBriefPanel({
                       <div className="scratch-brief-title-field">
                         <input
                           className="scratch-brief-title"
-                          value={briefDraft.title}
+                          value={editingBrief.title}
                           disabled={busy}
                           onChange={(event) =>
                             patchBrief("title", event.target.value)
@@ -508,8 +577,8 @@ export function ScratchBriefPanel({
                               aria-label={t("agent.briefAttach.addCurrent")}
                               onClick={() =>
                                 onAttachBriefToAgent({
-                                  briefId: briefDraft.id,
-                                  title: briefDraft.title,
+                                  briefId: editingBrief.id,
+                                  title: editingBrief.title,
                                 })
                               }
                             >
@@ -525,8 +594,8 @@ export function ScratchBriefPanel({
                             onClick={() =>
                               setDeleteTarget({
                                 kind: "brief",
-                                id: briefDraft.id,
-                                title: briefDraft.title,
+                                id: editingBrief.id,
+                                title: editingBrief.title,
                               })
                             }
                           >
@@ -541,13 +610,14 @@ export function ScratchBriefPanel({
                       <p className="scratch-brief-section__hint">
                         {t("scratchBrief.core.desireHint")}
                       </p>
-                      <label className="settings-field">
+                      <label className="settings-field scratch-brief-section__field">
                         <span className="visually-hidden">
                           {t("scratchBrief.core.desireTitle")}
                         </span>
                         <textarea
-                          rows={3}
-                          value={briefDraft.core_desire}
+                          className="opalus-scroll"
+                          rows={2}
+                          value={editingBrief.core_desire}
                           disabled={busy}
                           onChange={(event) =>
                             patchBrief("core_desire", event.target.value)
@@ -561,13 +631,14 @@ export function ScratchBriefPanel({
                       <p className="scratch-brief-section__hint">
                         {t("scratchBrief.core.eventHint")}
                       </p>
-                      <label className="settings-field">
+                      <label className="settings-field scratch-brief-section__field">
                         <span className="visually-hidden">
                           {t("scratchBrief.core.eventTitle")}
                         </span>
                         <textarea
-                          rows={3}
-                          value={briefDraft.core_event}
+                          className="opalus-scroll"
+                          rows={2}
+                          value={editingBrief.core_event}
                           disabled={busy}
                           onChange={(event) =>
                             patchBrief("core_event", event.target.value)
@@ -581,13 +652,14 @@ export function ScratchBriefPanel({
                       <p className="scratch-brief-section__hint">
                         {t("scratchBrief.core.midpointHint")}
                       </p>
-                      <label className="settings-field">
+                      <label className="settings-field scratch-brief-section__field">
                         <span className="visually-hidden">
                           {t("scratchBrief.core.midpointTitle")}
                         </span>
                         <textarea
-                          rows={3}
-                          value={briefDraft.core_midpoint}
+                          className="opalus-scroll"
+                          rows={2}
+                          value={editingBrief.core_midpoint}
                           disabled={busy}
                           onChange={(event) =>
                             patchBrief("core_midpoint", event.target.value)
@@ -601,13 +673,14 @@ export function ScratchBriefPanel({
                       <p className="scratch-brief-section__hint">
                         {t("scratchBrief.core.endingHint")}
                       </p>
-                      <label className="settings-field">
+                      <label className="settings-field scratch-brief-section__field">
                         <span className="visually-hidden">
                           {t("scratchBrief.core.endingTitle")}
                         </span>
                         <textarea
-                          rows={3}
-                          value={briefDraft.core_ending}
+                          className="opalus-scroll"
+                          rows={2}
+                          value={editingBrief.core_ending}
                           disabled={busy}
                           onChange={(event) =>
                             patchBrief("core_ending", event.target.value)
@@ -615,10 +688,24 @@ export function ScratchBriefPanel({
                         />
                       </label>
                     </section>
+
+                    <div className="scratch-brief-form__footer">
+                      <button
+                        type="button"
+                        className="scratch-brief-summarize"
+                        disabled={busy}
+                        onClick={() => void handleSummarizeBriefToNote()}
+                      >
+                        <Icon name="notebook" size={15} />
+                        <span>{t("scratchBrief.summarizeToNote")}</span>
+                      </button>
+                    </div>
                   </form>
                 ) : (
                   <p className="statistics-quiet">
-                    {t("scratchBrief.briefsEmpty")}
+                    {briefs.length === 0
+                      ? t("scratchBrief.briefsEmpty")
+                      : t("scratchBrief.briefSelectPrompt")}
                   </p>
                 )}
               </div>
