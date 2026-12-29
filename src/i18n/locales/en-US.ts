@@ -551,12 +551,15 @@ export const enUS = {
     "Clear the saved API key for this provider? The configuration will remain, but AI requests will fail until you set a new key.",
 
   "settings.about.title": "About",
-  "settings.about.description": "App version and how to send feedback.",
+  "settings.about.description": "App version, legal notice, and how to send feedback.",
   "settings.about.name": "Name",
   "settings.about.version": "Version",
   "settings.about.focus": "Focus",
   "settings.about.focusValue":
     "Novel writing and knowledge workspace",
+  "settings.about.legal.title": "License",
+  "settings.about.legal.body":
+    "OPALUS is proprietary software. Copyright © 2026 OPALUS. All rights reserved. Builds include third-party open-source components; maintainers keep the attribution list in THIRD_PARTY_NOTICES.md in the source tree.",
   "settings.about.update.checkOnStartup": "Check for updates on startup",
   "settings.about.update.checkOnStartupHint":
     "When on, OPALUS quietly checks OPALUS-Releases a few seconds after launch. You still confirm before any download.",

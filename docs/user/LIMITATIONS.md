@@ -71,7 +71,8 @@ This document lists capabilities that are **out of scope or unfinished today**. 
 ## PDF export
 
 - Export is **plain-text oriented**: Markdown is lightly stripped; there is no full typesetting, images, or custom print CSS.
-- Glyphs depend on a Windows system font when one can be loaded; otherwise Latin builtin Helvetica is used and some CJK characters may be missing.
+- **OPALUS does not ship or redistribute fonts.** On Windows, export tries to **embed a font already installed** under `%WINDIR%\Fonts`, preferring candidates such as Microsoft YaHei (`msyh.ttf` / `msyhbd.ttf`), SimHei / SimFang / SimKai, Arial Unicode, Noto Sans SC, then Arial. If none load, the PDF falls back to builtin **Helvetica** and many CJK glyphs may be missing or blank.
+- Embedding a font that is already on your machine into a PDF you export does **not** make OPALUS a font redistributor. Font license terms from Microsoft / the font vendor still apply to your use of those fonts. Custom editor fonts you import for on-screen editing are **not** used for PDF export in this Early Access build.
 
 ## Agent (docked multi-chat rail)
 

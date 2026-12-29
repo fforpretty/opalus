@@ -952,8 +952,9 @@ A Proposal is a **user-visible intent to mutate**, not a mutation — used for D
 3. In-app Early Access feedback links to the public Releases Issues channel—not the private source repository.
 4. External pull requests and community source contributions are not accepted.
 5. Product, README, and user docs must not claim open-source status or invite public code contributions.
+6. Third-party OSS used in builds is attributed in repository `THIRD_PARTY_NOTICES.md` (regenerate via `npm run licenses:notices`). `package.json` uses `"license": "UNLICENSED"`; Cargo package uses `LicenseRef-OPALUS-Proprietary` with `publish = false`. About shows a short proprietary notice without linking the private source tree for end users.
 
-**Why:** Closed-source ownership and safety require removing MIT/contribution language and avoiding public pointers to the private source repo.
+**Why:** Closed-source ownership and safety require removing MIT/contribution language and avoiding public pointers to the private source repo. Dependency attribution still belongs in-tree for compliance.
 
 ---
 

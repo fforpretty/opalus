@@ -2018,6 +2018,28 @@ body.is-resizing-scratch {
   line-height: 1.45;
 }
 
+.settings-about__legal {
+  padding: 0.85rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--color-border) 85%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-editor) 55%, transparent);
+}
+
+.settings-about__legal-title {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  color: var(--text);
+}
+
+.settings-about__legal-body {
+  margin: 0.4rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
 .settings-row--about-feedback {
   align-items: flex-start;
 }

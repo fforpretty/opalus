@@ -198,3 +198,5 @@ Rust tests: `cargo test --lib` from `src-tauri/`.
 ## License
 
 Proprietary — see [LICENSE](LICENSE). All rights reserved.
+
+Third-party open-source components used in builds are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) (regenerate with `npm run licenses:notices`). Brand marks under [`assets/brand/`](assets/brand/) are proprietary identity assets—see that folder’s README.

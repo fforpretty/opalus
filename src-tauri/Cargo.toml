@@ -4,6 +4,8 @@ version = "0.7.5"
 description = "Desktop writing and knowledge workspace"
 authors = ["OPALUS"]
 edition = "2021"
+license = "LicenseRef-OPALUS-Proprietary"
+publish = false
 
 [lib]
 name = "opalus_lib"

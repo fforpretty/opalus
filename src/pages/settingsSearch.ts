@@ -327,6 +327,12 @@ export const SETTINGS_SEARCH_CATALOG: readonly SettingsSearchEntry[] = [
     termKeys: ["settings.about.title", "settings.about.description"],
   },
   {
+    id: "about-legal",
+    section: "about",
+    labelKey: "settings.about.legal.title",
+    termKeys: ["settings.about.legal.body"],
+  },
+  {
     id: "updates",
     section: "about",
     labelKey: "settings.about.update.title",

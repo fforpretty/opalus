@@ -1427,6 +1427,15 @@ export function SettingsPage({
                   </p>
                 </div>
 
+                <div className="settings-about__legal">
+                  <p className="settings-about__legal-title">
+                    {t("settings.about.legal.title")}
+                  </p>
+                  <p className="settings-about__legal-body">
+                    {t("settings.about.legal.body")}
+                  </p>
+                </div>
+
                 <div className="settings-stack">
                   <SettingsToggleRow
                     id="settings-update-check-startup"

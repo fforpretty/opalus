@@ -198,3 +198,5 @@ Rust 测试：在 `src-tauri/` 下执行 `cargo test --lib`。
 ## 许可证
 
 专有软件 — 见 [LICENSE](LICENSE)。保留所有权利。
+
+构建中使用的第三方开源组件清单见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)（可用 `npm run licenses:notices` 重新生成）。[`assets/brand/`](assets/brand/) 下品牌标识为专有资产，见该目录 README。

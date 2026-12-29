@@ -505,11 +505,14 @@ export const zhHans: Record<MessageKey, string> = {
     "清除此服务商已保存的 API 密钥？配置将保留，但在设置新密钥前 AI 请求会失败。",
 
   "settings.about.title": "关于",
-  "settings.about.description": "版本信息与问题反馈入口。",
+  "settings.about.description": "版本信息、许可说明与问题反馈入口。",
   "settings.about.name": "名称",
   "settings.about.version": "版本",
   "settings.about.focus": "定位",
   "settings.about.focusValue": "小说写作与知识工作区",
+  "settings.about.legal.title": "许可",
+  "settings.about.legal.body":
+    "OPALUS 为专有软件。Copyright © 2026 OPALUS。保留所有权利。构建中包含第三方开源组件；维护者在源码树的 THIRD_PARTY_NOTICES.md 中维护归属清单。",
   "settings.about.update.checkOnStartup": "启动时检查更新",
   "settings.about.update.checkOnStartupHint":
     "开启后，启动数秒会安静检查 OPALUS-Releases。下载前仍需你确认。",
