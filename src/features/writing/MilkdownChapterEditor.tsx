@@ -65,6 +65,10 @@ import {
   parseMediaUri,
 } from "../../services/mediaAssets";
 import {
+  getEntityHighlightEnabled,
+  subscribeEntityHighlight,
+} from "../../preferences/entityHighlightStore";
+import {
   getFindCaseSensitive,
   setAndPersistFindCaseSensitive,
 } from "../../preferences/findCaseSensitiveStore";
@@ -84,6 +88,10 @@ import {
   insertImageBlockNode,
   resolveImageBlockAtDom,
 } from "./milkdownImageSupport";
+import {
+  applyEntityHighlightConfig,
+  entityHighlightPlugin,
+} from "./milkdownEntityHighlight";
 import {
   findLinkAroundSelection,
   selectLinkRange,
@@ -129,6 +137,8 @@ export type MilkdownChapterEditorProps = {
   /** Project knowledge entries for selection → Knowledge jump. */
   knowledgeEntries?: ReadonlyArray<{ id: string; name: string }>;
   onOpenKnowledgeEntry?: (entryId: string) => void;
+  /** Related-knowledge entry names to decorate in the body (visual only). */
+  linkedEntryNames?: readonly string[];
 };
 
 type SelectionToolbarState = {
@@ -152,6 +162,7 @@ function MilkdownInner({
   onAddSelectionToChat,
   knowledgeEntries = [],
   onOpenKnowledgeEntry,
+  linkedEntryNames = [],
 }: MilkdownChapterEditorProps) {
   const translate = useT();
   const rootElRef = useRef<HTMLDivElement>(null);
@@ -162,6 +173,9 @@ function MilkdownInner({
   const disabledRef = useRef(disabled);
   const projectIdRef = useRef(projectId);
   projectIdRef.current = projectId;
+  const [entityHighlightEnabled, setEntityHighlightEnabled] = useState(() =>
+    getEntityHighlightEnabled(),
+  );
   const [imageBusy, setImageBusy] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
   const [selectionToolbar, setSelectionToolbar] =
@@ -292,12 +306,33 @@ function MilkdownInner({
         .use(tableBlock)
         .use(tableCellEnterPlugin)
         .use(tableDeleteKeyPlugin)
+        .use(entityHighlightPlugin)
         .use(history)
         .use(listener),
     [documentKey],
   );
 
   const [loading, get] = useInstance();
+
+  useEffect(() => {
+    return subscribeEntityHighlight(setEntityHighlightEnabled);
+  }, []);
+
+  useEffect(() => {
+    if (loading) {
+      return;
+    }
+    const editor = get();
+    if (!editor) {
+      return;
+    }
+    editor.action((ctx) => {
+      applyEntityHighlightConfig(ctx.get(editorViewCtx), {
+        enabled: entityHighlightEnabled,
+        names: linkedEntryNames,
+      });
+    });
+  }, [loading, get, entityHighlightEnabled, linkedEntryNames]);
 
   // Milkdown does not emit markdownUpdated on quiet open (only on doc change).
   // Hydrate from getMarkdown as soon as the instance is Created, then unlock.

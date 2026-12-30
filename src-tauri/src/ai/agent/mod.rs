@@ -32,7 +32,7 @@ pub use persistence::{
     AgentSessionSummary, PersistedAgentSession,
 };
 pub use proposal::{ProposalStatus, ProposalView};
-pub use rewind::{rewind_session, AgentRewindResult};
+pub use rewind::{rewind_session, AgentRewindResult, REWIND_USER_TURN_LIMIT};
 pub use types::{AgentTaskSnapshot, AgentTaskStatus, StartAgentTaskInput};
 #[allow(unused_imports)]
 pub use types::{AgentSourceRef, JournalEntry};

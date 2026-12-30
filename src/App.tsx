@@ -572,6 +572,9 @@ function renderPage(page: AppPage, callbacks: PageCallbacks) {
           onProjectNotFound={callbacks.onProjectNotFound}
           onKnowledgeEntryChange={callbacks.onKnowledgeEntryChange}
           onAttachKnowledgeToAgent={callbacks.onAttachKnowledgeToAgent}
+          onOpenWritingChapter={(projectId, chapterId) => {
+            void callbacks.onOpenWritingChapter(projectId, chapterId);
+          }}
         />
       );
     case "simulation":

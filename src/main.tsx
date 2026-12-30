@@ -9,6 +9,7 @@ import { bootstrapAutosaveDelayPreference } from "./preferences/autosaveDelaySto
 import { bootstrapAutosavePreference } from "./preferences/autosaveStore";
 import { bootstrapCustomEditorFont } from "./preferences/customEditorFont";
 import { bootstrapEditorTypography } from "./preferences/editorTypographyStore";
+import { bootstrapEntityHighlightPreference } from "./preferences/entityHighlightStore";
 import { bootstrapFindCaseSensitivePreference } from "./preferences/findCaseSensitiveStore";
 import { bootstrapFocusIdleThresholdPreference } from "./preferences/focusIdleThresholdStore";
 import { bootstrapFocusRingVisiblePreference } from "./preferences/focusRingVisibleStore";
@@ -42,6 +43,7 @@ bootstrapAutosaveDelayPreference();
 bootstrapEditorTypography();
 void bootstrapCustomEditorFont();
 bootstrapFindCaseSensitivePreference();
+bootstrapEntityHighlightPreference();
 bootstrapFocusRingVisiblePreference();
 bootstrapFocusIdleThresholdPreference();
 bootstrapAgentRelationshipsPreference();

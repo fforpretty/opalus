@@ -53,6 +53,7 @@ import { fileToBase64 } from "../../services/mediaAssets";
 import { isAllowedImageFile } from "../writing/mediaUpload";
 import type {
   AgentAppliedChange,
+  AgentJournalImage,
   AgentJournalEntry,
   AgentProposalView,
   AgentSessionSummary,
@@ -125,6 +126,7 @@ import {
   displayUserJournalText,
   isMutatingToolId,
 } from "./agentTranscriptDisplay";
+import { isRewindableUserJournalIndex } from "./agentRewindWindow";
 import {
   detailFromAgentSnapshot,
   snapshotNeedsUiRefresh,
@@ -577,8 +579,45 @@ export const AgentWorkspace = forwardRef<
     for (const item of stagedImagesRef.current) {
       revokeStagedPreview(item.previewUrl);
     }
+    stagedImagesRef.current = [];
     setStagedImages([]);
     setImageAttachError(null);
+  }
+
+  /** Re-stage journal images into the composer after a chat rewind. */
+  async function restageRewoundImages(
+    images: AgentJournalImage[],
+  ): Promise<void> {
+    clearStagedImagesLocal();
+    if (images.length === 0) {
+      return;
+    }
+    const next: Array<
+      StagedAgentImageView & { previewUrl?: string; dataBase64?: string }
+    > = [];
+    for (const image of images.slice(0, MAX_AGENT_STAGED_IMAGES)) {
+      const dataBase64 = image.data_base64?.trim() ?? "";
+      const mime = image.mime?.trim() || "image/png";
+      if (!dataBase64) {
+        continue;
+      }
+      try {
+        const view = await agentStageImage({
+          dataBase64,
+          mime,
+          label: image.label || "image",
+        });
+        next.push({
+          ...view,
+          previewUrl: journalImageDataUrl({ mime, data_base64: dataBase64 }),
+          dataBase64,
+        });
+      } catch {
+        setImageAttachError(t("agent.image.stageFailed"));
+      }
+    }
+    stagedImagesRef.current = next;
+    setStagedImages(next);
   }
 
   function withSessionAttach(run: () => boolean): boolean {
@@ -925,6 +964,7 @@ export const AgentWorkspace = forwardRef<
 
   async function rewindSessionTo(journalIndex: number): Promise<{
     restoredText: string;
+    restoredImages: AgentJournalImage[];
     undoneCount: number;
     conflictCount: number;
   } | null> {
@@ -971,6 +1011,7 @@ export const AgentWorkspace = forwardRef<
         .catch(() => undefined);
       return {
         restoredText: displayUserJournalText(result.restored_text),
+        restoredImages: result.restored_images ?? [],
         undoneCount: result.undone_change_count,
         conflictCount: result.undone_changes.filter(
           (change) => change.status === "conflict",
@@ -1006,10 +1047,22 @@ export const AgentWorkspace = forwardRef<
   }
 
   function handleRestoreToHere(journalIndex: number) {
+    if (
+      !isRewindableUserJournalIndex(transcriptEntries, journalIndex)
+    ) {
+      setRewindNotice(t("agent.transcript.rewindTooOld"));
+      return;
+    }
     setRewindPending({ kind: "restore", journalIndex });
   }
 
   function handleEditResubmit(journalIndex: number, text: string) {
+    if (
+      !isRewindableUserJournalIndex(transcriptEntries, journalIndex)
+    ) {
+      setRewindNotice(t("agent.transcript.rewindTooOld"));
+      return;
+    }
     setRewindPending({ kind: "edit_resubmit", journalIndex, text });
   }
 
@@ -1025,6 +1078,7 @@ export const AgentWorkspace = forwardRef<
         return;
       }
       setRewindNotice(rewindNoticeFor(result));
+      await restageRewoundImages(result.restoredImages);
       if (pending.kind === "restore") {
         setQuery(result.restoredText);
         window.requestAnimationFrame(() => {

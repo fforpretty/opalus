@@ -335,7 +335,46 @@ fn cannot_mutate_another_projects_custom_type_via_wrong_project_context() {
 }
 
 #[test]
-fn delete_rejected_when_entries_reference_type() {
+fn delete_if_unused_conflicts_when_entries_remain() {
+    let connection = setup();
+    let project_id = seed_project(&connection, "Novel");
+    let custom = knowledge_type_service::create_custom_knowledge_type(
+        &connection,
+        CreateCustomKnowledgeTypeInput {
+            project_id: project_id.clone(),
+            name: "Spell".to_string(),
+            description: None,
+            schema: None,
+        },
+    )
+    .expect("type");
+
+    let now = utc_now_iso();
+    connection
+        .execute(
+            "INSERT INTO knowledge_entries (
+                id, project_id, type_id, name, summary, content, custom_fields, created_at, updated_at
+             ) VALUES (?1, ?2, ?3, 'Fireball', '', '', '{}', ?4, ?4)",
+            rusqlite::params!["entry-1", project_id, custom.id, now],
+        )
+        .expect("seed entry");
+
+    let err = knowledge_type_service::delete_custom_knowledge_type_if_unused(
+        &connection,
+        &custom.id,
+    )
+    .expect_err("blocked");
+    assert!(matches!(err, AppError::Validation(msg) if msg.starts_with("UNDO_CONFLICT:")));
+    assert!(
+        knowledge_type_service::list_knowledge_types(&connection, &project_id)
+            .expect("list")
+            .iter()
+            .any(|item| item.id == custom.id)
+    );
+}
+
+#[test]
+fn delete_cascades_entries_of_type() {
     let connection = setup();
     let project_id = seed_project(&connection, "Novel");
     let custom = knowledge_type_service::create_custom_knowledge_type(
@@ -364,9 +403,22 @@ fn delete_rejected_when_entries_reference_type() {
             .expect("preview");
     assert_eq!(preview.entry_count, 1);
 
-    let err = knowledge_type_service::delete_custom_knowledge_type(&connection, &custom.id)
-        .expect_err("blocked delete");
-    assert!(matches!(err, AppError::Validation(_)));
+    knowledge_type_service::delete_custom_knowledge_type(&connection, &custom.id)
+        .expect("cascade delete");
+    assert!(
+        knowledge_type_service::list_knowledge_types(&connection, &project_id)
+            .expect("list")
+            .iter()
+            .all(|item| item.id != custom.id)
+    );
+    let remaining: i64 = connection
+        .query_row(
+            "SELECT COUNT(*) FROM knowledge_entries WHERE id = 'entry-1'",
+            [],
+            |row| row.get(0),
+        )
+        .expect("count");
+    assert_eq!(remaining, 0);
 }
 
 #[test]

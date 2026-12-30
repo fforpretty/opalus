@@ -1,4 +1,5 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
+import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { DialogBackdrop } from "../../components/DialogBackdrop";
 import { useT } from "../../i18n";
 import type { KnowledgeType } from "../../types/knowledgeType";
@@ -81,6 +82,12 @@ export function KnowledgeTypeFormDialog({
     KnowledgeSchemaFailureKind | null
   >(() => initialFieldsState(mode, initial).schemaErrorKind);
   const [localError, setLocalError] = useState<TypeFormLocalError | null>(null);
+  const [pendingRemove, setPendingRemove] = useState<{
+    clientId: string;
+    label: string;
+    key: string;
+    keyLocked: boolean;
+  } | null>(null);
 
   useEffect(() => {
     setName(initial?.name ?? "");
@@ -89,6 +96,7 @@ export function KnowledgeTypeFormDialog({
     setFields(next.fields);
     setSchemaErrorKind(next.schemaErrorKind);
     setLocalError(null);
+    setPendingRemove(null);
   }, [initial, mode]);
 
   const schemaBlocked = schemaErrorKind !== null;
@@ -131,7 +139,25 @@ export function KnowledgeTypeFormDialog({
     setLocalError(null);
   }
 
-  function handleRemoveField(clientId: string) {
+  function requestRemoveField(field: EditableKnowledgeField) {
+    if (formLocked) {
+      return;
+    }
+    const label = field.label.trim() || field.key.trim() || "—";
+    setPendingRemove({
+      clientId: field.clientId,
+      label,
+      key: field.key.trim(),
+      keyLocked: field.keyLocked,
+    });
+  }
+
+  function confirmRemoveField() {
+    if (!pendingRemove) {
+      return;
+    }
+    const clientId = pendingRemove.clientId;
+    setPendingRemove(null);
     setFields((prev) => prev.filter((field) => field.clientId !== clientId));
     setLocalError(null);
   }
@@ -316,7 +342,7 @@ export function KnowledgeTypeFormDialog({
                         type="button"
                         disabled={formLocked}
                         title={t("knowledge.fields.removeTitle")}
-                        onClick={() => handleRemoveField(field.clientId)}
+                        onClick={() => requestRemoveField(field)}
                       >
                         {t("knowledge.fields.remove")}
                       </button>
@@ -350,6 +376,25 @@ export function KnowledgeTypeFormDialog({
           </div>
         </form>
       </div>
+      {pendingRemove ? (
+        <ConfirmDialog
+          title={t("knowledge.fields.removeTitle")}
+          message={
+            pendingRemove.keyLocked
+              ? t("knowledge.fields.removeConfirmExisting", {
+                  label: pendingRemove.label,
+                  key: pendingRemove.key || "—",
+                })
+              : t("knowledge.fields.removeConfirmNew", {
+                  label: pendingRemove.label,
+                })
+          }
+          confirmLabel={t("knowledge.fields.remove")}
+          danger
+          onCancel={() => setPendingRemove(null)}
+          onConfirm={confirmRemoveField}
+        />
+      ) : null}
     </DialogBackdrop>
   );
 }

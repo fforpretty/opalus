@@ -149,6 +149,8 @@ type KnowledgeEntryDetailProps = {
   onEditRelationship: (rows: RelationshipRow[]) => void;
   onDeleteRelationship: (rows: RelationshipRow[]) => void;
   onOpenEntry: (entryId: string) => void;
+  /** Open the linked writing chapter (chapter↔entry relationships). */
+  onOpenChapter?: (chapterId: string) => void;
   onAcceptSuggestion: (id: string) => void;
   onDismissSuggestion: (id: string) => void;
 };
@@ -181,6 +183,23 @@ function displayEntryIdForItem(item: RelationshipDisplayItem): string | null {
     return counterpartEntryId(item.row);
   }
   return null;
+}
+
+/** Chapter id when the counterpart is a writing chapter. */
+function displayChapterIdForItem(
+  item: RelationshipDisplayItem,
+): string | null {
+  if (item.mode === "single" && item.row.kind === "chapter") {
+    return item.row.relationship.chapter.id;
+  }
+  return null;
+}
+
+function displayKindTone(item: RelationshipDisplayItem): "entry" | "chapter" {
+  if (item.mode === "mutual" || item.row.kind === "entry") {
+    return "entry";
+  }
+  return "chapter";
 }
 
 function displayKindForItem(
@@ -258,20 +277,38 @@ function suggestionCounterpartLabel(
   suggestion: RelationshipSuggestionView,
   entryLabel: string,
   chapterLabel: string,
-): { label: string; kindLabel: string } {
+): {
+  label: string;
+  kindLabel: string;
+  kindTone: "entry" | "chapter";
+  entryId: string | null;
+  chapterId: string | null;
+} {
   if (suggestion.counterpart_kind === "chapter" && suggestion.counterpart_chapter) {
     return {
       label: suggestion.counterpart_chapter.title,
       kindLabel: chapterLabel,
+      kindTone: "chapter",
+      entryId: null,
+      chapterId: suggestion.counterpart_chapter.id,
     };
   }
   if (suggestion.counterpart_entry) {
     return {
       label: suggestion.counterpart_entry.name,
       kindLabel: entryLabel,
+      kindTone: "entry",
+      entryId: suggestion.counterpart_entry.id,
+      chapterId: null,
     };
   }
-  return { label: "—", kindLabel: entryLabel };
+  return {
+    label: "—",
+    kindLabel: entryLabel,
+    kindTone: "entry",
+    entryId: null,
+    chapterId: null,
+  };
 }
 
 function formatSuggestionReason(
@@ -348,6 +385,7 @@ export function KnowledgeEntryDetail({
   onEditRelationship,
   onDeleteRelationship,
   onOpenEntry,
+  onOpenChapter,
   onAcceptSuggestion,
   onDismissSuggestion,
 }: KnowledgeEntryDetailProps) {
@@ -808,6 +846,8 @@ export function KnowledgeEntryDetail({
                     {groupRelationshipRows(relationshipRows).map((item) => {
                       const title = displayTitleForItem(item);
                       const entryId = displayEntryIdForItem(item);
+                      const chapterId = displayChapterIdForItem(item);
+                      const kindTone = displayKindTone(item);
                       const kindLabel = displayKindForItem(item, t);
                       const direction = displayDirectionForItem(item, t);
                       const typeLabel = displayTypeForItem(item, t);
@@ -816,11 +856,30 @@ export function KnowledgeEntryDetail({
                       return (
                         <li
                           key={item.key}
-                          className="knowledge-entry-relationships__row"
+                          className={
+                            kindTone === "chapter"
+                              ? "knowledge-entry-relationships__row knowledge-entry-relationships__row--chapter"
+                              : "knowledge-entry-relationships__row knowledge-entry-relationships__row--entry"
+                          }
                         >
                           <div className="knowledge-entry-relationships__main">
                             <p className="knowledge-entry-relationships__title">
-                              <span className="knowledge-entry-relationships__kind">
+                              <span
+                                className={
+                                  kindTone === "chapter"
+                                    ? "knowledge-entry-relationships__kind knowledge-entry-relationships__kind--chapter"
+                                    : "knowledge-entry-relationships__kind knowledge-entry-relationships__kind--entry"
+                                }
+                              >
+                                <Icon
+                                  name={
+                                    kindTone === "chapter"
+                                      ? "writing"
+                                      : "knowledge"
+                                  }
+                                  size={12}
+                                  aria-hidden="true"
+                                />
                                 {kindLabel}
                               </span>
                               {entryId ? (
@@ -828,6 +887,14 @@ export function KnowledgeEntryDetail({
                                   type="button"
                                   className="knowledge-entry-relationships__counterpart linkish"
                                   onClick={() => onOpenEntry(entryId)}
+                                >
+                                  {title}
+                                </button>
+                              ) : chapterId && onOpenChapter ? (
+                                <button
+                                  type="button"
+                                  className="knowledge-entry-relationships__counterpart linkish"
+                                  onClick={() => onOpenChapter(chapterId)}
                                 >
                                   {title}
                                 </button>
@@ -923,14 +990,62 @@ export function KnowledgeEntryDetail({
                         return (
                           <li
                             key={suggestion.id}
-                            className="knowledge-entry-suggestions__row"
+                            className={
+                              counterpart.kindTone === "chapter"
+                                ? "knowledge-entry-suggestions__row knowledge-entry-suggestions__row--chapter"
+                                : "knowledge-entry-suggestions__row knowledge-entry-suggestions__row--entry"
+                            }
                           >
                             <div className="knowledge-entry-suggestions__main">
                               <p className="knowledge-entry-suggestions__title">
-                                <span className="knowledge-entry-suggestions__kind">
+                                <span
+                                  className={
+                                    counterpart.kindTone === "chapter"
+                                      ? "knowledge-entry-relationships__kind knowledge-entry-relationships__kind--chapter"
+                                      : "knowledge-entry-relationships__kind knowledge-entry-relationships__kind--entry"
+                                  }
+                                >
+                                  <Icon
+                                    name={
+                                      counterpart.kindTone === "chapter"
+                                        ? "writing"
+                                        : "knowledge"
+                                    }
+                                    size={12}
+                                    aria-hidden="true"
+                                  />
                                   {counterpart.kindLabel}
                                 </span>
-                                {counterpart.label}
+                                {counterpart.entryId ? (
+                                  <button
+                                    type="button"
+                                    className="knowledge-entry-relationships__counterpart linkish"
+                                    onClick={() => {
+                                      if (counterpart.entryId) {
+                                        onOpenEntry(counterpart.entryId);
+                                      }
+                                    }}
+                                  >
+                                    {counterpart.label}
+                                  </button>
+                                ) : counterpart.chapterId && onOpenChapter ? (
+                                  <button
+                                    type="button"
+                                    className="knowledge-entry-relationships__counterpart linkish"
+                                    onClick={() => {
+                                      if (
+                                        counterpart.chapterId &&
+                                        onOpenChapter
+                                      ) {
+                                        onOpenChapter(counterpart.chapterId);
+                                      }
+                                    }}
+                                  >
+                                    {counterpart.label}
+                                  </button>
+                                ) : (
+                                  counterpart.label
+                                )}
                               </p>
                               <p className="knowledge-entry-suggestions__reason">
                                 {formatSuggestionReason(suggestion, t)}

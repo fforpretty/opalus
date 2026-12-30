@@ -18,6 +18,7 @@ import {
   proposalOutcomeTone,
 } from "./agentTranscriptDisplay";
 import { AgentTranscriptImages } from "./AgentTranscriptImages";
+import { isRewindableUserJournalIndex } from "./agentRewindWindow";
 import { formatAssistantDisplayText } from "./assistantDisplayText";
 
 type AgentGlobalTranscriptProps = {
@@ -301,8 +302,13 @@ export function AgentGlobalTranscript({
           const key = `${entry.kind}-${journalIndex}`;
 
           if (entry.kind === "user_message") {
+            const rewindable = isRewindableUserJournalIndex(
+              entries,
+              journalIndex,
+            );
             const showActions =
               actionsEnabled &&
+              rewindable &&
               editingIndex !== journalIndex &&
               (onRestoreToHere != null || onEditResubmit != null);
             if (editingIndex === journalIndex) {

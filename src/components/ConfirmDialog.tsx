@@ -9,6 +9,8 @@ export type ConfirmDialogProps = {
   busy?: boolean;
   /** Styles the confirm action as a destructive control. */
   danger?: boolean;
+  /** Shown under the message when the confirm action failed. */
+  error?: string | null;
   onCancel: () => void;
   onConfirm: () => void;
 };
@@ -23,6 +25,7 @@ export function ConfirmDialog({
   confirmLabel,
   busy = false,
   danger = false,
+  error = null,
   onCancel,
   onConfirm,
 }: ConfirmDialogProps) {
@@ -45,6 +48,7 @@ export function ConfirmDialog({
           {title}
         </h2>
         <p className="settings-note">{message}</p>
+        {error ? <p className="status status--error">{error}</p> : null}
         <div className="dialog__actions">
           <button type="button" disabled={busy} onClick={onCancel}>
             {t("common.cancel")}

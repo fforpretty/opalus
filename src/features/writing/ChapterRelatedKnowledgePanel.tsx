@@ -1,11 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { Icon } from "../../components/Icon";
+import { Switch } from "../../components/Switch";
 import {
   shouldReloadOpenProjectSurface,
   subscribeAgentDataChanged,
 } from "../agent/agentDataChanged";
 import { getLocale, t, useT } from "../../i18n";
+import {
+  getEntityHighlightEnabled,
+  setAndPersistEntityHighlight,
+  subscribeEntityHighlight,
+} from "../../preferences/entityHighlightStore";
 import { listKnowledgeEntries } from "../../services/knowledgeEntries";
 import { listKnowledgeTypes } from "../../services/knowledgeTypes";
 import {
@@ -39,6 +45,8 @@ type ChapterRelatedKnowledgePanelProps = {
   projectWritable: boolean;
   editorFrozen: boolean;
   onOpenEntry: (entryId: string) => void;
+  /** Notify the chapter editor which linked entry names to decorate. */
+  onLinkedEntryNamesChange?: (names: string[]) => void;
 };
 
 type RelDialogState =
@@ -114,14 +122,19 @@ export function ChapterRelatedKnowledgePanel({
   projectWritable,
   editorFrozen,
   onOpenEntry,
+  onLinkedEntryNamesChange,
 }: ChapterRelatedKnowledgePanelProps) {
   const translate = useT();
+  const highlightSwitchId = useId();
   const [relationships, setRelationships] = useState<
     ChapterEntryRelationshipView[]
   >([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [entityHighlightEnabled, setEntityHighlightEnabled] = useState(() =>
+    getEntityHighlightEnabled(),
+  );
 
   const [suggestions, setSuggestions] = useState<RelationshipSuggestionView[]>(
     [],
@@ -152,8 +165,25 @@ export function ChapterRelatedKnowledgePanel({
   const typesTokenRef = useRef(0);
   const suggestionsTokenRef = useRef(0);
   const gateRef = useRef(createChapterRelatedKnowledgeGate(chapterId));
+  const onLinkedEntryNamesChangeRef = useRef(onLinkedEntryNamesChange);
+  onLinkedEntryNamesChangeRef.current = onLinkedEntryNamesChange;
 
   const readOnly = !projectWritable || editorFrozen;
+
+  useEffect(() => {
+    return subscribeEntityHighlight(setEntityHighlightEnabled);
+  }, []);
+
+  useEffect(() => {
+    const names = relationships.map((rel) => rel.entry.name);
+    onLinkedEntryNamesChangeRef.current?.(names);
+  }, [relationships]);
+
+  useEffect(() => {
+    if (!chapterId) {
+      onLinkedEntryNamesChangeRef.current?.([]);
+    }
+  }, [chapterId]);
 
   const typeNameById = useCallback(
     (typeId: string) =>
@@ -534,6 +564,28 @@ export function ChapterRelatedKnowledgePanel({
       className="chapter-related-knowledge"
       aria-label={translate("writing.related.aria")}
     >
+      <div className="chapter-related-knowledge__highlight">
+        <div className="chapter-related-knowledge__highlight-copy">
+          <label
+            className="chapter-related-knowledge__highlight-label"
+            htmlFor={highlightSwitchId}
+          >
+            {translate("writing.related.highlightInBody")}
+          </label>
+          <p
+            className="chapter-related-knowledge__highlight-hint"
+            id={`${highlightSwitchId}-hint`}
+          >
+            {translate("writing.related.highlightInBodyHint")}
+          </p>
+        </div>
+        <Switch
+          id={highlightSwitchId}
+          checked={entityHighlightEnabled}
+          aria-describedby={`${highlightSwitchId}-hint`}
+          onCheckedChange={setAndPersistEntityHighlight}
+        />
+      </div>
       {typesError ? (
         <p className="status status--error">{typesError}</p>
       ) : null}

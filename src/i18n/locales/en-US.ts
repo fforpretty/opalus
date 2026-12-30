@@ -885,14 +885,14 @@ export const enUS = {
   "agent.transcript.editSubmit": "Send",
   "agent.transcript.restore": "Restore to here",
   "agent.transcript.restoreTitle":
-    "Restore chat to this message and undo later Agent content changes",
+    "Restore chat to this message and undo later Agent content changes (last 5 user messages only)",
   "agent.transcript.rewindConfirmTitle": "Restore to this message?",
   "agent.transcript.rewindConfirmMessage":
-    "Later messages will be removed, and later Agent content changes will be undone. This only runs after you confirm.",
+    "Later messages will be removed, and later Agent content changes will be undone. This only runs after you confirm. Only the last 5 user messages can be restored.",
   "agent.transcript.rewindConfirm": "Restore",
   "agent.transcript.rewindEditConfirmTitle": "Edit and resend?",
   "agent.transcript.rewindEditConfirmMessage":
-    "This restores the chat to this message (removing later messages and undoing later Agent content changes), then resends your edited text.",
+    "This restores the chat to this message (removing later messages and undoing later Agent content changes), then resends your edited text. Only the last 5 user messages can be restored.",
   "agent.transcript.rewindEditConfirm": "Restore and send",
   "agent.transcript.rewindUndone": "Undid {count} content change(s).",
   "agent.transcript.rewindUndoneWithConflicts":
@@ -902,6 +902,8 @@ export const enUS = {
   "agent.transcript.rewindChatOnly":
     "Chat restored. No Agent content changes were left to undo.",
   "agent.transcript.rewindFailed": "Couldn’t restore to that message.",
+  "agent.transcript.rewindTooOld":
+    "You can only restore to the last 5 user messages; older turns cannot be rewound.",
   "agent.proposal.aria": "Pending change",
   "agent.proposal.riskWrite": "Suggested change",
   "agent.proposal.riskDanger": "Destructive change",
@@ -1227,6 +1229,9 @@ export const enUS = {
   "writing.related.aria": "Related knowledge",
   "writing.related.selectChapter":
     "Select a chapter to manage related knowledge.",
+  "writing.related.highlightInBody": "Mark in body",
+  "writing.related.highlightInBodyHint":
+    "Softly highlight linked entry names in the chapter text without changing it.",
   "writing.related.loading": "Loading relationships…",
   "writing.related.empty": "No related knowledge entries.",
   "writing.related.add": "Add related entry…",
@@ -1391,7 +1396,7 @@ export const enUS = {
   "knowledge.section.relationshipCount": "{count}",
   "knowledge.fields.add": "Add field",
   "knowledge.fields.note":
-    "Only entries of this type use these fields. Deleting a field here does not erase existing entry values.",
+    "Only entries of this type use these fields. Existing keys cannot be renamed; removing a field requires confirmation and does not erase stored entry values (re-add the same key to show them again).",
   "knowledge.fields.empty": "No fields yet.",
   "knowledge.fields.key": "Key",
   "knowledge.fields.label": "Display name",
@@ -1401,6 +1406,10 @@ export const enUS = {
   "knowledge.fields.moveDown": "Move down",
   "knowledge.fields.remove": "Remove",
   "knowledge.fields.removeTitle": "Remove field",
+  "knowledge.fields.removeConfirmExisting":
+    "Remove field “{label}” (key {key}) from this type? Existing entry values are kept but hidden in the editor. After you save the type, re-add the same key to show them again.",
+  "knowledge.fields.removeConfirmNew":
+    "Remove unsaved field “{label}”?",
   "knowledge.fields.type.text": "Text",
   "knowledge.fields.type.textarea": "Long text",
   "knowledge.fields.type.number": "Number",

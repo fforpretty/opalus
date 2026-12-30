@@ -800,24 +800,42 @@ fn apply_inverse(
         UndoInverse::DeleteCreated {
             entity_kind,
             entity_id,
-        } => match entity_kind.as_str() {
-            "knowledge_entry" => knowledge_entry_service::delete_knowledge_entry(connection, entity_id),
-            "knowledge_type" => {
-                knowledge_type_service::delete_custom_knowledge_type(connection, entity_id)
+        } => {
+            // Already-deleted targets count as undone (common after partial rewind /
+            // manual delete). Missing rows must not abort the whole rewind.
+            let result = match entity_kind.as_str() {
+                "knowledge_entry" => {
+                    knowledge_entry_service::delete_knowledge_entry(connection, entity_id)
+                }
+                "knowledge_type" => {
+                    // Do not cascade: user may have added entries after Agent created the type.
+                    knowledge_type_service::delete_custom_knowledge_type_if_unused(
+                        connection,
+                        entity_id,
+                    )
+                }
+                "tag" => tag_service::delete_tag(connection, entity_id),
+                "chapter" => chapter_service::delete_chapter(connection, entity_id),
+                "project" => project_service::delete_project(connection, entity_id),
+                "relationship" => {
+                    relationship_service::delete_relationship(connection, entity_id)
+                }
+                "simulation_session" => crate::simulation::delete_session(connection, entity_id),
+                "simulation_participant" => {
+                    crate::simulation::delete_participant(connection, entity_id)
+                }
+                "scene_memory" => crate::simulation::soft_delete_memory(connection, entity_id),
+                other => {
+                    return Err(AppError::Validation(format!(
+                        "unsupported undo entity_kind: {other}"
+                    )));
+                }
+            };
+            match result {
+                Err(AppError::NotFound(_)) => Ok(()),
+                other => other,
             }
-            "tag" => tag_service::delete_tag(connection, entity_id),
-            "chapter" => chapter_service::delete_chapter(connection, entity_id),
-            "project" => project_service::delete_project(connection, entity_id),
-            "relationship" => relationship_service::delete_relationship(connection, entity_id),
-            "simulation_session" => crate::simulation::delete_session(connection, entity_id),
-            "simulation_participant" => {
-                crate::simulation::delete_participant(connection, entity_id)
-            }
-            "scene_memory" => crate::simulation::soft_delete_memory(connection, entity_id),
-            other => Err(AppError::Validation(format!(
-                "unsupported undo entity_kind: {other}"
-            ))),
-        },
+        }
         UndoInverse::DeleteCreatedMany {
             entity_kind,
             entity_ids,

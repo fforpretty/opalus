@@ -82,6 +82,8 @@ type ChapterEditorProps = {
   }) => void;
   /** Jump to a knowledge entry that matches the current writing selection. */
   onOpenKnowledgeEntry?: (entryId: string) => void;
+  /** Related-knowledge entry names for in-body highlight decorations. */
+  linkedEntryNames?: readonly string[];
 };
 
 export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>(
@@ -96,6 +98,7 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
       onAddSelectionToChat,
       onAttachChapterToAgent,
       onOpenKnowledgeEntry,
+      linkedEntryNames = [],
     },
     ref,
   ) {
@@ -764,6 +767,7 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
               }
               knowledgeEntries={knowledgeEntries}
               onOpenKnowledgeEntry={onOpenKnowledgeEntry}
+              linkedEntryNames={linkedEntryNames}
               onCompositionEnd={handleCompositionEnd}
               disabled={editingLocked}
             />

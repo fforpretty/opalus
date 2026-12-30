@@ -826,14 +826,14 @@ export const zhHans: Record<MessageKey, string> = {
   "agent.transcript.editSubmit": "发送",
   "agent.transcript.restore": "回到此处",
   "agent.transcript.restoreTitle":
-    "将对话撤回到此消息，并同步撤回之后由 Agent 写入的内容变更",
+    "将对话撤回到此消息，并同步撤回之后由 Agent 写入的内容变更（仅最近 5 条用户消息）",
   "agent.transcript.rewindConfirmTitle": "撤回到此消息？",
   "agent.transcript.rewindConfirmMessage":
-    "之后的对话会被移除，之后由 Agent 写入的内容变更也会一并撤回。确认后才会执行。",
+    "之后的对话会被移除，之后由 Agent 写入的内容变更也会一并撤回。确认后才会执行。仅最近 5 条用户消息可撤回。",
   "agent.transcript.rewindConfirm": "撤回",
   "agent.transcript.rewindEditConfirmTitle": "编辑并重发？",
   "agent.transcript.rewindEditConfirmMessage":
-    "将先撤回到此消息（移除之后的对话，并撤回之后的 Agent 内容变更），再用你编辑后的内容重新发送。",
+    "将先撤回到此消息（移除之后的对话，并撤回之后的 Agent 内容变更），再用你编辑后的内容重新发送。仅最近 5 条用户消息可撤回。",
   "agent.transcript.rewindEditConfirm": "撤回并发送",
   "agent.transcript.rewindUndone": "已同步撤回 {count} 项内容变更。",
   "agent.transcript.rewindUndoneWithConflicts":
@@ -843,6 +843,8 @@ export const zhHans: Record<MessageKey, string> = {
   "agent.transcript.rewindChatOnly":
     "对话已撤回。没有可同步撤回的 Agent 内容变更。",
   "agent.transcript.rewindFailed": "无法撤回到该条消息。",
+  "agent.transcript.rewindTooOld":
+    "只能撤回到最近 5 条用户消息；更早的对话无法撤回。",
   "agent.proposal.aria": "待确认的变更",
   "agent.proposal.riskWrite": "建议变更",
   "agent.proposal.riskDanger": "危险操作",
@@ -1154,6 +1156,9 @@ export const zhHans: Record<MessageKey, string> = {
   "writing.related.title": "相关知识",
   "writing.related.aria": "相关知识",
   "writing.related.selectChapter": "选择章节以管理相关知识。",
+  "writing.related.highlightInBody": "正文标注",
+  "writing.related.highlightInBodyHint":
+    "在章节正文中淡色标出已关联条目名称，不改动原文。",
   "writing.related.loading": "正在加载关系…",
   "writing.related.empty": "暂无相关知识条目。",
   "writing.related.add": "添加相关条目…",
@@ -1314,7 +1319,7 @@ export const zhHans: Record<MessageKey, string> = {
   "knowledge.section.relationshipCount": "{count}",
   "knowledge.fields.add": "添加字段",
   "knowledge.fields.note":
-    "仅此类型的条目使用这些字段。在此删除字段不会清除条目中已有的值。",
+    "仅此类型的条目使用这些字段。已有字段的键名不可改；移除字段需确认，且不会清除条目里已存的值（可用相同键名重新添加以恢复显示）。",
   "knowledge.fields.empty": "暂无字段。",
   "knowledge.fields.key": "键名",
   "knowledge.fields.label": "显示名",
@@ -1324,6 +1329,10 @@ export const zhHans: Record<MessageKey, string> = {
   "knowledge.fields.moveDown": "下移",
   "knowledge.fields.remove": "移除",
   "knowledge.fields.removeTitle": "移除字段",
+  "knowledge.fields.removeConfirmExisting":
+    "从类型中移除字段「{label}」（键名 {key}）？条目里已有的值不会删除，但编辑页不再显示该字段。保存类型后，可用相同键名重新添加以恢复显示。",
+  "knowledge.fields.removeConfirmNew":
+    "移除尚未保存的字段「{label}」？",
   "knowledge.fields.type.text": "文本",
   "knowledge.fields.type.textarea": "长文本",
   "knowledge.fields.type.number": "数字",

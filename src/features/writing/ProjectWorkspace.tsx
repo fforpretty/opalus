@@ -88,6 +88,7 @@ export function ProjectWorkspace({
       DEFAULT_WORKSPACE_PANE_DEFAULTS.writingOutlineOpen,
     ),
   );
+  const [linkedEntryNames, setLinkedEntryNames] = useState<string[]>([]);
   const editorRef = useRef<ChapterEditorHandle>(null);
   const initialChapterIdRef = useRef<string | null>(initialChapterId);
   const onInitialChapterAppliedRef = useRef(onInitialChapterApplied);
@@ -128,6 +129,10 @@ export function ProjectWorkspace({
 
   const selectedChapterIdRef = useRef<string | null>(null);
   selectedChapterIdRef.current = selectedChapter?.id ?? null;
+
+  useEffect(() => {
+    setLinkedEntryNames([]);
+  }, [selectedChapter?.id]);
 
   useEffect(() => {
     return subscribeAgentDataChanged((detail) => {
@@ -471,6 +476,7 @@ export function ProjectWorkspace({
             onAddSelectionToChat={onAddSelectionToChat}
             onAttachChapterToAgent={onAttachChapterToAgent}
             onOpenKnowledgeEntry={onOpenKnowledgeEntry}
+            linkedEntryNames={linkedEntryNames}
           />
         }
         right={
@@ -501,6 +507,7 @@ export function ProjectWorkspace({
               projectWritable={projectWritable}
               editorFrozen={editorFrozen}
               onOpenEntry={onOpenKnowledgeEntry}
+              onLinkedEntryNamesChange={setLinkedEntryNames}
             />
           </aside>
         }

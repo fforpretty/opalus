@@ -158,6 +158,8 @@ export type PersistedAgentSession = {
 export type AgentRewindResult = {
   session: PersistedAgentSession;
   restored_text: string;
+  /** Vision images from the removed user turn — re-stage into the composer. */
+  restored_images: AgentJournalImage[];
   undone_change_count: number;
   undone_changes: AgentAppliedChange[];
 };

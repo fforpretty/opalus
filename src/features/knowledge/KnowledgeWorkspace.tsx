@@ -145,6 +145,8 @@ type KnowledgeWorkspaceProps = {
     entryId: string;
     title: string;
   }) => void;
+  /** Jump to a writing chapter from chapter↔entry relationships. */
+  onOpenChapter?: (projectId: string, chapterId: string) => void;
 };
 
 type TypeDialogState =
@@ -200,6 +202,7 @@ export function KnowledgeWorkspace({
   onInitialEntryApplied,
   onKnowledgeEntryChange,
   onAttachKnowledgeToAgent,
+  onOpenChapter,
 }: KnowledgeWorkspaceProps) {
   const translate = useT();
   const projectWritable = project.status !== "archived";
@@ -398,6 +401,7 @@ export function KnowledgeWorkspace({
   const [typeDeleteConfirm, setTypeDeleteConfirm] =
     useState<TypeDeleteConfirmState>({ kind: "closed" });
   const [typeDeleteBusy, setTypeDeleteBusy] = useState(false);
+  const [typeDeleteError, setTypeDeleteError] = useState<string | null>(null);
   const [tagDeleteConfirm, setTagDeleteConfirm] =
     useState<TagDeleteConfirmState>({ kind: "closed" });
   const [tagDeleteBusy, setTagDeleteBusy] = useState(false);
@@ -775,7 +779,10 @@ export function KnowledgeWorkspace({
   }, [project.id]);
 
   const refreshEntries = useCallback(
-    async (typeFilter: TypeFilterId, tagFilter: TagFilterId) => {
+    async (
+      typeFilter: TypeFilterId,
+      tagFilter: TagFilterId,
+    ): Promise<KnowledgeEntrySummary[] | null> => {
       const token = ++entriesTokenRef.current;
       setEntriesLoading(true);
       setEntriesError(null);
@@ -786,15 +793,17 @@ export function KnowledgeWorkspace({
           tagId: tagFilter === "all" ? null : tagFilter,
         });
         if (token !== entriesTokenRef.current) {
-          return;
+          return null;
         }
         setEntries(rows);
+        return rows;
       } catch (error) {
         if (token !== entriesTokenRef.current) {
-          return;
+          return null;
         }
         setEntriesError(error);
         setEntries([]);
+        return [];
       } finally {
         if (token === entriesTokenRef.current) {
           setEntriesLoading(false);
@@ -989,25 +998,36 @@ export function KnowledgeWorkspace({
       void (async () => {
         await refreshTypes();
         await refreshTags();
-        await refreshEntries(
+        const rows = await refreshEntries(
           selectedTypeIdRef.current,
           selectedTagIdRef.current,
         );
         const entryId = selectedEntryIdRef.current;
         if (entryId) {
-          await refreshEntryTags(entryId);
-          await refreshEntryRelationships(entryId);
-          // Force selected entry body/metadata reload (list refresh alone is stale).
-          try {
-            const entry = await getKnowledgeEntry(entryId);
-            if (
-              selectedEntryIdRef.current === entryId &&
-              entry.project_id === project.id
-            ) {
-              applyLoadedEntry(entry);
+          const stillListed =
+            rows == null
+              ? true
+              : rows.some((entry) => entry.id === entryId);
+          if (!stillListed) {
+            // Agent undo / external delete removed the open entry.
+            clearSelection();
+          } else {
+            try {
+              const entry = await getKnowledgeEntry(entryId);
+              if (
+                selectedEntryIdRef.current === entryId &&
+                entry.project_id === project.id
+              ) {
+                applyLoadedEntry(entry);
+                await refreshEntryTags(entryId);
+                await refreshEntryRelationships(entryId);
+              }
+            } catch {
+              // Entry vanished between list refresh and get — clear stale detail.
+              if (selectedEntryIdRef.current === entryId) {
+                clearSelection();
+              }
             }
-          } catch {
-            // Keep current draft; list refresh already ran.
           }
         }
         bumpGraphRefresh();
@@ -1021,6 +1041,7 @@ export function KnowledgeWorkspace({
     refreshEntryTags,
     refreshEntryRelationships,
     applyLoadedEntry,
+    clearSelection,
     bumpGraphRefresh,
   ]);
 
@@ -1066,23 +1087,19 @@ export function KnowledgeWorkspace({
           return;
         }
         applyLoadedEntry(entry);
-      } catch (error) {
+      } catch {
         if (token !== entryTokenRef.current) {
           return;
         }
-        setEntryError({ kind: "invoke", error });
-        setLoadedEntry(null);
-        setDraft(null);
-        setCustomFieldsBaseline({});
-        setSchemaKeys([]);
-        setCustomFieldsBlockedReason(null);
+        // Missing / deleted entry: drop selection instead of leaving an empty shell.
+        clearSelection();
       } finally {
         if (token === entryTokenRef.current) {
           setEntryLoading(false);
         }
       }
     })();
-  }, [selectedEntryId, project.id, applyLoadedEntry]);
+  }, [selectedEntryId, project.id, applyLoadedEntry, clearSelection]);
 
   // Types may arrive after an entry load; retry custom-fields init without wiping body draft edits.
   useEffect(() => {
@@ -1385,6 +1402,7 @@ export function KnowledgeWorkspace({
       return;
     }
     setActionError(null);
+    setTypeDeleteError(null);
     try {
       const preview = await previewDeleteCustomKnowledgeType(type.id);
       const locale = getLocale();
@@ -1408,6 +1426,7 @@ export function KnowledgeWorkspace({
     const type = typeDeleteConfirm.type;
     setTypeDeleteBusy(true);
     setActionError(null);
+    setTypeDeleteError(null);
     try {
       if (dirtyRef.current && loadedEntryRef.current?.type_id === type.id) {
         const allowed = await guardEntryLeave();
@@ -1417,6 +1436,7 @@ export function KnowledgeWorkspace({
       }
       await deleteCustomKnowledgeType(type.id);
       setTypeDeleteConfirm({ kind: "closed" });
+      setTypeDeleteError(null);
       if (selectedTypeId === type.id) {
         setSelectedTypeId("all");
         clearSelection();
@@ -1429,6 +1449,7 @@ export function KnowledgeWorkspace({
       }
       await refreshTypes();
     } catch (error) {
+      setTypeDeleteError(translate("errors.generic"));
       setActionError(error);
     } finally {
       setTypeDeleteBusy(false);
@@ -2207,6 +2228,11 @@ export function KnowledgeWorkspace({
             onEditRelationship={openEditRelationship}
             onDeleteRelationship={requestDeleteRelationship}
             onOpenEntry={openEntryFromGraph}
+            onOpenChapter={
+              onOpenChapter
+                ? (chapterId) => onOpenChapter(project.id, chapterId)
+                : undefined
+            }
             onAcceptSuggestion={(id) => void handleAcceptSuggestion(id)}
             onDismissSuggestion={(id) => void handleDismissSuggestion(id)}
           />
@@ -2293,9 +2319,11 @@ export function KnowledgeWorkspace({
           confirmLabel={translate("common.delete")}
           busy={typeDeleteBusy}
           danger
+          error={typeDeleteError}
           onCancel={() => {
             if (!typeDeleteBusy) {
               setTypeDeleteConfirm({ kind: "closed" });
+              setTypeDeleteError(null);
             }
           }}
           onConfirm={() => void confirmDeleteType()}
