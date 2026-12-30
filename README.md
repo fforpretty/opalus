@@ -200,4 +200,6 @@ Rust tests: `cargo test --lib` from `src-tauri/`.
 
 Proprietary — see [LICENSE](LICENSE). All rights reserved.
 
+Early Access installers from the official channel are **free of charge** for personal use; **selling or paid redistribution of OPALUS is not allowed**. Optional third-party AI/cloud fees are yours. Full terms: [LICENSE](LICENSE).
+
 Third-party open-source components used in builds are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) (regenerate with `npm run licenses:notices`). Brand assets under [`assets/brand/`](assets/brand/) are proprietary product identity; the name and marks are **not** registered trademarks at this time—see that folder’s README.

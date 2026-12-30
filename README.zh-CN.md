@@ -200,4 +200,6 @@ Rust 测试：在 `src-tauri/` 下执行 `cargo test --lib`。
 
 专有软件 — 见 [LICENSE](LICENSE)。保留所有权利。
 
+官方渠道的 Early Access 安装包对个人使用**免费**；**禁止售卖或以收费方式再分发 OPALUS**。你自行接入的 AI / 云服务费用与 OPALUS 无关。全文见 [LICENSE](LICENSE)。
+
 构建中使用的第三方开源组件清单见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)（可用 `npm run licenses:notices` 重新生成）。[`assets/brand/`](assets/brand/) 下品牌标识为专有产品形象资产；名称与标志**目前未注册商标**，详见该目录 README。

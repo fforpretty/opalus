@@ -11,6 +11,7 @@ This document lists capabilities that are **out of scope or unfinished today**. 
 ## Distribution and platforms
 
 - **Direct distribution only.** Installers and in-app updates come from **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases)** (linked from [opalus.ink](https://opalus.ink)). OPALUS is **not** listed on Microsoft Store, Steam, or other app stores in this release stage.
+- **Free for personal use; no resale.** Official Early Access binaries are free of charge; selling or paid redistribution of OPALUS is not allowed (see [`LICENSE`](../../LICENSE)). Third-party AI/cloud fees are separate.
 - **No Authenticode / EV code signing.** Windows SmartScreen may warn on first run of a setup EXE (including after an in-app update installs a new unsigned installer).
 - **In-app updates** (when the installed build includes the updater): check on startup (optional) or from Settings → About; download only after you confirm. Packages are verified with an ed25519 public key embedded in the app. Updates require network access to OPALUS-Releases.
 - Builds **without** the updater plugin cannot self-update; install a containing release manually once.

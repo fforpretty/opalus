@@ -955,8 +955,9 @@ A Proposal is a **user-visible intent to mutate**, not a mutation — used for D
 6. Product, README, and user docs must not claim open-source status or invite public code contributions.
 7. Third-party OSS used in builds is attributed in repository `THIRD_PARTY_NOTICES.md` (regenerate via `npm run licenses:notices`). `package.json` uses `"license": "UNLICENSED"`; Cargo package uses `LicenseRef-OPALUS-Proprietary` with `publish = false`. About shows a short proprietary notice without linking the private source tree for end users.
 8. Product name and brand marks under `assets/brand/` are **proprietary identity assets**. They are **not** registered trademarks at this time. Docs and UI must not use **®** for OPALUS branding; unregistered product use for Early Access packaging and marketing is intentional. Trademark registration may be pursued later without blocking direct distribution.
+9. Official Early Access binaries are **free of charge** for personal use. **Selling or paid redistribution** of OPALUS (installers, updates, or copies) is **not allowed**. State this in `LICENSE`, Settings → About legal text, and README License—not as hero/marketing copy. Optional third-party AI/cloud fees are the user’s, not OPALUS product fees.
 
-**Why:** Closed-source ownership and safety require removing MIT/contribution language and avoiding public pointers to the private source repo. Dependency attribution still belongs in-tree for compliance. Direct Releases distribution matches the current go-to-market; overstating registered-trademark status would mislead maintainers and users.
+**Why:** Closed-source ownership and safety require removing MIT/contribution language and avoiding public pointers to the private source repo. Dependency attribution still belongs in-tree for compliance. Direct Releases distribution matches the current go-to-market; overstating registered-trademark status would mislead maintainers and users. A quiet free / no-resale policy avoids paid-mirror confusion without turning “free” into a promotional headline.
 
 ---
 

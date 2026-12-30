@@ -8,18 +8,38 @@ source and is not licensed under the MIT License or any other open-source
 license.
 
 Unauthorized copying, modification, distribution, sublicensing, public
-disclosure, or commercial use of the Software, in whole or in part, is
-strictly prohibited except as expressly permitted in a separate written
-agreement with OPALUS.
+disclosure, or commercial exploitation of the Software source tree, in whole
+or in part, is strictly prohibited except as expressly permitted in a
+separate written agreement with OPALUS.
 
-End-user rights for installed binaries (if any) are governed solely by the
-applicable end-user license terms distributed with those binaries, not by
-this source-tree notice.
+End-user rights for official Early Access installers published by OPALUS
+(for example via OPALUS-Releases or opalus.ink) are stated below.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+---------------------------------------------------------------------------
+End-User Terms (Early Access binaries)
+---------------------------------------------------------------------------
+
+1. No charge for the OPALUS application. Official Early Access binaries are
+   provided free of charge for personal use. OPALUS does not sell seats,
+   subscriptions, or paid editions of the desktop app in this stage.
+
+2. No selling or paid redistribution. You may not sell, rent, lease, sublicense,
+   or otherwise charge others for OPALUS, its installers, updates, or copies
+   (including bundling OPALUS as a paid product or paid service deliverable).
+   Non-commercial personal sharing of the official installer link is fine;
+   rehosting modified builds is not.
+
+3. Proprietary. These terms do not make OPALUS open source. Source code remains
+   private. You may not reverse engineer beyond what applicable law allows.
+
+4. Third-party costs. Optional AI providers, cloud accounts, and network use
+   are configured by you. Fees charged by those third parties are not OPALUS
+   fees and are not covered by “free of charge” above.
+
+5. AS IS. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+   EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+   IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+   CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+   SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

@@ -512,7 +512,7 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.about.focusValue": "小说写作与知识工作区",
   "settings.about.legal.title": "许可",
   "settings.about.legal.body":
-    "OPALUS 为专有软件。Copyright © 2026 OPALUS。保留所有权利。构建中包含第三方开源组件；维护者在源码树的 THIRD_PARTY_NOTICES.md 中维护归属清单。",
+    "OPALUS 为专有软件。Copyright © 2026 OPALUS。保留所有权利。官方 Early Access 对个人使用免费；禁止售卖或以收费方式再分发。自行接入的 AI / 云服务费用另计。构建中包含第三方开源组件；维护者在源码树的 THIRD_PARTY_NOTICES.md 中维护归属清单。",
   "settings.about.update.checkOnStartup": "启动时检查更新",
   "settings.about.update.checkOnStartupHint":
     "开启后，启动数秒会安静检查 OPALUS-Releases。下载前仍需你确认。",
