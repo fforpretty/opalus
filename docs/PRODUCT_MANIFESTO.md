@@ -2,7 +2,7 @@
 
 **Internal.** This is the product brake pad for maintainers—not marketing copy for the public site. When a feature would make more money or grow faster but violate these lines, do not ship it. Implementation detail lives in ADRs; **this page states what OPALUS refuses to become.**
 
-Aligned with `.cursor/rules/project.mdc`, ADR-034 (optional account), and Early Access distribution on OPALUS-Releases.
+Aligned with `.cursor/rules/project.mdc`, ADR-034 (optional account), ADR-040 (proprietary / direct distribution / unregistered brand status), and Early Access downloads via OPALUS-Releases + opalus.ink (not app stores).
 
 ---
 
@@ -22,6 +22,7 @@ Aligned with `.cursor/rules/project.mdc`, ADR-034 (optional account), and Early 
 ### We will
 
 - Keep Windows desktop and user-owned local data as the default path.
+- Distribute Early Access builds **directly** (official site / OPALUS-Releases)—not via Microsoft Store or other app stores.
 - Prefer principles over growth hacks when the two conflict.
 
 ---
@@ -42,4 +43,5 @@ Aligned with `.cursor/rules/project.mdc`, ADR-034 (optional account), and Early 
 ### 我们会
 
 - 以 Windows 桌面与用户自有本地数据为默认路径。
+- Early Access 以**直接分发**为主（官网 / OPALUS-Releases），不上架 Microsoft Store 或其他应用商店。
 - 原则与增长冲突时，优先原则。

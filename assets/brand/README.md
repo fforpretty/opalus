@@ -1,6 +1,13 @@
 # OPALUS brand assets
 
-These files are **proprietary product identity assets** of OPALUS. They are not open source and are **not** licensed for standalone redistribution, modification for third-party products, or trademark use outside OPALUS packaging and official marketing.
+These files are **proprietary product identity assets** of OPALUS. They are not open source and are **not** licensed for standalone redistribution, modification for third-party products, or use as branding for non-OPALUS products.
+
+## Status (current)
+
+- The product name **OPALUS** and these marks are used as the product’s identity on **[opalus.ink](https://opalus.ink)** and in Early Access installers.
+- **No registered trademark** (e.g. CNIPA / USPTO) is claimed for the name or these marks at this time. Do not use the **®** symbol with OPALUS branding in docs, UI, or marketing.
+- Unregistered use as a product name and icon is intentional for Early Access. Registration may be pursued later; until then, treat these files as **owned creative/identity assets**, not as registered marks.
+- Public distribution is **direct only** (official site + [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases)). OPALUS is **not** listed on Microsoft Store or other app stores.
 
 ## Provenance
 
@@ -18,7 +25,7 @@ Additional derived marks used by the app live under [`src/assets/brand/`](../../
 ## Usage
 
 - Ship inside OPALUS installers, in-app UI, and official OPALUS marketing only.
-- Do not place these assets in public icon libraries or third-party themes without a written trademark/brand license.
+- Do not place these assets in public icon libraries or third-party themes without a written brand license from OPALUS.
 - Screenshots that include the mark in normal product UI are fine for reviews and Early Access feedback.
 
-See repository [`LICENSE`](../../LICENSE) for software terms. Brand marks remain OPALUS trademarks/trade dress regardless of software license text.
+See repository [`LICENSE`](../../LICENSE) for software terms. Brand asset copyright and product-identity claims are separate from third-party OSS notices in `THIRD_PARTY_NOTICES.md`.

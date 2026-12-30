@@ -1,6 +1,6 @@
 # OPALUS —User Guide
 
-**Audience:** Early Access users installing from [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases), and developers who build from source.
+**Audience:** Early Access users installing from [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases) (direct download; not app stores), and developers who build from source.
 
 OPALUS is a **desktop writing and project knowledge application**. You organize novels (or other long-form work) with volumes and chapters, keep worldbuilding in a project knowledge base, and optionally use the docked **Agent** rail with materials grounded in **saved** project content.
 
@@ -31,6 +31,8 @@ Release notes: [`RELEASE_NOTES.md`](./RELEASE_NOTES.md). OPALUS is proprietary; 
 ## 2. Getting Started
 
 ### Install from OPALUS-Releases (recommended for most users)
+
+OPALUS is distributed **directly** via [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases) and [opalus.ink](https://opalus.ink). It is **not** listed on Microsoft Store or other app stores.
 
 When a **v0.7.8** Release is published on [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases):
 

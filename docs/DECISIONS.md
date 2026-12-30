@@ -943,18 +943,20 @@ A Proposal is a **user-visible intent to mutate**, not a mutation — used for D
 
 ## ADR-040 — Proprietary (closed-source) product
 
-**Status:** Accepted.
+**Status:** Accepted (distribution / brand status clarified 2026-12-30).
 
 **Decision:**
 
 1. OPALUS is a **proprietary** desktop product. Source code is not open-source and is not licensed under MIT or any OSI-approved license.
-2. Public distribution is limited to installers and release notes via **OPALUS-Releases** (or equivalent). The application source repository is private and access-controlled.
-3. In-app Early Access feedback links to the public Releases Issues channel—not the private source repository.
-4. External pull requests and community source contributions are not accepted.
-5. Product, README, and user docs must not claim open-source status or invite public code contributions.
-6. Third-party OSS used in builds is attributed in repository `THIRD_PARTY_NOTICES.md` (regenerate via `npm run licenses:notices`). `package.json` uses `"license": "UNLICENSED"`; Cargo package uses `LicenseRef-OPALUS-Proprietary` with `publish = false`. About shows a short proprietary notice without linking the private source tree for end users.
+2. Public distribution is **direct only**: installers, updater manifests, and release notes via **OPALUS-Releases** (or equivalent) and the official site. The application source repository is private and access-controlled.
+3. OPALUS is **not** published through Microsoft Store, Steam, or other app-store channels in the current product stage. Store listing is out of scope unless a future ADR revises this.
+4. In-app Early Access feedback links to the public Releases Issues channel—not the private source repository.
+5. External pull requests and community source contributions are not accepted.
+6. Product, README, and user docs must not claim open-source status or invite public code contributions.
+7. Third-party OSS used in builds is attributed in repository `THIRD_PARTY_NOTICES.md` (regenerate via `npm run licenses:notices`). `package.json` uses `"license": "UNLICENSED"`; Cargo package uses `LicenseRef-OPALUS-Proprietary` with `publish = false`. About shows a short proprietary notice without linking the private source tree for end users.
+8. Product name and brand marks under `assets/brand/` are **proprietary identity assets**. They are **not** registered trademarks at this time. Docs and UI must not use **®** for OPALUS branding; unregistered product use for Early Access packaging and marketing is intentional. Trademark registration may be pursued later without blocking direct distribution.
 
-**Why:** Closed-source ownership and safety require removing MIT/contribution language and avoiding public pointers to the private source repo. Dependency attribution still belongs in-tree for compliance.
+**Why:** Closed-source ownership and safety require removing MIT/contribution language and avoiding public pointers to the private source repo. Dependency attribution still belongs in-tree for compliance. Direct Releases distribution matches the current go-to-market; overstating registered-trademark status would mislead maintainers and users.
 
 ---
 

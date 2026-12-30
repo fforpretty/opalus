@@ -42,7 +42,8 @@ Cream Gallery 风格的界面布局示意。真实窗口细节可能略有差异
 ## 状态（Early Access）
 
 - **OPALUS v0.7.8 Early Access**，面向 **Windows x64**
-- 安装包：`OPALUS_0.7.8_x64-setup.exe`（请从 **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)** 下载）
+- 安装包：`OPALUS_0.7.8_x64-setup.exe`（请从 **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)** 下载；官网 [opalus.ink](https://opalus.ink) 亦提供入口）
+- **仅直接分发** — 不上架 Microsoft Store 或其他应用商店
 - **尚无 Authenticode 代码签名** — 首次运行可能触发 Windows SmartScreen
 - **应用内更新**经 OPALUS-Releases（`latest.json` + ed25519 校验）
 - 设置中提供**可选**账号身份（本地写作不强制登录）
@@ -199,4 +200,4 @@ Rust 测试：在 `src-tauri/` 下执行 `cargo test --lib`。
 
 专有软件 — 见 [LICENSE](LICENSE)。保留所有权利。
 
-构建中使用的第三方开源组件清单见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)（可用 `npm run licenses:notices` 重新生成）。[`assets/brand/`](assets/brand/) 下品牌标识为专有资产，见该目录 README。
+构建中使用的第三方开源组件清单见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)（可用 `npm run licenses:notices` 重新生成）。[`assets/brand/`](assets/brand/) 下品牌标识为专有产品形象资产；名称与标志**目前未注册商标**，详见该目录 README。

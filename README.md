@@ -42,7 +42,8 @@ Illustrative UI layouts (Cream Gallery). Real window chrome may differ slightly;
 ## Status (Early Access)
 
 - **OPALUS v0.7.8 Early Access** for **Windows x64**
-- Installer: **`OPALUS_0.7.8_x64-setup.exe`** from **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)**
+- Installer: **`OPALUS_0.7.8_x64-setup.exe`** from **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)** (also linked from [opalus.ink](https://opalus.ink))
+- **Direct distribution only** — not listed on Microsoft Store or other app stores
 - **No Authenticode code signing** yet — Windows SmartScreen may warn on first run
 - **In-app updates** via OPALUS-Releases (`latest.json`, ed25519-verified)
 - **Optional** account identity in Settings (not required for local writing)
@@ -199,4 +200,4 @@ Rust tests: `cargo test --lib` from `src-tauri/`.
 
 Proprietary — see [LICENSE](LICENSE). All rights reserved.
 
-Third-party open-source components used in builds are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) (regenerate with `npm run licenses:notices`). Brand marks under [`assets/brand/`](assets/brand/) are proprietary identity assets—see that folder’s README.
+Third-party open-source components used in builds are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) (regenerate with `npm run licenses:notices`). Brand assets under [`assets/brand/`](assets/brand/) are proprietary product identity; the name and marks are **not** registered trademarks at this time—see that folder’s README.
