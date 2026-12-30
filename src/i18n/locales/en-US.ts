@@ -559,7 +559,7 @@ export const enUS = {
     "Novel writing and knowledge workspace",
   "settings.about.legal.title": "License",
   "settings.about.legal.body":
-    "OPALUS is proprietary software. Copyright © 2026 OPALUS. All rights reserved. Official Early Access builds are free of charge for personal use; selling or paid redistribution is not allowed. Optional third-party AI or cloud fees are separate. Builds include third-party open-source components; maintainers keep the attribution list in THIRD_PARTY_NOTICES.md in the source tree.",
+    "OPALUS is proprietary software. © 2026 深圳市盐田区蛋白石软件开发工作室. All rights reserved. Official Early Access builds are free of charge for personal use; selling or paid redistribution is not allowed. Optional third-party AI or cloud fees are separate. Builds include third-party open-source components; maintainers keep the attribution list in THIRD_PARTY_NOTICES.md in the source tree.",
   "settings.about.update.checkOnStartup": "Check for updates on startup",
   "settings.about.update.checkOnStartupHint":
     "When on, OPALUS quietly checks OPALUS-Releases a few seconds after launch. You still confirm before any download.",
@@ -1231,7 +1231,7 @@ export const enUS = {
     "Select a chapter to manage related knowledge.",
   "writing.related.highlightInBody": "Mark in body",
   "writing.related.highlightInBodyHint":
-    "Softly highlight linked entry names in the chapter text without changing it.",
+    "Highlight linked names; Ctrl/⌘+Click to open.",
   "writing.related.loading": "Loading relationships…",
   "writing.related.empty": "No related knowledge entries.",
   "writing.related.add": "Add related entry…",
@@ -1386,8 +1386,8 @@ export const enUS = {
     "Stored schema is invalid and cannot be edited safely: {reason}",
   "knowledge.types.deleteTitle": "Delete type",
   "knowledge.types.deleteConfirm": "Delete type “{name}”?",
-  "knowledge.types.deleteConfirmWithEntries":
-    "Delete type “{name}”? It has {count} entries. Entries using this type will also be deleted.",
+  "knowledge.types.deleteBlockedHasEntries":
+    "Type “{name}” still has {count} entries. Delete those entries first, then delete the type.",
 
   "knowledge.fields.title": "Fields",
   "knowledge.fields.aria": "Fields",

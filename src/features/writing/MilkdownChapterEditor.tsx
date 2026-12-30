@@ -108,6 +108,7 @@ import {
   resolveEditorCommandsEnabled,
   resolveEditorEditable,
 } from "./editorEditableGate";
+import { resolveEntityHighlightNavigateTarget } from "./entityHighlightNavigate";
 import { matchKnowledgeEntryBySelection } from "./matchKnowledgeEntrySelection";
 import {
   createOpalusUploader,
@@ -176,6 +177,11 @@ function MilkdownInner({
   const [entityHighlightEnabled, setEntityHighlightEnabled] = useState(() =>
     getEntityHighlightEnabled(),
   );
+  const [modNavigateArmed, setModNavigateArmed] = useState(false);
+  const knowledgeEntriesRef = useRef(knowledgeEntries);
+  knowledgeEntriesRef.current = knowledgeEntries;
+  const onOpenKnowledgeEntryRef = useRef(onOpenKnowledgeEntry);
+  onOpenKnowledgeEntryRef.current = onOpenKnowledgeEntry;
   const [imageBusy, setImageBusy] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
   const [selectionToolbar, setSelectionToolbar] =
@@ -333,6 +339,28 @@ function MilkdownInner({
       });
     });
   }, [loading, get, entityHighlightEnabled, linkedEntryNames]);
+
+  // Ctrl/⌘ held: show pointer on entity marks (same chord opens them on click).
+  useEffect(() => {
+    if (!entityHighlightEnabled || linkedEntryNames.length === 0) {
+      setModNavigateArmed(false);
+      return;
+    }
+    function syncMod(event: KeyboardEvent | MouseEvent) {
+      setModNavigateArmed(event.ctrlKey || event.metaKey);
+    }
+    function clearMod() {
+      setModNavigateArmed(false);
+    }
+    window.addEventListener("keydown", syncMod);
+    window.addEventListener("keyup", syncMod);
+    window.addEventListener("blur", clearMod);
+    return () => {
+      window.removeEventListener("keydown", syncMod);
+      window.removeEventListener("keyup", syncMod);
+      window.removeEventListener("blur", clearMod);
+    };
+  }, [entityHighlightEnabled, linkedEntryNames.length]);
 
   // Milkdown does not emit markdownUpdated on quiet open (only on doc change).
   // Hydrate from getMarkdown as soon as the instance is Created, then unlock.
@@ -1260,11 +1288,35 @@ function MilkdownInner({
         />
       ) : null}
       <div
-        className="milkdown-chapter__surface"
+        className={
+          modNavigateArmed
+            ? "milkdown-chapter__surface milkdown-chapter__surface--mod-nav"
+            : "milkdown-chapter__surface"
+        }
         aria-busy={lockedChrome && !disabled ? true : undefined}
+        onMouseMove={(event) => {
+          if (!entityHighlightEnabled || linkedEntryNames.length === 0) {
+            return;
+          }
+          const armed = event.ctrlKey || event.metaKey;
+          setModNavigateArmed((prev) => (prev === armed ? prev : armed));
+        }}
         onClick={(event) => {
           if (!(event.ctrlKey || event.metaKey)) {
             return;
+          }
+          const openEntry = onOpenKnowledgeEntryRef.current;
+          if (openEntry && entityHighlightEnabled) {
+            const matched = resolveEntityHighlightNavigateTarget(
+              event.target,
+              knowledgeEntriesRef.current,
+            );
+            if (matched) {
+              event.preventDefault();
+              event.stopPropagation();
+              openEntry(matched.id);
+              return;
+            }
           }
           const target = event.target;
           if (!(target instanceof Element)) {

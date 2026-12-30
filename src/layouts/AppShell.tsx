@@ -463,32 +463,30 @@ export function AppShell({
         </div>
         <div className={agentColumnClassName(agentExpanded)}>
           {agentExpanded ? (
-            <>
-              <div
-                className="agent-resizer"
-                role="separator"
-                aria-orientation="vertical"
-                aria-label={t("agent.workspace.resize")}
-                tabIndex={0}
-                onPointerDown={onAgentResizePointerDown}
-                onPointerMove={onAgentResizePointerMove}
-                onPointerUp={onAgentResizePointerUp}
-                onPointerCancel={onAgentResizePointerUp}
-                onKeyDown={(event) => {
-                  if (event.key === "ArrowLeft") {
-                    event.preventDefault();
-                    applyAgentWidth(agentWidth + 24, true);
-                  } else if (event.key === "ArrowRight") {
-                    event.preventDefault();
-                    applyAgentWidth(agentWidth - 24, true);
-                  }
-                }}
-              />
-              {agentPanel}
-            </>
-          ) : (
-            agentPanel
-          )}
+            <div
+              className="agent-resizer"
+              role="separator"
+              aria-orientation="vertical"
+              aria-label={t("agent.workspace.resize")}
+              tabIndex={0}
+              onPointerDown={onAgentResizePointerDown}
+              onPointerMove={onAgentResizePointerMove}
+              onPointerUp={onAgentResizePointerUp}
+              onPointerCancel={onAgentResizePointerUp}
+              onKeyDown={(event) => {
+                if (event.key === "ArrowLeft") {
+                  event.preventDefault();
+                  applyAgentWidth(agentWidth + 24, true);
+                } else if (event.key === "ArrowRight") {
+                  event.preventDefault();
+                  applyAgentWidth(agentWidth - 24, true);
+                }
+              }}
+            />
+          ) : null}
+          {/* Keep AgentWorkspace mounted across collapse so review/keep state
+              and composer draft are not reset by remount + stale snapshots. */}
+          {agentPanel}
         </div>
       </div>
     </div>

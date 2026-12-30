@@ -740,6 +740,8 @@ export const AgentWorkspace = forwardRef<
       setAskError(null);
       setQuery("");
       // DANGER proposals live in memory only; re-attach if still paused.
+      // Review strip must follow the undo ledger (Keep/Undo), not a stale
+      // in-memory task snapshot that still lists dismissed “applied” rows.
       try {
         const snap = await agentGetTaskSnapshot({ sessionId });
         if (
@@ -753,14 +755,8 @@ export const AgentWorkspace = forwardRef<
         } else {
           setPendingProposal(null);
         }
-        if (snap?.applied_changes && snap.applied_changes.length > 0) {
-          setReviewChanges(
-            snap.applied_changes.filter((c) => c.status === "applied"),
-          );
-        } else {
-          const undoable = await agentListUndoable({ sessionId });
-          setReviewChanges(undoable.filter((c) => c.status === "applied"));
-        }
+        const undoable = await agentListUndoable({ sessionId });
+        setReviewChanges(undoable.filter((c) => c.status === "applied"));
       } catch {
         setPendingProposal(null);
         setReviewChanges([]);

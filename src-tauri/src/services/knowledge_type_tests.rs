@@ -374,7 +374,7 @@ fn delete_if_unused_conflicts_when_entries_remain() {
 }
 
 #[test]
-fn delete_cascades_entries_of_type() {
+fn delete_refuses_while_entries_remain() {
     let connection = setup();
     let project_id = seed_project(&connection, "Novel");
     let custom = knowledge_type_service::create_custom_knowledge_type(
@@ -403,13 +403,14 @@ fn delete_cascades_entries_of_type() {
             .expect("preview");
     assert_eq!(preview.entry_count, 1);
 
-    knowledge_type_service::delete_custom_knowledge_type(&connection, &custom.id)
-        .expect("cascade delete");
+    let err = knowledge_type_service::delete_custom_knowledge_type(&connection, &custom.id)
+        .expect_err("blocked while entries remain");
+    assert!(matches!(err, AppError::Validation(msg) if msg.contains("delete them first")));
     assert!(
         knowledge_type_service::list_knowledge_types(&connection, &project_id)
             .expect("list")
             .iter()
-            .all(|item| item.id != custom.id)
+            .any(|item| item.id == custom.id)
     );
     let remaining: i64 = connection
         .query_row(
@@ -418,7 +419,7 @@ fn delete_cascades_entries_of_type() {
             |row| row.get(0),
         )
         .expect("count");
-    assert_eq!(remaining, 0);
+    assert_eq!(remaining, 1);
 }
 
 #[test]

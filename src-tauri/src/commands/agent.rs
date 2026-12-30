@@ -270,6 +270,7 @@ pub fn agent_list_undoable(
 #[tauri::command]
 pub fn agent_undo_change(
     db: State<'_, Db>,
+    runtime: State<'_, AgentRuntimeState>,
     change_id: String,
 ) -> Result<AppliedChangeView, CommandError> {
     let id = change_id.trim();
@@ -279,13 +280,17 @@ pub fn agent_undo_change(
         )));
     }
     let guard = crate::commands::db_lock::lock_db(&db)?;
-    undo_one(&guard, id).map_err(CommandError::from)
+    let view = undo_one(&guard, id).map_err(CommandError::from)?;
+    drop(guard);
+    runtime.drop_applied_change_ids(&[view.id.clone()]);
+    Ok(view)
 }
 
 /// Undo all still-applied WRITE changes for a task (newest first).
 #[tauri::command]
 pub fn agent_undo_task_changes(
     db: State<'_, Db>,
+    runtime: State<'_, AgentRuntimeState>,
     task_id: String,
 ) -> Result<Vec<AppliedChangeView>, CommandError> {
     let id = task_id.trim();
@@ -295,20 +300,28 @@ pub fn agent_undo_task_changes(
         )));
     }
     let guard = crate::commands::db_lock::lock_db(&db)?;
-    undo_task(&guard, id).map_err(CommandError::from)
+    let views = undo_task(&guard, id).map_err(CommandError::from)?;
+    drop(guard);
+    let ids: Vec<String> = views.iter().map(|v| v.id.clone()).collect();
+    runtime.drop_applied_change_ids(&ids);
+    Ok(views)
 }
 
 /// Dismiss the review strip: mark changes kept (content stays; strip will not return).
 #[tauri::command]
 pub fn agent_keep_changes(
     db: State<'_, Db>,
+    runtime: State<'_, AgentRuntimeState>,
     change_ids: Vec<String>,
 ) -> Result<Vec<AppliedChangeView>, CommandError> {
     if change_ids.is_empty() {
         return Ok(Vec::new());
     }
     let guard = crate::commands::db_lock::lock_db(&db)?;
-    keep_changes(&guard, &change_ids).map_err(CommandError::from)
+    let views = keep_changes(&guard, &change_ids).map_err(CommandError::from)?;
+    drop(guard);
+    runtime.drop_applied_change_ids(&change_ids);
+    Ok(views)
 }
 
 /// Truncate chat journal at a user_message index; undo WRITE for that turn and later turns.

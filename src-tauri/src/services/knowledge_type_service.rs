@@ -6,10 +6,7 @@ use crate::models::{
     CreateCustomKnowledgeTypeInput, KnowledgeType, KnowledgeTypeDeletePreview,
     UpdateCustomKnowledgeTypeInput,
 };
-use crate::repositories::{
-    knowledge_entry_repository, knowledge_type_repository, relationship_repository,
-    relationship_suggestion_repository,
-};
+use crate::repositories::knowledge_type_repository;
 use crate::services::knowledge_field_json;
 use crate::services::project_guard;
 use crate::time_util::utc_now_iso;
@@ -104,25 +101,23 @@ pub fn preview_delete_custom_knowledge_type(
     })
 }
 
-/// Delete a custom knowledge type. When `cascade` is true, entries of that type
-/// are removed too (UI delete confirm). When false (Agent undo of create_type),
-/// refuse with `UNDO_CONFLICT` if any entries still use the type.
+/// Delete a custom knowledge type. Entries must already be gone — never cascade.
 pub fn delete_custom_knowledge_type(connection: &Connection, id: &str) -> Result<(), AppError> {
-    delete_custom_knowledge_type_inner(connection, id, true)
+    delete_custom_knowledge_type_inner(connection, id, false)
 }
 
-/// Undo path for `create_knowledge_type`: never wipe entries the user added later.
+/// Undo path for `create_knowledge_type`: refuse with `UNDO_CONFLICT` if entries remain.
 pub fn delete_custom_knowledge_type_if_unused(
     connection: &Connection,
     id: &str,
 ) -> Result<(), AppError> {
-    delete_custom_knowledge_type_inner(connection, id, false)
+    delete_custom_knowledge_type_inner(connection, id, true)
 }
 
 fn delete_custom_knowledge_type_inner(
     connection: &Connection,
     id: &str,
-    cascade: bool,
+    for_undo: bool,
 ) -> Result<(), AppError> {
     let existing = require_project_type(connection, id)?;
     let project_id = existing.project_id.as_deref().ok_or_else(|| {
@@ -139,24 +134,15 @@ fn delete_custom_knowledge_type_inner(
 
     let entry_count = knowledge_type_repository::count_entries_for_type(&tx, id)?;
     if entry_count > 0 {
-        if !cascade {
-            return Err(AppError::Validation(format!(
+        return Err(AppError::Validation(if for_undo {
+            format!(
                 "UNDO_CONFLICT:knowledge type still has {entry_count} knowledge entry(ies); not deleting"
-            )));
-        }
-        // Match UI copy: deleting a type also deletes entries of that type.
-        // Relationships are cleaned explicitly (no FK CASCADE); entry tags cascade via FK.
-        let entries =
-            knowledge_entry_repository::list_by_project(&tx, project_id, Some(id), None)?;
-        for entry in &entries {
-            relationship_repository::delete_for_knowledge_entry(&tx, &entry.id)?;
-            let _ = relationship_suggestion_repository::delete_pending_for_focus(
-                &tx,
-                "knowledge_entry",
-                &entry.id,
-            )?;
-            knowledge_entry_repository::delete(&tx, &entry.id)?;
-        }
+            )
+        } else {
+            format!(
+                "knowledge type still has {entry_count} knowledge entry(ies); delete them first"
+            )
+        }));
     }
 
     knowledge_type_repository::delete(&tx, id)?;

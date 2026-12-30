@@ -512,7 +512,7 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.about.focusValue": "小说写作与知识工作区",
   "settings.about.legal.title": "许可",
   "settings.about.legal.body":
-    "OPALUS 为专有软件。Copyright © 2026 OPALUS。保留所有权利。官方 Early Access 对个人使用免费；禁止售卖或以收费方式再分发。自行接入的 AI / 云服务费用另计。构建中包含第三方开源组件；维护者在源码树的 THIRD_PARTY_NOTICES.md 中维护归属清单。",
+    "OPALUS 为专有软件。© 2026 深圳市盐田区蛋白石软件开发工作室。保留所有权利。官方 Early Access 对个人使用免费；禁止售卖或以收费方式再分发。自行接入的 AI / 云服务费用另计。构建中包含第三方开源组件；维护者在源码树的 THIRD_PARTY_NOTICES.md 中维护归属清单。",
   "settings.about.update.checkOnStartup": "启动时检查更新",
   "settings.about.update.checkOnStartupHint":
     "开启后，启动数秒会安静检查 OPALUS-Releases。下载前仍需你确认。",
@@ -1158,7 +1158,7 @@ export const zhHans: Record<MessageKey, string> = {
   "writing.related.selectChapter": "选择章节以管理相关知识。",
   "writing.related.highlightInBody": "正文标注",
   "writing.related.highlightInBodyHint":
-    "在章节正文中淡色标出已关联条目名称，不改动原文。",
+    "淡色标出关联条目；Ctrl+点击可跳转。",
   "writing.related.loading": "正在加载关系…",
   "writing.related.empty": "暂无相关知识条目。",
   "writing.related.add": "添加相关条目…",
@@ -1309,8 +1309,8 @@ export const zhHans: Record<MessageKey, string> = {
     "已存储的结构无效，无法安全编辑：{reason}",
   "knowledge.types.deleteTitle": "删除类型",
   "knowledge.types.deleteConfirm": "删除类型「{name}」？",
-  "knowledge.types.deleteConfirmWithEntries":
-    "删除类型「{name}」？它下有 {count} 个条目。使用该类型的条目也会被删除。",
+  "knowledge.types.deleteBlockedHasEntries":
+    "类型「{name}」下还有 {count} 个条目。请先手动删完这些条目，再删除类型。",
 
   "knowledge.fields.title": "字段",
   "knowledge.fields.aria": "字段",

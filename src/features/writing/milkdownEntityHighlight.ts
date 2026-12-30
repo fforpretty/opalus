@@ -132,6 +132,7 @@ export function buildEntityHighlightDecorations(
         decorations.push(
           Decoration.inline(range.from, range.to, {
             class: ENTITY_HIGHLIGHT_CLASS,
+            "data-opalus-entity": "1",
           }),
         );
       }

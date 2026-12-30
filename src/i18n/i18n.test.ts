@@ -67,7 +67,7 @@ describe("catalog parity", () => {
       "knowledge.page.note",
       "knowledge.workspace.back",
       "knowledge.types.title",
-      "knowledge.types.deleteConfirmWithEntries",
+      "knowledge.types.deleteBlockedHasEntries",
       "knowledge.fields.keyRequired",
       "knowledge.entries.deleteTitle",
       "knowledge.entries.deleteConfirmWithRelationships",

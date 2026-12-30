@@ -171,6 +171,32 @@ impl AgentRuntimeState {
         None
     }
 
+    /// Drop review-strip rows after Keep/Undo so remounted UI cannot revive them
+    /// from a stale in-memory snapshot that still says `applied`.
+    pub fn drop_applied_change_ids(&self, change_ids: &[String]) {
+        if change_ids.is_empty() {
+            return;
+        }
+        let drop = |snap: &mut AgentTaskSnapshot| {
+            snap.applied_changes
+                .retain(|change| !change_ids.iter().any(|id| id == &change.id));
+        };
+        if let Ok(guard) = self.active.lock() {
+            for handle in guard.values() {
+                if let Ok(mut snap) = handle.snapshot.lock() {
+                    drop(&mut snap);
+                }
+            }
+        }
+        if let Ok(guard) = self.paused.lock() {
+            for paused in guard.values() {
+                if let Ok(mut snap) = paused.snapshot.lock() {
+                    drop(&mut snap);
+                }
+            }
+        }
+    }
+
     pub fn clear_pending_session(&self, session_id: &str) {
         if let Ok(mut paused) = self.paused.lock() {
             paused.remove(session_id);

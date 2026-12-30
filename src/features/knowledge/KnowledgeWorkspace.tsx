@@ -171,7 +171,13 @@ type EntryDeleteConfirmState =
 
 type TypeDeleteConfirmState =
   | { kind: "closed" }
-  | { kind: "open"; type: KnowledgeType; message: string };
+  | {
+      kind: "open";
+      type: KnowledgeType;
+      message: string;
+      /** Entries remain — show guidance only; do not delete. */
+      blocked: boolean;
+    };
 
 type TagDeleteConfirmState =
   | { kind: "closed" }
@@ -1406,14 +1412,26 @@ export function KnowledgeWorkspace({
     try {
       const preview = await previewDeleteCustomKnowledgeType(type.id);
       const locale = getLocale();
-      const message =
-        preview.entry_count > 0
-          ? t("knowledge.types.deleteConfirmWithEntries", locale, {
-              name: type.name,
-              count: preview.entry_count,
-            })
-          : t("knowledge.types.deleteConfirm", locale, { name: type.name });
-      setTypeDeleteConfirm({ kind: "open", type, message });
+      if (preview.entry_count > 0) {
+        setTypeDeleteConfirm({
+          kind: "open",
+          type,
+          blocked: true,
+          message: t("knowledge.types.deleteBlockedHasEntries", locale, {
+            name: type.name,
+            count: preview.entry_count,
+          }),
+        });
+        return;
+      }
+      setTypeDeleteConfirm({
+        kind: "open",
+        type,
+        blocked: false,
+        message: t("knowledge.types.deleteConfirm", locale, {
+          name: type.name,
+        }),
+      });
     } catch (error) {
       setActionError(error);
     }
@@ -1421,6 +1439,11 @@ export function KnowledgeWorkspace({
 
   async function confirmDeleteType() {
     if (typeDeleteConfirm.kind !== "open" || typeDeleteBusy) {
+      return;
+    }
+    if (typeDeleteConfirm.blocked) {
+      setTypeDeleteConfirm({ kind: "closed" });
+      setTypeDeleteError(null);
       return;
     }
     const type = typeDeleteConfirm.type;
@@ -2316,9 +2339,14 @@ export function KnowledgeWorkspace({
         <ConfirmDialog
           title={translate("knowledge.types.deleteTitle")}
           message={typeDeleteConfirm.message}
-          confirmLabel={translate("common.delete")}
+          confirmLabel={
+            typeDeleteConfirm.blocked
+              ? translate("common.close")
+              : translate("common.delete")
+          }
           busy={typeDeleteBusy}
-          danger
+          danger={!typeDeleteConfirm.blocked}
+          hideCancel={typeDeleteConfirm.blocked}
           error={typeDeleteError}
           onCancel={() => {
             if (!typeDeleteBusy) {
