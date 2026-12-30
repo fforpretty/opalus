@@ -1,5 +1,59 @@
 # OPALUS — Release Notes
 
+## v0.7.8 Early Access (Windows x64)
+
+**Installer:** `OPALUS_0.7.8_x64-setup.exe`  
+**Compared to:** v0.7.5
+
+### Highlights
+
+- **Chapter illustrations** — Insert PNG / JPEG / WebP / GIF into chapter bodies (toolbar, paste, or drag); stored in SQLite as `opalus-media://` refs and included in backup/restore; PDF export embeds them when available.
+- **Image context actions** — Right-click a chapter figure to export or delete; right-click menus hide unavailable actions.
+- **Agent vision** — Paste or attach up to three images in the Agent composer for analysis (Provider must support vision); images show in the chat bubble and can be exported via right-click.
+- **Settings polish** — Removed the redundant “enabled” flash tip on AI provider cards; cleaner composer tool layout.
+
+### Install
+
+1. Download **`OPALUS_0.7.8_x64-setup.exe`** from this Release.
+2. Run the installer. Unsigned build: if SmartScreen appears, use **More info → Run anyway** only if you trust this official Release.
+3. WebView2 is required; first install may need network if WebView2 is missing.
+
+### Notes
+
+- Still Early Access: no Authenticode code signing (SmartScreen may warn).
+- **OPALUS does not provide real-time cloud sync.** You may save encrypted backup packages to your own Google Drive and restore them when needed.
+- In-app updates work when `latest.json` is published with the Release.
+- Deleting a chapter illustration removes it from the editor (undoable) but does not yet garbage-collect the database BLOB.
+
+---
+
+## v0.7.8 Early Access（简体中文）
+
+**安装包：** `OPALUS_0.7.8_x64-setup.exe`  
+**相对版本：** v0.7.5
+
+### 主要更新
+
+- **正文插图** — 章节可插入 PNG / JPEG / WebP / GIF（工具栏、粘贴或拖拽）；以 `opalus-media://` 存入 SQLite 并随备份/恢复带走；PDF 导出在可用时嵌入。
+- **图片右键操作** — 正文插图可导出或删除；不可用的右键菜单项不再显示。
+- **Agent 识图** — 聊天可粘贴/附加最多 3 张图做分析（需 Provider 支持视觉）；图片显示在气泡内，并可右键导出。
+- **设置与交互打磨** — 去掉 AI 提供商卡片多余的「已启用」闪提示；输入栏工具布局更整齐。
+
+### 安装
+
+1. 从本 Release 下载 **`OPALUS_0.7.8_x64-setup.exe`**。
+2. 运行安装程序。未签名：若出现 SmartScreen，仅在确认来自本仓库官方 Release 时选择 **更多信息 → 仍要运行**。
+3. 需要 WebView2；若本机没有，首次安装可能需联网下载。
+
+### 说明
+
+- 仍为 Early Access：无 Authenticode 代码签名（SmartScreen 可能提示）。
+- **OPALUS 不提供实时云同步。** 你可以选择将加密备份包保存到自己的 Google Drive，并在需要时恢复。
+- 在 Release 附带 `latest.json` 时可应用内更新。
+- 从正文删除插图可撤销，但目前不会回收数据库中的图片 BLOB。
+
+---
+
 ## v0.7.5 Early Access (Windows x64)
 
 **Installer:** `OPALUS_0.7.5_x64-setup.exe`  

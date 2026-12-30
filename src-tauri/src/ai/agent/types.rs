@@ -3,6 +3,8 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
+
 use super::proposal::ProposalView;
 use super::undo::AppliedChangeView;
 
@@ -17,6 +19,26 @@ pub enum AgentTaskStatus {
     Cancelled,
 }
 
+/// Image attached to a user turn for chat display / export (not chapter media).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AgentJournalImage {
+    pub id: String,
+    pub mime: String,
+    pub label: String,
+    pub data_base64: String,
+}
+
+impl AgentJournalImage {
+    pub fn from_staged(image: &crate::services::agent_image_staging::StagedAgentImage) -> Self {
+        Self {
+            id: image.id.clone(),
+            mime: image.mime.clone(),
+            label: image.label.clone(),
+            data_base64: BASE64.encode(&image.bytes),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum JournalEntry {
@@ -28,6 +50,9 @@ pub enum JournalEntry {
         /// Task that owns this user turn (for rewind → WRITE undo). Optional for older journals.
         #[serde(default)]
         task_id: Option<String>,
+        /// Pasted / attached vision images kept for transcript thumbnails + export.
+        #[serde(default)]
+        images: Vec<AgentJournalImage>,
     },
     ModelTurn {
         round: u32,
@@ -131,6 +156,9 @@ pub struct StartAgentTaskInput {
     /// Optional workspace story-brief ids to inject as focused materials (max 3).
     #[serde(default)]
     pub focused_story_brief_ids: Vec<String>,
+    /// Ephemeral Agent vision images staged via paste/file pick (max 3).
+    #[serde(default)]
+    pub staged_image_ids: Vec<String>,
     /// When false (default), WRITE tools create_relationship / delete_relationship
     /// are not offered to the model. SAFE list_relationships remains available.
     #[serde(default)]

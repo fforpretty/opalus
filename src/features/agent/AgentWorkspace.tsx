@@ -35,11 +35,22 @@ import {
   agentUndoTaskChanges,
 } from "../../services/agentRuntime";
 import {
+  agentDiscardStagedImage,
+  agentGetStagedImage,
+  agentStageImage,
+  agentStageImageFromPath,
+  journalImageDataUrl,
+  MAX_AGENT_STAGED_IMAGES,
+  type StagedAgentImageView,
+} from "../../services/agentImages";
+import {
   importDiscard,
   importParsePath,
   importParseText,
   type StagedImportView,
 } from "../../services/importText";
+import { fileToBase64 } from "../../services/mediaAssets";
+import { isAllowedImageFile } from "../writing/mediaUpload";
 import type {
   AgentAppliedChange,
   AgentJournalEntry,
@@ -218,7 +229,15 @@ export const AgentWorkspace = forwardRef<
   const [stagedImport, setStagedImport] = useState<StagedImportView | null>(
     null,
   );
+  const [stagedImages, setStagedImages] = useState<
+    Array<
+      StagedAgentImageView & { previewUrl?: string; dataBase64?: string }
+    >
+  >([]);
+  const [imageAttachError, setImageAttachError] = useState<string | null>(null);
   const [importAttachBusy, setImportAttachBusy] = useState(false);
+  const stagedImagesRef = useRef(stagedImages);
+  stagedImagesRef.current = stagedImages;
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
   const [clearBusy, setClearBusy] = useState(false);
   const [rewindPending, setRewindPending] = useState<
@@ -431,6 +450,110 @@ export const AgentWorkspace = forwardRef<
     } finally {
       setImportAttachBusy(false);
     }
+  }
+
+  async function stageImageFile(file: File): Promise<boolean> {
+    if (stagedImagesRef.current.length >= MAX_AGENT_STAGED_IMAGES) {
+      setImageAttachError(t("agent.image.maxReached"));
+      return false;
+    }
+    if (!isAllowedImageFile(file)) {
+      setImageAttachError(t("agent.image.unsupported"));
+      return false;
+    }
+    const mime = file.type || "image/png";
+    const dataBase64 = await fileToBase64(file);
+    const view = await agentStageImage({
+      dataBase64,
+      mime,
+      label: file.name || "image",
+    });
+    const previewUrl = URL.createObjectURL(file);
+    setStagedImages((prev) => [
+      ...prev,
+      { ...view, previewUrl, dataBase64 },
+    ]);
+    setImageAttachError(null);
+    return true;
+  }
+
+  async function attachAgentImageFile(): Promise<void> {
+    setImportAttachBusy(true);
+    setImageAttachError(null);
+    try {
+      if (stagedImagesRef.current.length >= MAX_AGENT_STAGED_IMAGES) {
+        setImageAttachError(t("agent.image.maxReached"));
+        return;
+      }
+      const selected = await open({
+        multiple: true,
+        filters: [
+          {
+            name: t("agent.image.fileFilter"),
+            extensions: ["png", "jpg", "jpeg", "webp", "gif"],
+          },
+        ],
+      });
+      if (selected === null) {
+        return;
+      }
+      const paths = (Array.isArray(selected) ? selected : [selected]).filter(
+        (path): path is string => typeof path === "string" && path.length > 0,
+      );
+      let added = 0;
+      for (const path of paths) {
+        if (stagedImagesRef.current.length + added >= MAX_AGENT_STAGED_IMAGES) {
+          setImageAttachError(t("agent.image.maxReached"));
+          break;
+        }
+        try {
+          const view = await agentStageImageFromPath(path);
+          const payload = await agentGetStagedImage(view.id);
+          setStagedImages((prev) => [
+            ...prev,
+            {
+              ...view,
+              previewUrl: journalImageDataUrl(payload),
+              dataBase64: payload.data_base64,
+            },
+          ]);
+          added += 1;
+        } catch {
+          setImageAttachError(t("agent.image.stageFailed"));
+        }
+      }
+      if (added > 0) {
+        setImageAttachError(null);
+      }
+    } catch {
+      setImageAttachError(t("agent.image.stageFailed"));
+    } finally {
+      setImportAttachBusy(false);
+    }
+  }
+
+  function revokeStagedPreview(url: string | undefined) {
+    if (url?.startsWith("blob:")) {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  function removeStagedImage(id: string) {
+    setStagedImages((prev) => {
+      const target = prev.find((item) => item.id === id);
+      revokeStagedPreview(target?.previewUrl);
+      return prev.filter((item) => item.id !== id);
+    });
+    void agentDiscardStagedImage(id).catch(() => undefined);
+    setImageAttachError(null);
+  }
+
+  function clearStagedImagesLocal() {
+    for (const item of stagedImagesRef.current) {
+      revokeStagedPreview(item.previewUrl);
+    }
+    setStagedImages([]);
+    setImageAttachError(null);
   }
 
   function withSessionAttach(run: () => boolean): boolean {
@@ -712,6 +835,42 @@ export const AgentWorkspace = forwardRef<
     if (importAttachBusy) {
       return;
     }
+    const imageItems = Array.from(event.clipboardData.items).filter((item) =>
+      item.type.startsWith("image/"),
+    );
+    if (imageItems.length > 0) {
+      event.preventDefault();
+      void (async () => {
+        setImportAttachBusy(true);
+        try {
+          let added = 0;
+          for (const item of imageItems) {
+            if (
+              stagedImagesRef.current.length + added >=
+              MAX_AGENT_STAGED_IMAGES
+            ) {
+              setImageAttachError(t("agent.image.maxReached"));
+              break;
+            }
+            const file = item.getAsFile();
+            if (!file) {
+              continue;
+            }
+            try {
+              const ok = await stageImageFile(file);
+              if (ok) {
+                added += 1;
+              }
+            } catch {
+              setImageAttachError(t("agent.image.stageFailed"));
+            }
+          }
+        } finally {
+          setImportAttachBusy(false);
+        }
+      })();
+      return;
+    }
     const pasted = event.clipboardData.getData("text/plain");
     if (pasted.length < AGENT_PASTE_ATTACH_MIN_CHARS) {
       return;
@@ -862,7 +1021,13 @@ export const AgentWorkspace = forwardRef<
     const trimmed = (overrideMessage ?? query).trim();
     const sessionId = activeSessionIdRef.current;
     const loading = options?.ignoreLoading ? false : askLoading;
-    if (!sessionId || !canSubmitAskAi(trimmed, loading)) {
+    const imageIds = stagedImagesRef.current.map((item) => item.id);
+    const hasImages = imageIds.length > 0;
+    if (
+      !sessionId ||
+      loading ||
+      (!hasImages && !canSubmitAskAi(trimmed, false))
+    ) {
       return;
     }
     if (!toolsSupported) {
@@ -888,6 +1053,11 @@ export const AgentWorkspace = forwardRef<
         chars: String(stagedImport.char_count),
       })}]`;
     }
+    // Backend accepts empty text when images are present; journal still needs a line.
+    const outboundMessage =
+      userMessage.trim().length > 0
+        ? userMessage
+        : t("agent.image.defaultPrompt");
 
     setAskLoading(true);
     setAskError(null);
@@ -898,6 +1068,22 @@ export const AgentWorkspace = forwardRef<
     setReviewError(null);
     // Clear attach chips on send (ids/hints are already baked into userMessage).
     // Staged import stays in memory for apply_staged_import until consumed/TTL.
+    // Staged images are taken by the backend on start_task.
+    const sentImageIds = imageIds;
+    const sentJournalImages = stagedImagesRef.current
+      .filter(
+        (item) =>
+          sentImageIds.includes(item.id) &&
+          typeof item.dataBase64 === "string" &&
+          item.dataBase64.length > 0,
+      )
+      .map((item) => ({
+        id: item.id,
+        mime: item.mime,
+        label: item.label,
+        data_base64: item.dataBase64!,
+      }));
+    clearStagedImagesLocal();
     if (selectionBlock || textAttaches.length > 0) {
       clearTextAttaches(sessionId);
       setTextAttaches([]);
@@ -952,7 +1138,11 @@ export const AgentWorkspace = forwardRef<
     // Optimistic user bubble so the rail reacts immediately (IPC can take many seconds).
     setTranscriptEntries((prev) => [
       ...prev,
-      { kind: "user_message", text: userMessage },
+      {
+        kind: "user_message",
+        text: outboundMessage,
+        images: sentJournalImages,
+      },
     ]);
 
     void (async () => {
@@ -1002,11 +1192,12 @@ export const AgentWorkspace = forwardRef<
         const snap = await agentStartTask({
           requestId,
           sessionId,
-          userMessage,
+          userMessage: outboundMessage,
           focusedChapterIds: focusedChapters.map((item) => item.chapterId),
           focusedEntryIds: focusedEntries.map((item) => item.entryId),
           focusedScratchNoteIds: focusedScratchNotes.map((item) => item.noteId),
           focusedStoryBriefIds: focusedBriefs.map((item) => item.briefId),
+          stagedImageIds: sentImageIds,
           allowRelationshipWrites: getAgentAllowRelationshipWrites(),
         });
         polling = false;
@@ -1292,7 +1483,8 @@ export const AgentWorkspace = forwardRef<
   const submitEnabled =
     pendingProposal === null &&
     toolsSupported &&
-    canSubmitAskAi(query, askLoading);
+    !askLoading &&
+    (stagedImages.length > 0 || canSubmitAskAi(query, false));
 
   return (
     <aside className="agent-workspace" aria-label={t("agent.workspace.aria")}>
@@ -1424,6 +1616,7 @@ export const AgentWorkspace = forwardRef<
           scratchAttaches.length > 0 ||
           briefAttaches.length > 0 ||
           textAttaches.length > 0 ||
+          stagedImages.length > 0 ||
           stagedImport != null ? (
             <div className="agent-chapter-attach">
               <p className="agent-chapter-attach__label">
@@ -1618,6 +1811,38 @@ export const AgentWorkspace = forwardRef<
                     </button>
                   </li>
                 ))}
+                {stagedImages.map((item) => (
+                  <li
+                    key={`image-${item.id}`}
+                    className="agent-chapter-attach__chip agent-chapter-attach__chip--image"
+                    aria-label={t("agent.image.ariaChip", {
+                      label: item.label,
+                    })}
+                  >
+                    {item.previewUrl ? (
+                      <img
+                        className="agent-chapter-attach__thumb"
+                        src={item.previewUrl}
+                        alt=""
+                      />
+                    ) : null}
+                    <span className="agent-chapter-attach__chip-title agent-chapter-attach__chip-title--wide">
+                      {t("agent.image.chipPreview", {
+                        label: item.label,
+                      })}
+                    </span>
+                    <button
+                      type="button"
+                      className="agent-chapter-attach__chip-remove"
+                      title={t("agent.image.clear")}
+                      aria-label={t("agent.image.clear")}
+                      disabled={importAttachBusy}
+                      onClick={() => removeStagedImage(item.id)}
+                    >
+                      ×
+                    </button>
+                  </li>
+                ))}
                 {stagedImport ? (
                   <li
                     key={`import-${stagedImport.id}`}
@@ -1665,6 +1890,9 @@ export const AgentWorkspace = forwardRef<
           ) : null}
           {textAttachError ? (
             <p className="status status--error">{textAttachError}</p>
+          ) : null}
+          {imageAttachError ? (
+            <p className="status status--error">{imageAttachError}</p>
           ) : null}
           <div className="agent-composer">
             <TextEditContextMenu forceReadOnly={!activeSessionId}>
@@ -1720,6 +1948,19 @@ export const AgentWorkspace = forwardRef<
               >
                 <Icon name="paperclip" size={16} />
               </button>
+              <button
+                type="button"
+                className="agent-composer__tool"
+                disabled={
+                  importAttachBusy ||
+                  stagedImages.length >= MAX_AGENT_STAGED_IMAGES
+                }
+                title={t("agent.image.attach")}
+                aria-label={t("agent.image.attach")}
+                onClick={() => void attachAgentImageFile()}
+              >
+                <Icon name="image" size={16} />
+              </button>
               {askLoading ? (
                 <button
                   type="button"
@@ -1729,7 +1970,7 @@ export const AgentWorkspace = forwardRef<
                 >
                   {t("agent.workspace.cancel")}
                 </button>
-              ) : query.trim() ? (
+              ) : query.trim() || stagedImages.length > 0 ? (
                 <button
                   type="submit"
                   className="button--primary agent-composer__send"

@@ -747,6 +747,7 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
           <div className="editor-body">
             <MilkdownChapterEditor
               documentKey={documentKey}
+              projectId={projectId}
               initialMarkdown={baseline}
               onMarkdownChange={handleMarkdownChange}
               onEditActivity={handleEditActivity}

@@ -100,12 +100,14 @@ pub async fn agent_start_task(
     focused_entry_ids: Option<Vec<String>>,
     focused_scratch_note_ids: Option<Vec<String>>,
     focused_story_brief_ids: Option<Vec<String>>,
+    staged_image_ids: Option<Vec<String>>,
     allow_relationship_writes: Option<bool>,
 ) -> Result<AgentTaskSnapshot, CommandError> {
     let focused = focused_chapter_ids.unwrap_or_default();
     let focused_entries = focused_entry_ids.unwrap_or_default();
     let focused_scratch = focused_scratch_note_ids.unwrap_or_default();
     let focused_briefs = focused_story_brief_ids.unwrap_or_default();
+    let staged_images = staged_image_ids.unwrap_or_default();
     let allow_rels = allow_relationship_writes.unwrap_or(false);
     let joined = tauri::async_runtime::spawn_blocking(move || {
         let db = app.state::<Db>();
@@ -123,6 +125,7 @@ pub async fn agent_start_task(
                 focused_entry_ids: focused_entries,
                 focused_scratch_note_ids: focused_scratch,
                 focused_story_brief_ids: focused_briefs,
+                staged_image_ids: staged_images,
                 allow_relationship_writes: allow_rels,
             },
         )

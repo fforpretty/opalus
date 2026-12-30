@@ -23,22 +23,65 @@ export type TextEditHistoryControls = {
   redo: () => void;
 };
 
+/** Append to the default edit menu, or replace it entirely (e.g. image actions). */
+export type TextEditMenuExtras =
+  | ContextMenuItem[]
+  | { exclusive: true; items: ContextMenuItem[] };
+
 type TextEditContextMenuProps = {
   /** When true, paste/cut are disabled even if the DOM field looks writable. */
   forceReadOnly?: boolean;
   /** Optional undo/redo shown above cut/copy/paste (evaluated when the menu opens). */
   getHistory?: () => TextEditHistoryControls | null;
   /**
-   * Extra items after cut/copy/paste/selectAll (e.g. Add to chat).
-   * Built at open time so handlers can capture the current selection.
+   * Extra items after cut/copy/paste/selectAll (e.g. Add to chat),
+   * or an exclusive menu that replaces the default edit items.
+   * Built at open time so handlers can capture the current selection / click target.
    */
-  getExtraItems?: (cap: TextEditCapability) => ContextMenuItem[];
+  getExtraItems?: (
+    cap: TextEditCapability,
+    event: ReactMouseEvent,
+  ) => TextEditMenuExtras;
   onOpenChange?: (open: boolean) => void;
   children: (handlers: {
     onContextMenu: (event: ReactMouseEvent) => void;
     menuOpen: boolean;
   }) => ReactNode;
 };
+
+function normalizeExtras(raw: TextEditMenuExtras | undefined): {
+  exclusive: boolean;
+  items: ContextMenuItem[];
+} {
+  if (!raw) {
+    return { exclusive: false, items: [] };
+  }
+  if (Array.isArray(raw)) {
+    return { exclusive: false, items: raw };
+  }
+  return { exclusive: true, items: raw.items };
+}
+
+/** Drop unavailable actions; keep separators only between remaining groups/items. */
+function assembleEnabledMenu(groups: ContextMenuItem[][]): ContextMenuItem[] {
+  const result: ContextMenuItem[] = [];
+  for (const group of groups) {
+    const enabled = group.filter((item) => !item.disabled);
+    if (enabled.length === 0) {
+      continue;
+    }
+    enabled.forEach((item, index) => {
+      result.push({
+        ...item,
+        separatorBefore:
+          index === 0
+            ? result.length > 0
+            : Boolean(item.separatorBefore),
+      });
+    });
+  }
+  return result;
+}
 
 /**
  * Host for cut/copy/paste/selectAll on a text editing surface.
@@ -68,7 +111,21 @@ export function TextEditContextMenu({
       // Always suppress the WebView native menu on wired surfaces.
       event.preventDefault();
       const cap = resolveTextEditTarget(event.target);
-      if (!cap.kind) {
+      const { exclusive, items: extras } = normalizeExtras(
+        getExtraItems?.(cap, event),
+      );
+      // Allow extras-only menus (e.g. image delete/export) when the click
+      // target is not itself a text field.
+      if (!cap.kind && extras.length === 0) {
+        return;
+      }
+      if (exclusive) {
+        const exclusiveItems = assembleEnabledMenu([extras]);
+        if (exclusiveItems.length === 0) {
+          return;
+        }
+        setItems(exclusiveItems);
+        openAt(event);
         return;
       }
       // Prefer keeping an existing selection; focus without scrolling.
@@ -93,31 +150,23 @@ export function TextEditContextMenu({
             },
           ]
         : [];
-      const built = buildTextEditMenuItems(
-        cap,
-        {
-          cut: t("common.cut"),
-          copy: t("common.copy"),
-          paste: t("common.paste"),
-          selectAll: t("common.selectAll"),
-        },
-        { forceReadOnly },
-      );
-      const extras = getExtraItems?.(cap) ?? [];
-      if (
-        historyItems.length === 0 &&
-        built.length === 0 &&
-        extras.length === 0
-      ) {
-        return;
-      }
-      const mapped: ContextMenuItem[] = built.map((item, index) => ({
+      const built = cap.kind
+        ? buildTextEditMenuItems(
+            cap,
+            {
+              cut: t("common.cut"),
+              copy: t("common.copy"),
+              paste: t("common.paste"),
+              selectAll: t("common.selectAll"),
+            },
+            { forceReadOnly },
+          )
+        : [];
+      const mapped: ContextMenuItem[] = built.map((item) => ({
         id: item.id,
         label: item.label,
         disabled: item.disabled,
-        separatorBefore:
-          item.separatorBefore ||
-          (index === 0 && historyItems.length > 0),
+        separatorBefore: item.separatorBefore,
         onSelect: () => {
           const current = capRef.current;
           if (!current) {
@@ -126,10 +175,11 @@ export function TextEditContextMenu({
           void runTextEditAction(item.id, current);
         },
       }));
-      if (extras.length > 0 && (mapped.length > 0 || historyItems.length > 0)) {
-        extras[0] = { ...extras[0]!, separatorBefore: true };
+      const items = assembleEnabledMenu([historyItems, mapped, extras]);
+      if (items.length === 0) {
+        return;
       }
-      setItems([...historyItems, ...mapped, ...extras]);
+      setItems(items);
       openAt(event);
     },
     [forceReadOnly, getExtraItems, getHistory, openAt, t],

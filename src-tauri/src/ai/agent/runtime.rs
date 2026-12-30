@@ -22,7 +22,8 @@ use super::policy::{authorize_agent_call, is_security_denial};
 use super::proposal::{ProposalManager, ProposalStatus};
 use super::session::AgentSession;
 use super::types::{
-    AgentSourceRef, AgentTaskSnapshot, AgentTaskStatus, JournalEntry, StartAgentTaskInput,
+    AgentJournalImage, AgentSourceRef, AgentTaskSnapshot, AgentTaskStatus, JournalEntry,
+    StartAgentTaskInput,
 };
 use super::undo::{self, AppliedChangeView};
 use super::write_execute::{execute_mutating_tool, prepare_proposal, MutationExecution};
@@ -37,6 +38,7 @@ use crate::ai::tool::openai_tools::{
 use crate::ai::tool::types::{RiskTier, ToolCall, ToolDeclaration, ToolError, ToolResult};
 use crate::db::Db;
 use crate::error::AppError;
+use crate::services::agent_image_staging::{self, MAX_AGENT_STAGED_IMAGES_PER_TURN};
 use crate::services::ai_provider_config_service;
 use crate::services::credential_store::CredentialPort;
 
@@ -233,6 +235,8 @@ fn system_policy() -> String {
      When extracting entities into the knowledge base, call list_knowledge_types first and read schema.fields. On create_knowledge_entry / update_knowledge_entry, fill custom_fields as a JSON object using those field keys (e.g. Character appearance/personality/age). Keep summary short; put structured facts in custom_fields, not only in summary. Skip keys you truly cannot infer.\n\
      Knowledge extraction batching (important): create or update at most 3 knowledge entries per model turn. Keep each custom_fields object compact (short phrases, not essays). If more entities remain, continue in later turns after tool results — never dump dozens of large create_knowledge_entry calls in one response.\n\
      If the user message includes a Focused chapters, Focused knowledge entries, Focused scratch notes, or Focused story briefs block, treat those saved excerpts as primary context for this turn. Scratch notes and story briefs are workspace-global (not project-scoped); list/get them with list_scratch_notes / get_scratch_note / list_story_briefs / get_story_brief. The user may still ask about other chapters, entries, notes, briefs, or projects via tools.\n\
+     The user may attach images (paste or file) for analysis in the same turn. Focused chapter excerpts are text-only — do not assume chapter Markdown image links include pixels. You cannot upload or edit chapter illustrations in this build.\n\
+     The user may attach images (paste or file) for analysis in the same turn. Focused chapter excerpts are text-only — do not assume chapter Markdown image links include pixels. You cannot upload or edit chapter illustrations in this build.\n\
      Chapter bodies written via create_chapter / edit_chapter_content / create_project.chapter_content MUST be Markdown with blank lines between paragraphs (use \\n\\n). Never dump a whole chapter as one unbroken line or only single newlines between sentences.\n\
      Book structure: volumes have matter front|body|back. Default new drafts are independent body chapters (omit volume_id on create_chapter / apply_staged_import) unless the user asks for a volume — then create_volume and pass that volume_id. create_project with staged_import_id likewise imports as independent chapters unless volume_title is set. Use list_volumes to find front/back/body volumes. Front/back publishing roles (title_page, copyright, toc, preface, afterword, …) are optional on create_chapter and must match the volume matter; omit role for a custom front/back page. Prefer independent or body-volume chapters unless the user asks for front/back matter. Use relocate_chapter to move chapters; regenerate_toc to rebuild the TOC page.\n\
      \n\
@@ -248,6 +252,34 @@ const MAX_FOCUSED_CHAPTERS: usize = 3;
 const MAX_FOCUSED_ENTRIES: usize = 3;
 const MAX_FOCUSED_SCRATCH_NOTES: usize = 3;
 const MAX_FOCUSED_STORY_BRIEFS: usize = 3;
+
+fn build_user_message_value(
+    text: &str,
+    images: &[agent_image_staging::StagedAgentImage],
+) -> Value {
+    if images.is_empty() {
+        return json!({
+            "role": "user",
+            "content": text,
+        });
+    }
+    let mut parts = vec![json!({
+        "type": "text",
+        "text": text,
+    })];
+    for image in images {
+        parts.push(json!({
+            "type": "image_url",
+            "image_url": {
+                "url": image.data_url(),
+            }
+        }));
+    }
+    json!({
+        "role": "user",
+        "content": parts,
+    })
+}
 
 /// Injected after a truncated / unreadable tool-call response so the loop can continue.
 const PROTOCOL_RECOVERY_NUDGE: &str = "\
@@ -547,7 +579,12 @@ pub fn run_agent_task(
     input: StartAgentTaskInput,
 ) -> Result<AgentTaskSnapshot, AppError> {
     let user_message = input.user_message.trim();
-    if user_message.is_empty() {
+    if input.staged_image_ids.len() > MAX_AGENT_STAGED_IMAGES_PER_TURN {
+        return Err(AppError::Validation(format!(
+            "staged_image_ids accepts at most {MAX_AGENT_STAGED_IMAGES_PER_TURN} images"
+        )));
+    }
+    if user_message.is_empty() && input.staged_image_ids.is_empty() {
         return Err(AppError::Validation(
             "user_message must not be empty".to_string(),
         ));
@@ -607,6 +644,13 @@ pub fn run_agent_task(
         }
     }
 
+    // Consume staged images only after session validation so failed starts keep chips.
+    let staged_images = if input.staged_image_ids.is_empty() {
+        Vec::new()
+    } else {
+        agent_image_staging::global().take_many(&input.staged_image_ids)?
+    };
+
     let focused_chapters_block =
         build_focused_chapters_block(db, &input.focused_chapter_ids)?;
     let focused_entries_block = build_focused_entries_block(db, &input.focused_entry_ids)?;
@@ -614,8 +658,19 @@ pub fn run_agent_task(
         build_focused_scratch_notes_block(db, &input.focused_scratch_note_ids)?;
     let focused_briefs_block =
         build_focused_story_briefs_block(db, &input.focused_story_brief_ids)?;
-    let model_user_content = {
-        let mut content = user_message.to_string();
+    let model_user_text = {
+        let mut content = if user_message.is_empty() {
+            if staged_images.len() == 1 {
+                "(User attached 1 image for analysis.)".to_string()
+            } else {
+                format!(
+                    "(User attached {} images for analysis.)",
+                    staged_images.len()
+                )
+            }
+        } else {
+            user_message.to_string()
+        };
         if let Some(block) = &focused_chapters_block {
             content.push_str(block);
         }
@@ -630,6 +685,13 @@ pub fn run_agent_task(
         }
         content
     };
+    let model_user_message = build_user_message_value(&model_user_text, &staged_images);
+    let journal_images: Vec<AgentJournalImage> = staged_images
+        .iter()
+        .map(AgentJournalImage::from_staged)
+        .collect();
+    // Journal text is the user prompt only; images render from `images`.
+    let journal_user_text = user_message.to_string();
 
     runtime.cancel_session(&session_id);
     runtime.clear_pending_session(&session_id);
@@ -639,9 +701,10 @@ pub fn run_agent_task(
     let cancel = Arc::new(AtomicBool::new(false));
 
     let user_entry = JournalEntry::UserMessage {
-        text: user_message.to_string(),
+        text: journal_user_text.clone(),
         bound_project_id: None,
         task_id: Some(task_id.clone()),
+        images: journal_images,
     };
 
     // Append user turn first so the live snapshot journal matches full session history
@@ -650,7 +713,11 @@ pub fn run_agent_task(
         session.messages.clear();
         session.journal.push(user_entry);
         if session.title == "新对话" || session.title == "对话" {
-            let short: String = user_message.chars().take(24).collect();
+            let short: String = if !user_message.is_empty() {
+                user_message.chars().take(24).collect()
+            } else {
+                "图片分析".to_string()
+            };
             if !short.is_empty() {
                 session.title = short;
             }
@@ -659,10 +726,7 @@ pub fn run_agent_task(
             "role": "system",
             "content": system_policy(),
         }));
-        session.messages.push(json!({
-            "role": "user",
-            "content": model_user_content,
-        }));
+        session.messages.push(model_user_message);
         session.journal.clone()
     })?;
 
@@ -1893,6 +1957,7 @@ mod tests {
                 focused_entry_ids: Vec::new(),
                 focused_scratch_note_ids: Vec::new(),
                 focused_story_brief_ids: Vec::new(),
+                staged_image_ids: Vec::new(),
                 allow_relationship_writes: false,
             },
         )

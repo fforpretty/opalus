@@ -123,6 +123,7 @@ mod tests {
             text: text.into(),
             bound_project_id: None,
             task_id: task_id.map(str::to_string),
+            images: Vec::new(),
         }
     }
 

@@ -6,6 +6,10 @@ import {
   rootCtx,
 } from "@milkdown/kit/core";
 import {
+  imageBlockComponent,
+  imageBlockConfig,
+} from "@milkdown/kit/component/image-block";
+import {
   tableBlock,
   tableBlockConfig,
 } from "@milkdown/kit/component/table-block";
@@ -32,19 +36,34 @@ import {
   undoCommand,
 } from "@milkdown/kit/plugin/history";
 import { listener, listenerCtx } from "@milkdown/kit/plugin/listener";
+import { upload, uploadConfig } from "@milkdown/kit/plugin/upload";
 import { Milkdown, MilkdownProvider, useEditor, useInstance } from "@milkdown/react";
 import { redoDepth, undoDepth } from "@milkdown/kit/prose/history";
 import { TextSelection } from "@milkdown/kit/prose/state";
 import { callCommand, getMarkdown } from "@milkdown/kit/utils";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { open, save } from "@tauri-apps/plugin-dialog";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+} from "react";
 import { dialogLayerDepth } from "../../components/dialogLayer";
 import type { ContextMenuItem } from "../../components/ContextMenu";
 import {
   TextEditContextMenu,
   type TextEditHistoryControls,
+  type TextEditMenuExtras,
 } from "../../components/TextEditContextMenu";
 import type { TextEditCapability } from "../../components/textEditActions";
 import { useT } from "../../i18n";
+import {
+  exportMediaAssetToPath,
+  getMediaAssetSummary,
+  mimeToImageExtension,
+  parseMediaUri,
+} from "../../services/mediaAssets";
 import {
   getFindCaseSensitive,
   setAndPersistFindCaseSensitive,
@@ -58,6 +77,14 @@ import {
   tableDeleteKeyPlugin,
 } from "./milkdownTableSupport";
 import {
+  attachAlwaysShowImageCaptions,
+  deleteImageBlockAtDom,
+  findImageBlockDom,
+  imageBlockCaretPlugin,
+  insertImageBlockNode,
+  resolveImageBlockAtDom,
+} from "./milkdownImageSupport";
+import {
   collectTextMatches,
   nextMatchIndex,
   prevMatchIndex,
@@ -69,10 +96,19 @@ import {
   resolveEditorEditable,
 } from "./editorEditableGate";
 import { matchKnowledgeEntryBySelection } from "./matchKnowledgeEntrySelection";
+import {
+  createOpalusUploader,
+  resolveMediaDomUrl,
+  revokeMediaBlobCacheForProject,
+  uploadImageFile,
+  uploadImagePath,
+} from "./mediaUpload";
 
 export type MilkdownChapterEditorProps = {
   /** Stable per open document; changing this remounts the editor. */
   documentKey: string;
+  /** Needed to store/resolve chapter illustrations. */
+  projectId: string;
   initialMarkdown: string;
   onMarkdownChange: (markdown: string) => void;
   /**
@@ -96,8 +132,13 @@ type SelectionToolbarState = {
   left: number;
 };
 
+/** Line icons for Milkdown image-block (innerHTML; no emoji chrome). */
+const IMAGE_BLOCK_CAPTION_ICON = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="12" rx="1.5"/><path d="M7 19h10"/><path d="M9 22h6"/></svg>`;
+const IMAGE_BLOCK_IMAGE_ICON = `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m21 15-4.5-4.5L9 18"/></svg>`;
+
 function MilkdownInner({
   documentKey,
+  projectId,
   initialMarkdown,
   onMarkdownChange,
   onEditActivity,
@@ -114,6 +155,10 @@ function MilkdownInner({
   const onEditActivityRef = useRef(onEditActivity);
   const onCompositionEndRef = useRef(onCompositionEnd);
   const disabledRef = useRef(disabled);
+  const projectIdRef = useRef(projectId);
+  projectIdRef.current = projectId;
+  const [imageBusy, setImageBusy] = useState(false);
+  const [imageError, setImageError] = useState<string | null>(null);
   const [selectionToolbar, setSelectionToolbar] =
     useState<SelectionToolbarState | null>(null);
   /** Hide the floating chip while the context menu is open. */
@@ -167,6 +212,12 @@ function MilkdownInner({
     syncViewEditable(view);
   }
 
+  useEffect(() => {
+    return () => {
+      revokeMediaBlobCacheForProject(projectId);
+    };
+  }, [projectId, documentKey]);
+
   useEditor(
     (root) =>
       Editor.make()
@@ -190,6 +241,27 @@ function MilkdownInner({
               shortcuts: ["Mod-Enter"],
             },
           }));
+          ctx.update(uploadConfig.key, (prev) => ({
+            ...prev,
+            uploader: createOpalusUploader(projectIdRef.current),
+            enableHtmlFileUploader: true,
+          }));
+          ctx.update(imageBlockConfig.key, (prev) => ({
+            ...prev,
+            imageIcon: IMAGE_BLOCK_IMAGE_ICON,
+            captionIcon: IMAGE_BLOCK_CAPTION_ICON,
+            uploadButton: translate("writing.imageBlock.upload"),
+            confirmButton: translate("writing.imageBlock.confirm"),
+            uploadPlaceholderText: translate(
+              "writing.imageBlock.uploadPlaceholder",
+            ),
+            captionPlaceholderText: translate(
+              "writing.imageBlock.captionPlaceholder",
+            ),
+            onUpload: (file) => uploadImageFile(projectIdRef.current, file),
+            proxyDomURL: (url) =>
+              resolveMediaDomUrl(projectIdRef.current, url),
+          }));
           ctx.get(listenerCtx).markdownUpdated((listenerCtxInner, markdown) => {
             // Real edits after hydrate. Also a defense path if a doc change
             // is reported before the Created-effect hydrate runs.
@@ -205,6 +277,9 @@ function MilkdownInner({
         })
         .use(commonmark)
         .use(gfm)
+        .use(imageBlockComponent)
+        .use(imageBlockCaretPlugin)
+        .use(upload)
         .use(tableBlock)
         .use(tableCellEnterPlugin)
         .use(tableDeleteKeyPlugin)
@@ -235,6 +310,18 @@ function MilkdownInner({
       syncViewEditable(view);
     });
   }, [disabled, loading, get, initialAcceptDone]);
+
+  // Caption field is toggle-gated in Milkdown; open it once so writers can find it.
+  useEffect(() => {
+    if (loading || !initialAcceptDone) {
+      return;
+    }
+    const root = rootElRef.current;
+    if (!root) {
+      return;
+    }
+    return attachAlwaysShowImageCaptions(root);
+  }, [documentKey, loading, initialAcceptDone]);
 
   const commandsEnabled = resolveEditorCommandsEnabled({
     disabled,
@@ -511,7 +598,98 @@ function MilkdownInner({
   }, [loading, get, commandsEnabled]);
 
   const getExtraContextItems = useCallback(
-    (cap: TextEditCapability): ContextMenuItem[] => {
+    (cap: TextEditCapability, event: ReactMouseEvent): TextEditMenuExtras => {
+      const imageBlock = findImageBlockDom(event.target);
+      const onCaption =
+        event.target instanceof Element &&
+        Boolean(event.target.closest(".caption-input"));
+      // Image chrome: short object menu only (not mixed with text edit clutter).
+      if (imageBlock && !onCaption) {
+        return {
+          exclusive: true,
+          items: [
+            {
+              id: "exportImage",
+              label: translate("writing.imageBlock.export"),
+              onSelect: () => {
+                void (async () => {
+                  setImageError(null);
+                  const editor = get();
+                  if (!editor || loading) {
+                    return;
+                  }
+                  let src = "";
+                  let alt = "";
+                  editor.action((ctx) => {
+                    const view = ctx.get(editorViewCtx);
+                    const hit = resolveImageBlockAtDom(view, imageBlock);
+                    if (!hit) {
+                      return;
+                    }
+                    src = String(hit.node.attrs.src ?? "");
+                    alt = String(hit.node.attrs.alt ?? "");
+                  });
+                  const mediaId = parseMediaUri(src);
+                  if (!mediaId) {
+                    setImageError(translate("writing.imageBlock.exportFailed"));
+                    return;
+                  }
+                  try {
+                    const summary = await getMediaAssetSummary({
+                      projectId: projectIdRef.current,
+                      id: mediaId,
+                    });
+                    const ext = mimeToImageExtension(summary.mime);
+                    const base =
+                      alt
+                        .trim()
+                        .replace(/[<>:"/\\|?*]+/g, "_")
+                        .replace(/[\x00-\x1f]/g, "_") ||
+                      translate("writing.imageBlock.exportDefaultName");
+                    const path = await save({
+                      title: translate("writing.imageBlock.exportDialogTitle"),
+                      filters: [
+                        {
+                          name: translate("writing.imageBlock.exportFilter"),
+                          extensions: [ext],
+                        },
+                      ],
+                      defaultPath: `${base}.${ext}`,
+                    });
+                    if (path === null) {
+                      return;
+                    }
+                    await exportMediaAssetToPath({
+                      projectId: projectIdRef.current,
+                      id: mediaId,
+                      destinationPath: path,
+                    });
+                  } catch {
+                    setImageError(translate("writing.imageBlock.exportFailed"));
+                  }
+                })();
+              },
+            },
+            {
+              id: "deleteImage",
+              label: translate("writing.imageBlock.delete"),
+              danger: true,
+              disabled: !isEditableNow(),
+              onSelect: () => {
+                const editor = get();
+                if (!editor || loading || !isEditableNow()) {
+                  return;
+                }
+                editor.action((ctx) => {
+                  deleteImageBlockAtDom(ctx.get(editorViewCtx), imageBlock);
+                });
+                notifyEditActivity();
+              },
+            },
+          ],
+        };
+      }
+
       const items: ContextMenuItem[] = [
         {
           id: "find",
@@ -525,6 +703,7 @@ function MilkdownInner({
           onSelect: () => openFindBar("replace"),
         },
       ];
+
       if (!cap.hasSelection) {
         return items;
       }
@@ -560,7 +739,9 @@ function MilkdownInner({
     [
       findCaseSensitive,
       findQuery,
+      get,
       knowledgeEntries,
+      loading,
       lockedChrome,
       onAddSelectionToChat,
       onOpenKnowledgeEntry,
@@ -853,7 +1034,90 @@ function MilkdownInner({
         >
           {translate("writing.toolbar.table")}
         </button>
+        <button
+          type="button"
+          disabled={!commandsEnabled || imageBusy}
+          title={translate("writing.toolbar.imageHint")}
+          onClick={() => {
+            if (!commandsEnabled || imageBusy) {
+              return;
+            }
+            setImageError(null);
+            void (async () => {
+              try {
+                const selected = await open({
+                  multiple: true,
+                  filters: [
+                    {
+                      name: translate("writing.toolbar.imageFilter"),
+                      extensions: ["png", "jpg", "jpeg", "webp", "gif"],
+                    },
+                  ],
+                });
+                if (selected === null) {
+                  return;
+                }
+                const paths = (
+                  Array.isArray(selected) ? selected : [selected]
+                ).filter(
+                  (path): path is string =>
+                    typeof path === "string" && path.length > 0,
+                );
+                if (paths.length === 0) {
+                  return;
+                }
+                setImageBusy(true);
+                let inserted = 0;
+                for (const path of paths) {
+                  try {
+                    const { src, alt } = await uploadImagePath(
+                      projectIdRef.current,
+                      path,
+                    );
+                    runCommand((editor) => {
+                      editor.action((ctx) => {
+                        const view = ctx.get(editorViewCtx);
+                        const imageBlock = view.state.schema.nodes["image-block"];
+                        if (!imageBlock) {
+                          return;
+                        }
+                        insertImageBlockNode(
+                          view,
+                          imageBlock.create({
+                            src,
+                            alt,
+                            caption: "",
+                            ratio: 1,
+                          }),
+                        );
+                      });
+                    });
+                    inserted += 1;
+                  } catch {
+                    // Continue remaining files; surface failure if none insert.
+                  }
+                }
+                if (inserted === 0) {
+                  setImageError(translate("writing.toolbar.imageFailed"));
+                } else {
+                  notifyEditActivity();
+                }
+              } catch {
+                setImageError(translate("writing.toolbar.imageFailed"));
+              } finally {
+                setImageBusy(false);
+              }
+            })();
+          }}
+        >
+          {translate("writing.toolbar.image")}
+        </button>
       </div>
+      {imageError ? (
+        <p className="editor-status editor-status--error" role="alert">
+          {imageError}
+        </p>
+      ) : null}
       {linkDialogOpen ? (
         <LinkUrlDialog
           onCancel={() => setLinkDialogOpen(false)}

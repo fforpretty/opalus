@@ -1,8 +1,8 @@
-﻿# OPALUS —Current Limitations
+# OPALUS —Current Limitations
 
 **Audience:** Early Access users and authorized maintainers.
 
-OPALUS **v0.7.5 Early Access** is a **proprietary desktop writing and project knowledge application** for Windows. A Windows x64 installer (`OPALUS_0.7.5_x64-setup.exe`) is distributed from **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)**. This is **not** a finished commercial product: there is **no Authenticode code signing**, and **no promise of production-grade support**. Optional in-app updates verify packages with Tauri ed25519 signatures (ADR-044). Optional Google Drive backup uploads encrypted `.opbackup` packages only. **OPALUS does not provide real-time cloud sync**; you restore those packages when you choose—devices do not stay in sync automatically. Source code is not publicly licensed or distributed.
+OPALUS **v0.7.8 Early Access** is a **proprietary desktop writing and project knowledge application** for Windows. A Windows x64 installer (`OPALUS_0.7.8_x64-setup.exe`) is distributed from **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)**. This is **not** a finished commercial product: there is **no Authenticode code signing**, and **no promise of production-grade support**. Optional in-app updates verify packages with Tauri ed25519 signatures (ADR-044). Optional Google Drive backup uploads encrypted `.opbackup` packages only. **OPALUS does not provide real-time cloud sync**; you restore those packages when you choose—devices do not stay in sync automatically. Source code is not publicly licensed or distributed.
 
 This document lists capabilities that are **out of scope or unfinished today**. Do not treat roadmap ideas elsewhere in the repository as shipped features.
 
@@ -30,7 +30,8 @@ This document lists capabilities that are **out of scope or unfinished today**. 
 - Autosave delay is limited to **presets** (1s / 2s / 5s / 10s); there is no free-form millisecond control.
 - Keyboard shortcuts are **fixed** in this Early Access build (not user-remappable).
 - Autosave reduces risk of loss but **does not guarantee** that every keystroke survives a crash or forced process kill. Prefer an explicit save when you change something important.
-- PDF **export** is plain-text oriented; PDF/Word **import** discards layout, images, and complex structure.
+- Chapter body illustrations (PNG / JPEG / WebP / GIF, ≤ 5 MiB each) are stored in the database and travel with backup/restore; deleting an image from the editor does not yet reclaim the BLOB. There is **no** standalone media library UI.
+- PDF/Word **import** still discards layout, images, and complex structure (imported files do not restore embedded figures as `opalus-media://` assets).
 
 ## Knowledge
 
@@ -70,7 +71,9 @@ This document lists capabilities that are **out of scope or unfinished today**. 
 
 ## PDF export
 
-- Export is **plain-text oriented**: Markdown is lightly stripped; there is no full typesetting, images, or custom print CSS.
+- Export lightly strips Markdown markers and wraps lines with an approximate character-width budget (not true glyph metrics or custom print CSS). This is not a full typesetting pipeline.
+- Standalone chapter illustrations referenced as `![…](opalus-media://…)` are **embedded** when the asset exists and decodes; missing or undecodable images become a short placeholder and do **not** fail the whole export. External/`http(s)` image URLs are not fetched.
+- Project export order is **front → body (independent chapters, then body volumes) → back**.
 - **OPALUS does not ship or redistribute fonts.** On Windows, export tries to **embed a font already installed** under `%WINDIR%\Fonts`, preferring candidates such as Microsoft YaHei (`msyh.ttf` / `msyhbd.ttf`), SimHei / SimFang / SimKai, Arial Unicode, Noto Sans SC, then Arial. If none load, the PDF falls back to builtin **Helvetica** and many CJK glyphs may be missing or blank.
 - Embedding a font that is already on your machine into a PDF you export does **not** make OPALUS a font redistributor. Font license terms from Microsoft / the font vendor still apply to your use of those fonts. Custom editor fonts you import for on-screen editing are **not** used for PDF export in this Early Access build.
 
@@ -82,7 +85,7 @@ This document lists capabilities that are **out of scope or unfinished today**. 
 - Streaming responses are **not** a finished product feature in this Early Access build.
 - Agent model features need a configured OpenAI-compatible provider. Remote providers require network access. OPALUS itself does not ship a local model runtime.
 - Related materials may be sent to **the provider URL you configured**. Treat that as leaving your machine when the endpoint is not loopback.
-- The Agent **auto-applies** WRITE changes (tags, knowledge, chapter bodies, staged imports) and shows a review strip so you can **undo** (persisted about 7 days). Chapter-body edits fail closed if the saved chapter changed underfoot.
+- The Agent **auto-applies** WRITE changes (tags, knowledge, chapter bodies, staged imports) and shows a review strip so you can **undo** (persisted about 7 days). Chapter-body edits fail closed if the saved chapter changed underfoot. Attached chapters inject **text only** — body `opalus-media://` links are not decoded as pixels. You may **paste or attach up to 3 images** in the Agent composer for analysis (PNG / JPEG / WebP / GIF, ≤ 5 MiB each); those bytes go to your configured Provider and a copy is kept on the chat journal for transcript display/export (not chapter `media_assets` / project backup). The Agent still cannot upload or edit chapter illustrations. Vision requires a Provider/model that accepts image inputs.
 - **DANGER** deletes still require strong confirmation before execution and are not Agent-undoable afterward.
 - Multi-chat sessions are **local SQLite rows**.
 - Restore of a database backup **clears** Agent chat sessions.
@@ -91,7 +94,7 @@ This document lists capabilities that are **out of scope or unfinished today**. 
 ## Backup, restore, and uninstall
 
 - Backup and restore are **manual** (Settings → Data). There is no schedule and no automatic multi-device sync.
-- Local SQLite backup will **not overwrite** an existing destination file; choose a new path.
+- Local SQLite backup will **not overwrite** an existing destination file; choose a new path. Chapter illustrations in `media_assets` are included because they live in the database; imported custom editor fonts are **not**. Large illustrations increase database and backup size.
 - Encrypted `.opbackup` export/restore and optional **Google Drive** upload/list/restore of those packages are available; Drive is not real-time sync.
 - Local SQLite backup publish uses a fail-closed step that may **fail on some volumes** (for example certain FAT/exFAT or network locations that cannot hard-link). Prefer a normal local NTFS folder you control.
 - Uninstall **keeps app data by default**. Choosing “delete application data—**typically removes** the app’s Roaming and LocalAppData folders for the bundle identifier (including the local database and usual log folders). This is the installer’s expected behavior, not a guarantee re-verified on every machine. **API keys in Windows Credential Manager are not automatically removed** by uninstall.

@@ -7,6 +7,14 @@ export type AgentTaskStatus =
   | "failed"
   | "cancelled";
 
+/** Image on a user turn for transcript display / export (not chapter media). */
+export type AgentJournalImage = {
+  id: string;
+  mime: string;
+  label: string;
+  data_base64: string;
+};
+
 export type AgentJournalEntry =
   | {
       kind: "user_message";
@@ -14,6 +22,8 @@ export type AgentJournalEntry =
       bound_project_id?: string | null;
       /** Task that owns this turn (rewind → WRITE undo). Absent on older journals. */
       task_id?: string | null;
+      /** Pasted / attached vision images kept for chat thumbnails + export. */
+      images?: AgentJournalImage[];
     }
   | {
       kind: "model_turn";

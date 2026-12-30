@@ -85,6 +85,27 @@ The parent_id field supports hierarchical chapters with multiple nesting levels.
 
 Chapter content is stored as Markdown in `content`. Autosave updates `content`, `word_count`, and `updated_at` in one transaction. Nested chapters must belong to the same project; when the parent has a volume, the child must share that `volume_id`, and when the parent is independent (`volume_id` NULL), the child stays independent. `parent_id` must not form a cycle. `word_count` is Unicode character length of `content` (Markdown markers included). The table of contents is an editable chapter with `role = toc`; regenerate overwrites its content from the body outline on demand.
 
+Inline illustrations use Markdown image links of the form `![alt](opalus-media://{media_assets.id})`. Bytes live in `media_assets` (ADR-046), not in `content`.
+
+### 2.3.0 MediaAsset (`media_assets`)
+
+**Status:** Migration `0036_media_assets` (ADR-046).
+
+Project-scoped image BLOBs for chapter body illustrations.
+
+| Field | Type | Description |
+|---|---|---|
+| id | UUID | Primary identifier |
+| project_id | UUID | Owning project (`ON DELETE CASCADE`) |
+| mime | TEXT | `image/png` \| `image/jpeg` \| `image/webp` \| `image/gif` |
+| byte_size | INTEGER | Payload length in bytes |
+| sha256 | TEXT | Hex digest; unique with `project_id` for dedupe |
+| bytes | BLOB | Image payload |
+| created_at | TEXT | Creation time (ISO) |
+| updated_at | TEXT | Last modification time (ISO) |
+
+Import rejects unsupported types and payloads over **5 MiB**. Orphan rows (unreferenced after Markdown edits) are not auto-GC’d in this slice.
+
 ### 2.3.1 WritingDayStats
 
 Daily writing activity aggregates (migration `0014_writing_day_stats`). Rows are upserted in the same transaction as a chapter body save when content actually changes.
@@ -486,6 +507,7 @@ Knowledge **ownership** stays project-scoped. Cross-project **read catalog** (Li
 | AIProviderConfig metadata (`ai_provider_configs`) | Phase 5.2 (Migration `0007`; ADR-023/024) |
 | Agent chat sessions (`agent_chat_sessions`) | Multi-chat (Migration `0010`; ADR-029 amended) |
 | Story Simulation (`simulation_sessions` / participants / messages) | Story Simulation 1.1–1.5.5 (Migrations `0018`–`0021`) |
+| Chapter body illustrations (`media_assets`) | Migration `0036` (ADR-046); Markdown `opalus-media://` refs in `chapters.content` |
 | API keys | Phase 5.2 OS credential store (not SQLite plaintext — ADR-024) |
 | AI ask answers / chat history | Not persisted in MVP (ephemeral Global Agent UI state; `AIConversation` / `AIMessage` only if Phase 7-I + schema ADR) |
 | Agent Session / Task / Journal | In-memory Global Session (+ optional bound project) through Phase 7-H (ADR-029); not SQLite rows |
@@ -499,11 +521,12 @@ Potential future entities:
 
 - WritingVersion
 - ResearchNote
-- Attachment
 - AIConversation
 - AIMessage
 - CharacterTimeline
 - KnowledgeRevision
 - Workspace
+
+`media_assets` (ADR-046) covers the former “Attachment” need for chapter body illustrations; a standalone media library UI remains future work.
 
 These should only be introduced when required by actual product functionality. They are not MVP.

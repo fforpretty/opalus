@@ -60,7 +60,7 @@ export const zhHans: Record<MessageKey, string> = {
   "errors.askAi.validation.apiKeyRequired":
     "本次请求没有可用的 API 密钥。请在「设置 → AI 服务商」中设置。",
   "errors.askAi.validation.modelOrUrl":
-    "服务商拒绝了请求。请检查模型 ID 与 Base URL（例如 DeepSeek 应填 deepseek-chat 或 deepseek-flash，不要只填 deepseek）。",
+    "服务商拒绝了请求。请检查模型 ID 与 Base URL 是否与当前服务商文档一致。",
   "errors.askAi.validation.rateLimit":
     "服务商限流，请稍后再试。",
   "errors.askAi.validation.generic":
@@ -474,7 +474,7 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.ai.baseUrlNote":
     "只填服务的根地址（不要带 /v1 或 /chat/completions）。除本机地址外请使用 HTTPS。",
   "settings.ai.model": "模型",
-  "settings.ai.modelPlaceholder": "例如 deepseek-chat",
+  "settings.ai.modelPlaceholder": "填写服务商要求的模型 ID",
   "settings.ai.modelNote": "填写服务商文档中的模型 ID。",
   "settings.ai.supportsTools": "启用 Agent 工具调用",
   "settings.ai.supportsToolsNote": "只有该服务确实支持工具调用时才开启，默认关闭。",
@@ -727,6 +727,22 @@ export const zhHans: Record<MessageKey, string> = {
   "agent.import.clear": "移除",
   "agent.import.chipPreview": "导入 · {label} · {chars} 字",
   "agent.import.ariaChip": "已附加导入：{label}",
+  "agent.image.attach": "附加图片",
+  "agent.image.clear": "移除图片",
+  "agent.image.fileFilter": "图片",
+  "agent.image.chipPreview": "图片 · {label}",
+  "agent.image.ariaChip": "已附加图片：{label}",
+  "agent.image.maxReached": "每条消息最多附加 3 张图片。",
+  "agent.image.unsupported":
+    "不支持的图片类型。请使用 PNG / JPEG / WebP / GIF，且不超过 5 MB。",
+  "agent.image.stageFailed": "无法附加该图片。",
+  "agent.image.defaultPrompt": "请分析附加的图片。",
+  "agent.image.export": "导出图片",
+  "agent.image.exportMenu": "图片操作",
+  "agent.image.exportDialogTitle": "导出图片",
+  "agent.image.exportFilter": "图片",
+  "agent.image.exportDefaultName": "agent-image",
+  "agent.image.exportFailed": "无法导出该图片。请检查保存路径后重试。",
   "agent.import.stagedHint":
     "已暂存导入「{label}」，staged_import_id={id}，约 {chars} 字。可用 get_staged_import_summary / apply_staged_import。",
   "agent.selection.addToChat": "添加到聊天",
@@ -1096,6 +1112,21 @@ export const zhHans: Record<MessageKey, string> = {
   "writing.toolbar.table": "表格",
   "writing.toolbar.tableHint":
     "插入 3×3 表格。悬停可增减行列；框选整表后按 Delete 删除；Enter 格内换行，Ctrl+Enter 跳出。",
+  "writing.toolbar.image": "插图",
+  "writing.toolbar.imageHint": "从文件插入插图（也支持粘贴与拖拽）",
+  "writing.toolbar.imageFilter": "图片",
+  "writing.toolbar.imageFailed":
+    "无法插入该图片。请使用 PNG / JPEG / WebP / GIF，且不超过 5 MB。",
+  "writing.imageBlock.captionPlaceholder": "添加图注",
+  "writing.imageBlock.upload": "上传图片",
+  "writing.imageBlock.confirm": "确认",
+  "writing.imageBlock.uploadPlaceholder": "或粘贴图片链接…",
+  "writing.imageBlock.export": "导出图片",
+  "writing.imageBlock.delete": "删除图片",
+  "writing.imageBlock.exportDialogTitle": "导出图片",
+  "writing.imageBlock.exportFilter": "图片",
+  "writing.imageBlock.exportDefaultName": "插图",
+  "writing.imageBlock.exportFailed": "无法导出该图片。请检查保存路径后重试。",
   "writing.toolbar.linkPrompt": "链接地址",
   "writing.toolbar.linkApply": "插入链接",
 

@@ -19,6 +19,12 @@ describe("displayUserJournalText", () => {
   it("keeps ordinary text", () => {
     expect(displayUserJournalText("just a question")).toBe("just a question");
   });
+
+  it("strips legacy attached-image trailer", () => {
+    expect(
+      displayUserJournalText("Look\n\n[Attached 2 images]"),
+    ).toBe("Look");
+  });
 });
 
 describe("isUserFacingJournalEntry", () => {

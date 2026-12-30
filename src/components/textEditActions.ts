@@ -61,21 +61,27 @@ export function resolveTextEditTarget(
     };
   }
 
-  const editable = target.closest("[contenteditable]");
-  if (editable && isContentEditable(editable)) {
-    const selection = window.getSelection();
-    const hasSelection =
-      Boolean(selection) &&
-      !selection!.isCollapsed &&
-      selection!.rangeCount > 0 &&
-      (editable.contains(selection!.anchorNode) ||
-        editable.contains(selection!.focusNode));
-    return {
-      kind: "contenteditable",
-      writable: true,
-      hasSelection,
-      element: editable,
-    };
+  // Walk ancestors so atom node views with contenteditable="false"
+  // (e.g. Milkdown image-block) still resolve to the editor surface.
+  let current: Element | null = target;
+  while (current) {
+    if (isContentEditable(current)) {
+      const editable = current;
+      const selection = window.getSelection();
+      const hasSelection =
+        Boolean(selection) &&
+        !selection!.isCollapsed &&
+        selection!.rangeCount > 0 &&
+        (editable.contains(selection!.anchorNode) ||
+          editable.contains(selection!.focusNode));
+      return {
+        kind: "contenteditable",
+        writable: true,
+        hasSelection,
+        element: editable,
+      };
+    }
+    current = current.parentElement;
   }
 
   return { kind: null, writable: false, hasSelection: false, element: null };

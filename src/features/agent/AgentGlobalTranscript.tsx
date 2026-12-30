@@ -17,6 +17,7 @@ import {
   displayUserJournalText,
   proposalOutcomeTone,
 } from "./agentTranscriptDisplay";
+import { AgentTranscriptImages } from "./AgentTranscriptImages";
 import { formatAssistantDisplayText } from "./assistantDisplayText";
 
 type AgentGlobalTranscriptProps = {
@@ -380,9 +381,23 @@ export function AgentGlobalTranscript({
                     {t("agent.transcript.you")}
                   </span>
                 </div>
-                <p className="agent-transcript__bubble agent-transcript__bubble--user">
-                  {displayUserJournalText(entry.text)}
-                </p>
+                {(() => {
+                  const userText = displayUserJournalText(entry.text);
+                  const images = entry.images ?? [];
+                  if (images.length === 0 && !userText) {
+                    return null;
+                  }
+                  return (
+                    <div className="agent-transcript__bubble agent-transcript__bubble--user">
+                      {images.length > 0 ? (
+                        <AgentTranscriptImages images={images} />
+                      ) : null}
+                      {userText ? (
+                        <p className="agent-transcript__bubble-text">{userText}</p>
+                      ) : null}
+                    </div>
+                  );
+                })()}
               </li>
             );
           }

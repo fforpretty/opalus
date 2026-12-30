@@ -203,6 +203,7 @@ pub fn append_ask_turn(
         text: user_text.to_string(),
         bound_project_id: None,
         task_id: None,
+        images: Vec::new(),
     });
     session.journal.push(JournalEntry::FinalAnswer {
         text: answer_text.to_string(),
@@ -235,6 +236,7 @@ mod tests {
             text: "hi".into(),
             bound_project_id: None,
             task_id: None,
+            images: Vec::new(),
         });
         save_session(&conn, &session).unwrap();
 

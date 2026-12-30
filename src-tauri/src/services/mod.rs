@@ -1,3 +1,4 @@
+pub mod agent_image_staging;
 pub mod ai_provider_config_service;
 pub mod backup_service;
 pub mod book_structure_service;
@@ -14,6 +15,7 @@ pub mod import_staging;
 pub mod knowledge_entry_service;
 pub mod knowledge_field_json;
 pub mod knowledge_type_service;
+pub mod media_asset_service;
 pub mod migration_history;
 pub mod project_guard;
 pub mod project_service;

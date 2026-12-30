@@ -821,8 +821,9 @@ export function VolumeChapterTree({
     setDialogBusy(true);
     setDialogError(null);
     try {
+      let created: ChapterSummary | null = null;
       if (chapterDialog.kind === "create") {
-        await createChapter({
+        created = await createChapter({
           projectId,
           volumeId: chapterDialog.volumeId,
           parentId: chapterDialog.parentId,
@@ -837,6 +838,9 @@ export function VolumeChapterTree({
       }
       setChapterDialog({ kind: "closed" });
       await refresh();
+      if (created) {
+        onSelectChapter(created);
+      }
     } catch {
       setDialogError(t("errors.generic", getLocale()));
     } finally {

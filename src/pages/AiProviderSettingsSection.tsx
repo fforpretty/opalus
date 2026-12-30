@@ -413,9 +413,8 @@ function ActionStatusView({ status }: { status: ActionStatus }) {
     return <p className="status">{t("settings.ai.working")}</p>;
   }
   if (status.kind === "ok") {
-    return (
-      <p className="status status--ok">{t(status.key, status.params)}</p>
-    );
+    // Success is already visible on the provider card (enabled badge / list refresh).
+    return null;
   }
   return (
     <p className="status status--error">

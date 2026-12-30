@@ -1,7 +1,7 @@
 # OPALUS — Architecture Decisions
 
 **Version:** 0.4  
-**Status:** Through Phase 5.4 (AI MVP Q&A); Phase 7 Agent ADRs (028–031); ADR-028/029 revised 7-C-B4 (Global Agent); UI contract ADR-027; ADR-033 chapter attach; proprietary product ADR-040; auto-update ADR-044
+**Status:** Through Phase 5.4 (AI MVP Q&A); Phase 7 Agent ADRs (028–031); ADR-028/029 revised 7-C-B4 (Global Agent); UI contract ADR-027; ADR-033 chapter attach; proprietary product ADR-040; auto-update ADR-044; chapter body illustrations ADR-046
 
 This file records choices that other documents depend on. Update it when a decision changes. Do not treat it as a backlog of features.
 
@@ -1035,4 +1035,22 @@ A Proposal is a **user-visible intent to mutate**, not a mutation — used for D
 5. Agent may **read** 随记/简纲 via attach chips (`focused_scratch_note_ids` / `focused_story_brief_ids`) and SAFE tools `list_scratch_notes` / `get_scratch_note` / `list_story_briefs` / `get_story_brief` (GlobalMetadata). Agent **WRITE/CRUD** tools for these entities remain out of scope; optional “pin to project” is out of scope.
 
 **Why:** Writers need a cross-project scratch pad and a minimal story skeleton beside any module, with the same show/hide habit as nav and Agent — four load-bearing questions, not a method catalog.
+
+---
+
+## ADR-046 — Chapter body illustrations (SQLite BLOB + `opalus-media://`)
+
+**Status:** Accepted.
+
+**Decision:**
+
+1. Chapter illustrations are stored as **SQLite BLOBs** in `media_assets` (migration `0036`), scoped by `project_id`. Markdown in `chapters.content` references them as `![optional alt](opalus-media://{uuid})` — never as base64 or filesystem paths.
+2. Allowed MIME types: `image/png`, `image/jpeg`, `image/webp`, `image/gif`. Soft cap **5 MiB** per image. Same-project **sha256** dedupe reuses an existing row on import.
+3. Editor (Milkdown) inserts via file picker, paste, or drag-drop through a Tauri `import_media_asset` command; preview resolves `opalus-media://` to blob URLs via `get_media_asset`. Right-click on an illustration offers **export** (`export_media_asset_to_path`) and **delete** (removes the editor node; undoable). Deleting an image node from Markdown does **not** GC the BLOB in this slice (orphan cleanup is deferred).
+4. **Backup/restore** need no special media pipeline: local `VACUUM INTO`, encrypted `.opbackup`, and Drive upload already copy the SQLite file, so illustrations travel with the database (unlike imported editor font files under app data).
+5. **PDF export** embeds standalone `opalus-media://` image paragraphs when bytes decode; missing/undecodable assets become short placeholders — export does not fail the whole PDF.
+6. **Chapter attach to Agent** injects **text excerpts only**; `opalus-media://` in chapter Markdown remains a literal string (no automatic pixel injection from chapter bodies).
+7. **Agent vision (paste / file):** Users may paste or pick up to **3** images per turn into the Agent composer. Bytes live in an ephemeral in-memory staging store (TTL ~1h; not `media_assets`, not project backup). On send, the Agent user message uses OpenAI multimodal `image_url` data URLs, and a copy is kept on the journal `user_message.images` for transcript thumbnails and right-click export (persists with `agent_chat_sessions`). This does **not** write images into chapter content.
+
+**Why:** Writers need in-chapter figures that survive backup without a second store, while keeping Markdown portable. Agent image analysis is an explicit attach gesture, separate from chapter illustration storage.
 

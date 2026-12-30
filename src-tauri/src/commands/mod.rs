@@ -1,4 +1,5 @@
 pub mod agent;
+pub mod agent_image;
 pub mod ai;
 pub mod ai_provider_configs;
 pub mod auth;
@@ -15,6 +16,7 @@ pub mod health;
 pub mod import;
 pub mod knowledge_entries;
 pub mod knowledge_types;
+pub mod media_asset;
 pub mod projects;
 pub mod recent_edits;
 pub mod relationships;

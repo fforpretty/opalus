@@ -72,7 +72,7 @@ export const enUS = {
   "errors.askAi.validation.apiKeyRequired":
     "No API key is available for this request. Set a key in Settings → AI Provider.",
   "errors.askAi.validation.modelOrUrl":
-    "The provider rejected the request. Check the model ID and base URL (for DeepSeek use deepseek-chat or deepseek-flash, not just deepseek).",
+    "The provider rejected the request. Check that the model ID and base URL match your provider’s documentation.",
   "errors.askAi.validation.rateLimit":
     "The provider rate-limited the request. Try again shortly.",
   "errors.askAi.validation.generic":
@@ -519,7 +519,7 @@ export const enUS = {
   "settings.ai.baseUrlNote":
     "Enter just the service root URL (no /v1 or /chat/completions). Use HTTPS except for local addresses.",
   "settings.ai.model": "Model",
-  "settings.ai.modelPlaceholder": "e.g. deepseek-chat",
+  "settings.ai.modelPlaceholder": "Model ID from your provider",
   "settings.ai.modelNote": "Use the exact model ID from the provider docs.",
   "settings.ai.supportsTools": "Enable Agent tool calling",
   "settings.ai.supportsToolsNote": "Only enable this when the service truly supports tool calling. Off by default.",
@@ -785,6 +785,23 @@ export const enUS = {
   "agent.import.ariaChip": "Attached import: {label}",
   "agent.import.stagedHint":
     "Staged import \"{label}\" with staged_import_id={id} (~{chars} chars). Use get_staged_import_summary / apply_staged_import.",
+  "agent.image.attach": "Attach image",
+  "agent.image.clear": "Remove image",
+  "agent.image.fileFilter": "Images",
+  "agent.image.chipPreview": "Image · {label}",
+  "agent.image.ariaChip": "Attached image: {label}",
+  "agent.image.maxReached": "You can attach up to 3 images per message.",
+  "agent.image.unsupported":
+    "Unsupported image type. Use PNG, JPEG, WebP, or GIF up to 5 MB.",
+  "agent.image.stageFailed": "Could not attach that image.",
+  "agent.image.defaultPrompt": "Please analyze the attached image(s).",
+  "agent.image.export": "Export image",
+  "agent.image.exportMenu": "Image actions",
+  "agent.image.exportDialogTitle": "Export image",
+  "agent.image.exportFilter": "Images",
+  "agent.image.exportDefaultName": "agent-image",
+  "agent.image.exportFailed":
+    "Could not export that image. Check the destination path and try again.",
   "agent.selection.addToChat": "Add to chat",
   "agent.selection.addToChatAria": "Add selected text to Agent chat",
   "agent.selection.title": "Selected excerpts",
@@ -1165,6 +1182,23 @@ export const enUS = {
   "writing.toolbar.table": "Table",
   "writing.toolbar.tableHint":
     "Insert a 3×3 table. Hover to edit rows/columns. Select the whole table and press Delete to remove it. Enter for a line break; Ctrl+Enter to leave.",
+  "writing.toolbar.image": "Image",
+  "writing.toolbar.imageHint":
+    "Insert an image from a file (paste and drag also work)",
+  "writing.toolbar.imageFilter": "Images",
+  "writing.toolbar.imageFailed":
+    "Could not insert that image. Use PNG, JPEG, WebP, or GIF up to 5 MB.",
+  "writing.imageBlock.captionPlaceholder": "Add a caption",
+  "writing.imageBlock.upload": "Upload image",
+  "writing.imageBlock.confirm": "Confirm",
+  "writing.imageBlock.uploadPlaceholder": "or paste an image link…",
+  "writing.imageBlock.export": "Export image",
+  "writing.imageBlock.delete": "Delete image",
+  "writing.imageBlock.exportDialogTitle": "Export image",
+  "writing.imageBlock.exportFilter": "Images",
+  "writing.imageBlock.exportDefaultName": "illustration",
+  "writing.imageBlock.exportFailed":
+    "Could not export that image. Check the destination path and try again.",
   "writing.toolbar.linkPrompt": "Link URL",
   "writing.toolbar.linkApply": "Insert link",
 

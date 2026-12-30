@@ -31,6 +31,7 @@ export type IconName =
   | "graph"
   | "grip"
   | "paperclip"
+  | "image"
   | "download"
   | "upload"
   | "user"
@@ -185,6 +186,13 @@ const PATHS: Record<IconName, ReactElement> = {
   paperclip: (
     <>
       <path d="M16.5 7.5 9.2 14.8a3.2 3.2 0 0 1-4.5-4.5l8.6-8.6a4.5 4.5 0 0 1 6.4 6.4l-9.2 9.2a5.8 5.8 0 0 1-8.2-8.2l8.1-8.1" />
+    </>
+  ),
+  image: (
+    <>
+      <rect x="4" y="5.5" width="16" height="13" rx="1.5" />
+      <circle cx="9" cy="10" r="1.4" />
+      <path d="m8 16.5 3.2-3.4 2.3 2.2L16.5 12l3.5 4.5" />
     </>
   ),
   download: (

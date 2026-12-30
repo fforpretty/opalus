@@ -1,10 +1,10 @@
-﻿# OPALUS —User Guide
+# OPALUS —User Guide
 
 **Audience:** Early Access users installing from [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases), and developers who build from source.
 
 OPALUS is a **desktop writing and project knowledge application**. You organize novels (or other long-form work) with volumes and chapters, keep worldbuilding in a project knowledge base, and optionally use the docked **Agent** rail with materials grounded in **saved** project content.
 
-This guide describes **behavior that exists in OPALUS v0.7.5 Early Access**. See [`LIMITATIONS.md`](./LIMITATIONS.md) for what is out of scope.
+This guide describes **behavior that exists in OPALUS v0.7.8 Early Access**. See [`LIMITATIONS.md`](./LIMITATIONS.md) for what is out of scope.
 
 ---
 
@@ -32,10 +32,10 @@ Release notes: [`RELEASE_NOTES.md`](./RELEASE_NOTES.md). OPALUS is proprietary; 
 
 ### Install from OPALUS-Releases (recommended for most users)
 
-When a **v0.7.5** Release is published on [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases):
+When a **v0.7.8** Release is published on [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases):
 
 1. Open the **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)** page.
-2. Download **`OPALUS_0.7.5_x64-setup.exe`** (Windows x64).
+2. Download **`OPALUS_0.7.8_x64-setup.exe`** (Windows x64).
 3. Run the installer.
 
 **SmartScreen (unsigned installer):** OPALUS Early Access builds are **not code-signed**. Windows may show **“Windows protected your PC—*. If you downloaded the file from the official [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases) page, you can choose **More info** →**Run anyway**. Do not run installers from unknown mirrors.
@@ -90,6 +90,8 @@ Logs (when file logging starts) usually go under:
 - **Undo / redo** are available for chapter edits (editor history).
 - Right-click the editor for an **in-app context menu** (cut / copy / paste / select all, find, replace, add selection to Agent chat). If the selection matches a knowledge entry name in the project, **Open in Knowledge** appears.
 - Chapter body **font**, **size**, and **line spacing** come from Settings → Editor (see §7).
+- **Insert images** from the editor toolbar, or paste / drag image files into the chapter body (PNG, JPEG, WebP, GIF; about **5 MiB** each). Right-click an image to **export** it to a file or **delete** it from the chapter. Images are stored in the project database and referenced in Markdown as `opalus-media://…`; they are included in local / encrypted / Drive backups with the SQLite file. There is no separate media library in this build.
+- In the **Agent** rail you can paste or attach images (up to three per message) for analysis; they appear in the chat transcript and can be **exported** via right-click. Chapter chips still send text only; analyzing a chapter figure means attaching that image in Agent (or describing it), not relying on the Markdown link alone.
 
 Autosave lowers the chance of losing work; it is **not** a guarantee against crash or forced quit before the last save finishes. For important edits, use **Ctrl+S** and wait for a successful save.
 
@@ -124,11 +126,11 @@ From the outline menus:
 - **Body**, **volume**, **front**, or **back** export covers that section only.
 - On a chapter row, export that chapter only.
 
-Export uses a system Chinese-capable font when available. Markdown markers are lightly stripped; this is not a typeset print pipeline.
+Export uses a system Chinese-capable font when available. Markdown markers are lightly stripped; chapter illustrations stored as `opalus-media://` refs are embedded when available. This is not a typeset print pipeline.
 
 ### Agent (writing-related)
 
-The **Agent** panel is a multi-chat column: create or switch chats, then ask about any project by name. You can **Attach file**, or paste a long block (about **500+** characters)—OPALUS stages that paste automatically. Ask the Agent to import into a project (independent chapters by default, or into a volume when you ask); WRITE tools run immediately and can be undone in chat. The Agent cannot open arbitrary disk paths—only dialog-selected or auto-staged pasted content.
+The **Agent** panel is a multi-chat column: create or switch chats, then ask about any project by name. You can **Attach file**, paste a long block (about **500+** characters)—OPALUS stages that paste automatically—or **paste / attach images** (up to three) for vision analysis when your Provider supports it. Ask the Agent to import text into a project (independent chapters by default, or into a volume when you ask); WRITE tools run immediately and can be undone in chat. The Agent cannot open arbitrary disk paths—only dialog-selected or auto-staged pasted content.
 
 ### Statistics
 
@@ -316,7 +318,7 @@ Open **Settings → Data**.
 2. Pick a destination file path that **does not already exist**.
 3. If the file already exists, backup **fails without overwriting** it.
 
-Backup creates a consistent copy of the live database. Prefer keeping backups outside the install folder, on a volume that supports normal file linking (some FAT/network locations may fail the backup publish step).
+Backup creates a consistent copy of the live database, including chapter illustrations stored in SQLite. Prefer keeping backups outside the install folder, on a volume that supports normal file linking (some FAT/network locations may fail the backup publish step).
 
 ### Local SQLite restore
 

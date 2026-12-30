@@ -26,6 +26,7 @@ use crate::account::AccountAuthService;
 use crate::db::Db;
 use crate::diagnostics::{DiagEvent, TARGET_STARTUP};
 use crate::services::credential_store::CredentialStore;
+use crate::services::agent_image_staging::{self, AgentImageStagingStore};
 use crate::services::import_staging::{self, ImportStagingStore};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -58,6 +59,9 @@ pub fn run() {
             let import_staging = Arc::new(ImportStagingStore::new());
             import_staging::init_global(import_staging.clone());
             app.manage(import_staging);
+            let agent_image_staging = Arc::new(AgentImageStagingStore::new());
+            agent_image_staging::init_global(agent_image_staging.clone());
+            app.manage(agent_image_staging);
             app.manage(crate::ai::agent::AgentRuntimeState::default());
             // Soft tray install: missing icon must not abort startup.
             if let Err(error) = tray::setup_tray(app) {
@@ -84,6 +88,16 @@ pub fn run() {
             commands::editor_font::get_editor_custom_font_meta,
             commands::editor_font::load_editor_custom_font,
             commands::editor_font::clear_editor_custom_font,
+            commands::media_asset::import_media_asset_cmd,
+            commands::media_asset::import_media_asset_from_path_cmd,
+            commands::media_asset::get_media_asset_cmd,
+            commands::media_asset::get_media_asset_summary_cmd,
+            commands::media_asset::export_media_asset_to_path_cmd,
+            commands::agent_image::agent_stage_image,
+            commands::agent_image::agent_stage_image_from_path,
+            commands::agent_image::agent_get_staged_image,
+            commands::agent_image::agent_discard_staged_image,
+            commands::agent_image::export_base64_image_to_path,
             commands::import::import_parse_path,
             commands::import::import_parse_text,
             commands::import::import_preview_plan,

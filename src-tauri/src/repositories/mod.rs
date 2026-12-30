@@ -1,5 +1,6 @@
 pub mod ai_provider_config_repository;
 pub mod chapter_repository;
+pub mod media_asset_repository;
 pub mod knowledge_entry_repository;
 pub mod knowledge_entry_tag_repository;
 pub mod knowledge_type_repository;
