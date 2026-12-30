@@ -10,7 +10,10 @@
 - **Chapter illustrations** — Insert PNG / JPEG / WebP / GIF into chapter bodies (toolbar, paste, or drag); stored in SQLite as `opalus-media://` refs and included in backup/restore; PDF export embeds them when available.
 - **Image context actions** — Right-click a chapter figure to export or delete; right-click menus hide unavailable actions.
 - **Agent vision** — Paste or attach up to three images in the Agent composer for analysis (Provider must support vision); images show in the chat bubble and can be exported via right-click.
+- **Agent attach & knowledge extract** — Single paperclip control for attachments; chapter links stay editable/openable; Agent fills empty knowledge entry summaries when needed.
+- **Agent rewind** — Rewind limited to the last five turns; attached images restore with rewind; rewind notices no longer overlap the transcript.
 - **Settings polish** — Removed the redundant “enabled” flash tip on AI provider cards; cleaner composer tool layout.
+- **Distribution docs** — Direct download via site / OPALUS-Releases only (not app stores); brand marks are unregistered identity assets (no ® claim).
 
 ### Install
 
@@ -37,7 +40,10 @@
 - **正文插图** — 章节可插入 PNG / JPEG / WebP / GIF（工具栏、粘贴或拖拽）；以 `opalus-media://` 存入 SQLite 并随备份/恢复带走；PDF 导出在可用时嵌入。
 - **图片右键操作** — 正文插图可导出或删除；不可用的右键菜单项不再显示。
 - **Agent 识图** — 聊天可粘贴/附加最多 3 张图做分析（需 Provider 支持视觉）；图片显示在气泡内，并可右键导出。
+- **Agent 挂载与知识提取** — 附件合并为单一回形针控件；章节链接可编辑/打开；摘要为空时 Agent 会补全知识条目内容。
+- **Agent 回溯** — 仅最近五轮可回溯；回溯会恢复附件图片；提示不再遮挡会话记录。
 - **设置与交互打磨** — 去掉 AI 提供商卡片多余的「已启用」闪提示；输入栏工具布局更整齐。
+- **分发说明** — 仅官网 / OPALUS-Releases 直接下载（不上应用商店）；品牌标识为未注册的产品形象资产（不宣称 ®）。
 
 ### 安装
 
