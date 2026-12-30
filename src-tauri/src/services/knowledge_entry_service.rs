@@ -67,6 +67,39 @@ pub fn get_knowledge_entry(connection: &Connection, id: &str) -> Result<Knowledg
     Ok(entry)
 }
 
+/// UI "摘要" edits `content` and derives list-card `summary` from it.
+/// Agent tools historically filled `summary` / `custom_fields` and left `content`
+/// empty — coalesce so the detail body is never blank when either text field is set.
+fn coalesce_summary_and_content(summary: String, content: String) -> (String, String) {
+    let summary = summary.trim().to_string();
+    let content = content.trim().to_string();
+    if !content.is_empty() {
+        let preview = if summary.is_empty() {
+            summary_preview_from_content(&content)
+        } else {
+            summary
+        };
+        return (preview, content);
+    }
+    if !summary.is_empty() {
+        return (summary_preview_from_content(&summary), summary);
+    }
+    (String::new(), String::new())
+}
+
+fn summary_preview_from_content(content: &str) -> String {
+    let trimmed: String = content.split_whitespace().collect::<Vec<_>>().join(" ");
+    if trimmed.is_empty() {
+        return String::new();
+    }
+    let chars: Vec<char> = trimmed.chars().collect();
+    if chars.len() > 120 {
+        format!("{}…", chars.into_iter().take(120).collect::<String>())
+    } else {
+        trimmed
+    }
+}
+
 pub fn create_knowledge_entry(
     connection: &Connection,
     input: CreateKnowledgeEntryInput,
@@ -75,8 +108,10 @@ pub fn create_knowledge_entry(
     resolve_usable_type(connection, &input.project_id, &input.type_id)?;
 
     let name = normalize_name(&input.name)?;
-    let summary = input.summary.unwrap_or_default().trim().to_string();
-    let content = input.content.unwrap_or_default();
+    let (summary, content) = coalesce_summary_and_content(
+        input.summary.unwrap_or_default(),
+        input.content.unwrap_or_default(),
+    );
     let custom_fields =
         knowledge_field_json::normalize_custom_fields(input.custom_fields.as_deref())?;
     let now = utc_now_iso();
@@ -109,10 +144,12 @@ pub fn update_knowledge_entry(
         .ok_or_else(|| AppError::NotFound(format!("knowledge entry not found: {}", input.id)))?;
     project_guard::require_writable_project(connection, &existing.project_id)?;
 
+    let (summary, content) =
+        coalesce_summary_and_content(input.summary, input.content);
     let entry = KnowledgeEntry {
         name: normalize_name(&input.name)?,
-        summary: input.summary.trim().to_string(),
-        content: input.content,
+        summary,
+        content,
         custom_fields: knowledge_field_json::normalize_custom_fields(Some(&input.custom_fields))?,
         updated_at: utc_now_iso(),
         // project_id and type_id stay immutable.

@@ -779,7 +779,8 @@ export const enUS = {
   "agent.workspace.submitting": "Working",
   "agent.workspace.cancel": "Stop",
   "agent.workspace.cancelAria": "Stop the current Agent task",
-  "agent.import.attachFile": "Attach file",
+  "agent.import.attachFile": "Attach file or image",
+  "agent.import.attachFilter": "Files and images",
   "agent.import.clear": "Remove",
   "agent.import.chipPreview": "Import · {label} · {chars} chars",
   "agent.import.ariaChip": "Attached import: {label}",
@@ -1176,8 +1177,9 @@ export const enUS = {
   "writing.toolbar.strike": "Strike",
   "writing.toolbar.bullets": "Bullets",
   "writing.toolbar.numbers": "Numbers",
-  "writing.toolbar.quote": "Quote",
   "writing.toolbar.code": "Code",
+  "writing.toolbar.codeHint":
+    "Insert a code block (monospace on a tinted background). Click on an empty line to start typing.",
   "writing.toolbar.link": "Link",
   "writing.toolbar.table": "Table",
   "writing.toolbar.tableHint":
@@ -1199,8 +1201,15 @@ export const enUS = {
   "writing.imageBlock.exportDefaultName": "illustration",
   "writing.imageBlock.exportFailed":
     "Could not export that image. Check the destination path and try again.",
+  "writing.toolbar.linkToolbarHint":
+    "Select text first; edit or remove an existing link. Ctrl+click opens it in the browser.",
+  "writing.toolbar.linkEditTitle": "Edit link",
+  "writing.toolbar.linkHint":
+    "Enter an https:// URL. In the chapter body, Ctrl+click to open the link.",
   "writing.toolbar.linkPrompt": "Link URL",
   "writing.toolbar.linkApply": "Insert link",
+  "writing.toolbar.linkUpdate": "Update link",
+  "writing.toolbar.linkRemove": "Remove link",
 
   "writing.leave.title": "Unsaved changes",
   "writing.leave.description":

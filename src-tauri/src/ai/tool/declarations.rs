@@ -796,12 +796,20 @@ pub fn default_mutating_declarations() -> Vec<ToolDeclaration> {
         ToolDeclaration {
             id: ToolId::new("update_knowledge_entry"),
             name: "update_knowledge_entry".into(),
-            description: "Update a knowledge entry's name/summary/content/custom_fields. Omitted fields are kept. When extracting from chapters, fill custom_fields (JSON object keyed by the type's schema.fields), not only summary.".into(),
+            description: "Update a knowledge entry's name/summary/content/custom_fields. Omitted fields are kept. When extracting from chapters, always set content (prose body / UI 摘要) and fill custom_fields from schema.fields — do not update only custom_fields.".into(),
             parameters: project_scoped_params(json!({
                 "entry_id": { "type": "string", "minLength": 1, "maxLength": 64 },
                 "name": { "type": "string", "minLength": 1, "maxLength": 200 },
-                "summary": { "type": "string", "maxLength": 4000 },
-                "content": { "type": "string", "maxLength": 8000 },
+                "summary": {
+                    "type": "string",
+                    "maxLength": 4000,
+                    "description": "Optional short list-card preview. Prefer filling content; if only summary is set, it is also used as the body."
+                },
+                "content": {
+                    "type": "string",
+                    "maxLength": 8000,
+                    "description": "Prose entry body shown as 摘要 in the UI. Required when extracting; 2–5 sentences about who/what this is."
+                },
                 "custom_fields": {
                     "type": "string",
                     "maxLength": 8000,
@@ -815,7 +823,7 @@ pub fn default_mutating_declarations() -> Vec<ToolDeclaration> {
         ToolDeclaration {
             id: ToolId::new("create_knowledge_entry"),
             name: "create_knowledge_entry".into(),
-            description: "Create a knowledge entry of the given type. type_id must be a UUID from list_knowledge_types or a just-created create_knowledge_type id, never a name slug. When extracting from text, fill custom_fields from that type's schema.fields — do not leave only a summary.".into(),
+            description: "Create a knowledge entry of the given type. type_id must be a UUID from list_knowledge_types or a just-created create_knowledge_type id, never a name slug. When extracting from text, always set content (prose body / UI 摘要) AND custom_fields from schema.fields.".into(),
             parameters: project_scoped_params(json!({
                 "type_id": {
                     "type": "string",
@@ -827,12 +835,12 @@ pub fn default_mutating_declarations() -> Vec<ToolDeclaration> {
                 "summary": {
                     "type": "string",
                     "maxLength": 4000,
-                    "description": "Short one-line overview. Put structured facts in custom_fields, longer notes in content."
+                    "description": "Optional short list-card preview. Prefer content for the entry body; if only summary is set, it is copied into content."
                 },
                 "content": {
                     "type": "string",
                     "maxLength": 8000,
-                    "description": "Optional longer freeform notes (not a substitute for typed custom_fields)."
+                    "description": "Prose entry body shown as 摘要 in the UI. Required when extracting from text: 2–5 sentences. Structured facts still go in custom_fields."
                 },
                 "custom_fields": {
                     "type": "string",

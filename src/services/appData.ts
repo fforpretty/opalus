@@ -17,3 +17,8 @@ export function openAppDataDir(): Promise<void> {
 export function openFeedbackUrl(): Promise<void> {
   return invokeCommand<void>("open_feedback_url");
 }
+
+/** Open an http(s) URL in the system browser (chapter body links). */
+export function openExternalUrl(url: string): Promise<void> {
+  return invokeCommand<void>("open_external_url", { url });
+}

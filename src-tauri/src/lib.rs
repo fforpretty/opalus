@@ -84,6 +84,7 @@ pub fn run() {
             commands::app_data::get_app_data_info,
             commands::app_data::open_app_data_dir,
             commands::app_data::open_feedback_url,
+            commands::app_data::open_external_url,
             commands::editor_font::import_editor_font,
             commands::editor_font::get_editor_custom_font_meta,
             commands::editor_font::load_editor_custom_font,

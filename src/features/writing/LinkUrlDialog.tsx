@@ -4,8 +4,11 @@ import { useT } from "../../i18n";
 
 export type LinkUrlDialogProps = {
   initialHref?: string;
+  /** When true, show Remove and treat Apply as update. */
+  editing?: boolean;
   onCancel: () => void;
   onSubmit: (href: string) => void;
+  onRemove?: () => void;
 };
 
 /**
@@ -13,8 +16,10 @@ export type LinkUrlDialogProps = {
  */
 export function LinkUrlDialog({
   initialHref = "https://",
+  editing = false,
   onCancel,
   onSubmit,
+  onRemove,
 }: LinkUrlDialogProps) {
   const t = useT();
   const titleId = useId();
@@ -49,8 +54,11 @@ export function LinkUrlDialog({
         aria-labelledby={titleId}
       >
         <h2 id={titleId} className="dialog__title">
-          {t("writing.toolbar.link")}
+          {editing
+            ? t("writing.toolbar.linkEditTitle")
+            : t("writing.toolbar.link")}
         </h2>
+        <p className="dialog__hint">{t("writing.toolbar.linkHint")}</p>
         <form className="dialog__form" onSubmit={handleSubmit}>
           <label className="settings-field" htmlFor={inputId}>
             <span>{t("writing.toolbar.linkPrompt")}</span>
@@ -67,11 +75,22 @@ export function LinkUrlDialog({
             />
           </label>
           <div className="dialog__actions">
+            {editing && onRemove ? (
+              <button
+                type="button"
+                className="button--danger"
+                onClick={onRemove}
+              >
+                {t("writing.toolbar.linkRemove")}
+              </button>
+            ) : null}
             <button type="button" onClick={onCancel}>
               {t("common.cancel")}
             </button>
             <button type="submit" disabled={!href.trim()}>
-              {t("writing.toolbar.linkApply")}
+              {editing
+                ? t("writing.toolbar.linkUpdate")
+                : t("writing.toolbar.linkApply")}
             </button>
           </div>
         </form>

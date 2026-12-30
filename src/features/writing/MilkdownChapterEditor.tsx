@@ -19,8 +19,8 @@ import {
   toggleEmphasisCommand,
   toggleLinkCommand,
   toggleStrongCommand,
+  updateLinkCommand,
   wrapInHeadingCommand,
-  wrapInBlockquoteCommand,
   wrapInBulletListCommand,
   wrapInOrderedListCommand,
 } from "@milkdown/kit/preset/commonmark";
@@ -84,6 +84,11 @@ import {
   insertImageBlockNode,
   resolveImageBlockAtDom,
 } from "./milkdownImageSupport";
+import {
+  findLinkAroundSelection,
+  selectLinkRange,
+} from "./milkdownLinkSupport";
+import { openExternalUrl } from "../../services/appData";
 import {
   collectTextMatches,
   nextMatchIndex,
@@ -164,7 +169,11 @@ function MilkdownInner({
   /** Hide the floating chip while the context menu is open. */
   const contextMenuOpenRef = useRef(false);
   const [contextMenuOpen, setContextMenuOpen] = useState(false);
-  const [linkDialogOpen, setLinkDialogOpen] = useState(false);
+  const [linkDialog, setLinkDialog] = useState<{
+    open: boolean;
+    href: string;
+    editing: boolean;
+  }>({ open: false, href: "https://", editing: false });
   const [findOpen, setFindOpen] = useState(false);
   const [findMode, setFindMode] = useState<"find" | "replace">("find");
   const [findQuery, setFindQuery] = useState("");
@@ -998,17 +1007,7 @@ function MilkdownInner({
         <button
           type="button"
           disabled={!commandsEnabled}
-          onClick={() =>
-            runCommand((editor) =>
-              editor.action(callCommand(wrapInBlockquoteCommand.key)),
-            )
-          }
-        >
-          {translate("writing.toolbar.quote")}
-        </button>
-        <button
-          type="button"
-          disabled={!commandsEnabled}
+          title={translate("writing.toolbar.codeHint")}
           onClick={() =>
             runCommand((editor) => editor.action(callCommand(createCodeBlockCommand.key)))
           }
@@ -1018,7 +1017,24 @@ function MilkdownInner({
         <button
           type="button"
           disabled={!commandsEnabled}
-          onClick={() => setLinkDialogOpen(true)}
+          title={translate("writing.toolbar.linkToolbarHint")}
+          onClick={() => {
+            let href = "https://";
+            let editing = false;
+            const editor = get();
+            if (editor && !loading) {
+              editor.action((ctx) => {
+                const view = ctx.get(editorViewCtx);
+                const hit = findLinkAroundSelection(view);
+                if (hit) {
+                  selectLinkRange(view, hit);
+                  href = hit.href || "https://";
+                  editing = true;
+                }
+              });
+            }
+            setLinkDialog({ open: true, href, editing });
+          }}
         >
           {translate("writing.toolbar.link")}
         </button>
@@ -1118,14 +1134,65 @@ function MilkdownInner({
           {imageError}
         </p>
       ) : null}
-      {linkDialogOpen ? (
+      {linkDialog.open ? (
         <LinkUrlDialog
-          onCancel={() => setLinkDialogOpen(false)}
+          initialHref={linkDialog.href}
+          editing={linkDialog.editing}
+          onCancel={() =>
+            setLinkDialog({ open: false, href: "https://", editing: false })
+          }
+          onRemove={() => {
+            setLinkDialog({ open: false, href: "https://", editing: false });
+            runCommand((editor) => {
+              editor.action((ctx) => {
+                const view = ctx.get(editorViewCtx);
+                const hit = findLinkAroundSelection(view);
+                if (hit) {
+                  selectLinkRange(view, hit);
+                }
+              });
+              editor.action(callCommand(toggleLinkCommand.key));
+            });
+            notifyEditActivity();
+          }}
           onSubmit={(href) => {
-            setLinkDialogOpen(false);
-            runCommand((editor) =>
-              editor.action(callCommand(toggleLinkCommand.key, { href })),
-            );
+            const editing = linkDialog.editing;
+            setLinkDialog({ open: false, href: "https://", editing: false });
+            runCommand((editor) => {
+              if (editing) {
+                editor.action((ctx) => {
+                  const view = ctx.get(editorViewCtx);
+                  const hit = findLinkAroundSelection(view);
+                  if (hit) {
+                    selectLinkRange(view, hit);
+                  }
+                });
+                editor.action(callCommand(updateLinkCommand.key, { href }));
+                return;
+              }
+              let insertedAsText = false;
+              editor.action((ctx) => {
+                const view = ctx.get(editorViewCtx);
+                const { from, empty } = view.state.selection;
+                const linkType = view.state.schema.marks.link;
+                if (empty && linkType) {
+                  const tr = view.state.tr
+                    .insertText(href, from)
+                    .addMark(
+                      from,
+                      from + href.length,
+                      linkType.create({ href, title: null }),
+                    );
+                  view.dispatch(tr.scrollIntoView());
+                  view.focus();
+                  insertedAsText = true;
+                }
+              });
+              if (!insertedAsText) {
+                editor.action(callCommand(toggleLinkCommand.key, { href }));
+              }
+            });
+            notifyEditActivity();
           }}
         />
       ) : null}
@@ -1160,6 +1227,26 @@ function MilkdownInner({
       <div
         className="milkdown-chapter__surface"
         aria-busy={lockedChrome && !disabled ? true : undefined}
+        onClick={(event) => {
+          if (!(event.ctrlKey || event.metaKey)) {
+            return;
+          }
+          const target = event.target;
+          if (!(target instanceof Element)) {
+            return;
+          }
+          const anchor = target.closest("a[href]");
+          if (!(anchor instanceof HTMLAnchorElement)) {
+            return;
+          }
+          const href = anchor.getAttribute("href")?.trim() ?? "";
+          if (!href || href.startsWith("#")) {
+            return;
+          }
+          event.preventDefault();
+          event.stopPropagation();
+          void openExternalUrl(href).catch(() => undefined);
+        }}
       >
         <Milkdown />
       </div>

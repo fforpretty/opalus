@@ -723,7 +723,8 @@ export const zhHans: Record<MessageKey, string> = {
   "agent.workspace.submitting": "处理中",
   "agent.workspace.cancel": "停止",
   "agent.workspace.cancelAria": "停止当前 Agent 任务",
-  "agent.import.attachFile": "附加文件",
+  "agent.import.attachFile": "附加文件或图片",
+  "agent.import.attachFilter": "文件与图片",
   "agent.import.clear": "移除",
   "agent.import.chipPreview": "导入 · {label} · {chars} 字",
   "agent.import.ariaChip": "已附加导入：{label}",
@@ -1106,8 +1107,9 @@ export const zhHans: Record<MessageKey, string> = {
   "writing.toolbar.strike": "删除线",
   "writing.toolbar.bullets": "无序列表",
   "writing.toolbar.numbers": "有序列表",
-  "writing.toolbar.quote": "引用",
   "writing.toolbar.code": "代码",
+  "writing.toolbar.codeHint":
+    "插入代码块（等宽字体底色）。空段上点一下即可开始输入。",
   "writing.toolbar.link": "链接",
   "writing.toolbar.table": "表格",
   "writing.toolbar.tableHint":
@@ -1127,8 +1129,15 @@ export const zhHans: Record<MessageKey, string> = {
   "writing.imageBlock.exportFilter": "图片",
   "writing.imageBlock.exportDefaultName": "插图",
   "writing.imageBlock.exportFailed": "无法导出该图片。请检查保存路径后重试。",
+  "writing.toolbar.linkToolbarHint":
+    "先选中文字再点；已有链接可编辑或取消。Ctrl+单击在浏览器中打开。",
+  "writing.toolbar.linkEditTitle": "编辑链接",
+  "writing.toolbar.linkHint":
+    "写入 https:// 地址。正文里用 Ctrl+单击打开链接。",
   "writing.toolbar.linkPrompt": "链接地址",
   "writing.toolbar.linkApply": "插入链接",
+  "writing.toolbar.linkUpdate": "更新链接",
+  "writing.toolbar.linkRemove": "取消链接",
 
   "writing.leave.title": "未保存的更改",
   "writing.leave.description":

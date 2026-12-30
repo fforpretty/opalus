@@ -419,36 +419,42 @@ export const AgentWorkspace = forwardRef<
     return applyTextAttachResult(tryAttachText(sessionId, input));
   }
 
-  async function attachImportFile(): Promise<void> {
-    setImportAttachBusy(true);
+  function fileExtension(path: string): string {
+    const base = path.replace(/\\/g, "/").split("/").pop() ?? "";
+    const dot = base.lastIndexOf(".");
+    return dot >= 0 ? base.slice(dot + 1).toLowerCase() : "";
+  }
+
+  function isAgentImagePath(path: string): boolean {
+    return ["png", "jpg", "jpeg", "webp", "gif"].includes(fileExtension(path));
+  }
+
+  function isAgentImportPath(path: string): boolean {
+    return ["txt", "md", "markdown", "docx", "pdf"].includes(
+      fileExtension(path),
+    );
+  }
+
+  async function stageImageFromPath(path: string): Promise<boolean> {
+    if (stagedImagesRef.current.length >= MAX_AGENT_STAGED_IMAGES) {
+      setImageAttachError(t("agent.image.maxReached"));
+      return false;
+    }
     try {
-      const selected = await open({
-        multiple: false,
-        filters: [
-          {
-            name: t("writing.import.fileFilter"),
-            extensions: ["txt", "md", "markdown", "docx", "pdf"],
-          },
-        ],
-      });
-      if (selected === null) {
-        return;
-      }
-      const path = Array.isArray(selected) ? selected[0] : selected;
-      if (!path) {
-        return;
-      }
-      if (stagedImport) {
-        void importDiscard(stagedImport.id).catch(() => undefined);
-      }
-      const view = await importParsePath(path);
-      setStagedImport(view);
+      const view = await agentStageImageFromPath(path);
+      const payload = await agentGetStagedImage(view.id);
+      setStagedImages((prev) => [
+        ...prev,
+        {
+          ...view,
+          previewUrl: journalImageDataUrl(payload),
+          dataBase64: payload.data_base64,
+        },
+      ]);
+      return true;
     } catch {
-      setAskError(
-        new AppError("VALIDATION", t("writing.import.parseFailed")),
-      );
-    } finally {
-      setImportAttachBusy(false);
+      setImageAttachError(t("agent.image.stageFailed"));
+      return false;
     }
   }
 
@@ -477,20 +483,28 @@ export const AgentWorkspace = forwardRef<
     return true;
   }
 
-  async function attachAgentImageFile(): Promise<void> {
+  /** One paperclip: documents for import staging, images for vision staging. */
+  async function attachComposerFiles(): Promise<void> {
     setImportAttachBusy(true);
     setImageAttachError(null);
     try {
-      if (stagedImagesRef.current.length >= MAX_AGENT_STAGED_IMAGES) {
-        setImageAttachError(t("agent.image.maxReached"));
-        return;
-      }
       const selected = await open({
         multiple: true,
         filters: [
           {
-            name: t("agent.image.fileFilter"),
-            extensions: ["png", "jpg", "jpeg", "webp", "gif"],
+            name: t("agent.import.attachFilter"),
+            extensions: [
+              "txt",
+              "md",
+              "markdown",
+              "docx",
+              "pdf",
+              "png",
+              "jpg",
+              "jpeg",
+              "webp",
+              "gif",
+            ],
           },
         ],
       });
@@ -500,33 +514,44 @@ export const AgentWorkspace = forwardRef<
       const paths = (Array.isArray(selected) ? selected : [selected]).filter(
         (path): path is string => typeof path === "string" && path.length > 0,
       );
-      let added = 0;
+      let importPath: string | null = null;
+      let imagesAdded = 0;
       for (const path of paths) {
-        if (stagedImagesRef.current.length + added >= MAX_AGENT_STAGED_IMAGES) {
-          setImageAttachError(t("agent.image.maxReached"));
-          break;
-        }
-        try {
-          const view = await agentStageImageFromPath(path);
-          const payload = await agentGetStagedImage(view.id);
-          setStagedImages((prev) => [
-            ...prev,
-            {
-              ...view,
-              previewUrl: journalImageDataUrl(payload),
-              dataBase64: payload.data_base64,
-            },
-          ]);
-          added += 1;
-        } catch {
-          setImageAttachError(t("agent.image.stageFailed"));
+        if (isAgentImagePath(path)) {
+          if (
+            stagedImagesRef.current.length + imagesAdded >=
+            MAX_AGENT_STAGED_IMAGES
+          ) {
+            setImageAttachError(t("agent.image.maxReached"));
+            continue;
+          }
+          if (await stageImageFromPath(path)) {
+            imagesAdded += 1;
+          }
+        } else if (isAgentImportPath(path)) {
+          importPath = path;
         }
       }
-      if (added > 0) {
+      if (importPath) {
+        if (stagedImport) {
+          void importDiscard(stagedImport.id).catch(() => undefined);
+        }
+        try {
+          const view = await importParsePath(importPath);
+          setStagedImport(view);
+        } catch {
+          setAskError(
+            new AppError("VALIDATION", t("writing.import.parseFailed")),
+          );
+        }
+      }
+      if (imagesAdded > 0) {
         setImageAttachError(null);
       }
     } catch {
-      setImageAttachError(t("agent.image.stageFailed"));
+      setAskError(
+        new AppError("VALIDATION", t("writing.import.parseFailed")),
+      );
     } finally {
       setImportAttachBusy(false);
     }
@@ -1944,22 +1969,9 @@ export const AgentWorkspace = forwardRef<
                 disabled={importAttachBusy}
                 title={t("agent.import.attachFile")}
                 aria-label={t("agent.import.attachFile")}
-                onClick={() => void attachImportFile()}
+                onClick={() => void attachComposerFiles()}
               >
                 <Icon name="paperclip" size={16} />
-              </button>
-              <button
-                type="button"
-                className="agent-composer__tool"
-                disabled={
-                  importAttachBusy ||
-                  stagedImages.length >= MAX_AGENT_STAGED_IMAGES
-                }
-                title={t("agent.image.attach")}
-                aria-label={t("agent.image.attach")}
-                onClick={() => void attachAgentImageFile()}
-              >
-                <Icon name="image" size={16} />
               </button>
               {askLoading ? (
                 <button

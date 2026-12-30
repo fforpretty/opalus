@@ -49,6 +49,27 @@ fn seed_custom_type(connection: &Connection, project_id: &str, name: &str) -> St
 }
 
 #[test]
+fn create_copies_summary_into_empty_content() {
+    let connection = setup();
+    let project_id = seed_project(&connection, "Novel");
+
+    let created = knowledge_entry_service::create_knowledge_entry(
+        &connection,
+        CreateKnowledgeEntryInput {
+            project_id: project_id.clone(),
+            type_id: character_type_id(&connection, &project_id),
+            name: "林澄".to_string(),
+            summary: Some("雨夜入城的少年主角。".to_string()),
+            content: None,
+            custom_fields: Some(r#"{"age":"17"}"#.to_string()),
+        },
+    )
+    .expect("create");
+    assert_eq!(created.content, "雨夜入城的少年主角。");
+    assert_eq!(created.summary, "雨夜入城的少年主角。");
+}
+
+#[test]
 fn knowledge_entry_crud_round_trip() {
     let connection = setup();
     let project_id = seed_project(&connection, "Novel");

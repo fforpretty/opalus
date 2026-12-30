@@ -67,6 +67,28 @@ pub fn open_feedback_url() -> Result<(), CommandError> {
     Ok(())
 }
 
+/// Open a user-chosen http(s) URL in the system browser (chapter links, etc.).
+#[tauri::command]
+pub fn open_external_url(url: String) -> Result<(), CommandError> {
+    let trimmed = url.trim();
+    let parsed = url::Url::parse(trimmed).map_err(|_| {
+        AppError::Validation("link URL is not valid".to_string())
+    })?;
+    match parsed.scheme() {
+        "http" | "https" => {}
+        other => {
+            return Err(AppError::Validation(format!(
+                "unsupported link scheme: {other}; use http or https"
+            ))
+            .into());
+        }
+    }
+    open::that(trimmed).map_err(|error| {
+        AppError::Internal(format!("Failed to open link in the browser: {error}"))
+    })?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::{AppDataInfo, FEEDBACK_URL};

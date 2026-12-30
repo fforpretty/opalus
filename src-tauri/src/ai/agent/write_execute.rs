@@ -2552,6 +2552,8 @@ mod tests {
         let entry_id = exec.payload["entry_id"].as_str().unwrap();
         let entry = knowledge_entry_service::get_knowledge_entry(&conn, entry_id).unwrap();
         assert_eq!(entry.summary, "主角");
+        // UI 摘要 binds to content; summary-only Agent writes are copied into content.
+        assert_eq!(entry.content, "主角");
         assert!(entry.custom_fields.contains("personality"));
         assert!(entry.custom_fields.contains("冷静"));
     }
