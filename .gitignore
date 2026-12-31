@@ -78,3 +78,6 @@ latest.json
 *.sqlite-shm
 *.opbackup
 /user-data/
+
+# Local sample / scratch manuscripts — do not publish
+testdata/
