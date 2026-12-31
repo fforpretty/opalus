@@ -1,7 +1,7 @@
 # OPALUS — Architecture Decisions
 
 **Version:** 0.4  
-**Status:** Through Phase 5.4 (AI MVP Q&A); Phase 7 Agent ADRs (028–031); ADR-028/029 revised 7-C-B4 (Global Agent); UI contract ADR-027; ADR-033 chapter attach; proprietary product ADR-040; auto-update ADR-044; chapter body illustrations ADR-046
+**Status:** Through Phase 5.4 (AI MVP Q&A); Phase 7 Agent ADRs (028–031); ADR-028/029 revised 7-C-B4 (Global Agent); UI contract ADR-027; ADR-033 chapter attach; open-source GPL-3.0 ADR-047 (supersedes proprietary ADR-040); auto-update ADR-044; chapter body illustrations ADR-046
 
 This file records choices that other documents depend on. Update it when a decision changes. Do not treat it as a backlog of features.
 
@@ -943,21 +943,11 @@ A Proposal is a **user-visible intent to mutate**, not a mutation — used for D
 
 ## ADR-040 — Proprietary (closed-source) product
 
-**Status:** Accepted (distribution / brand status clarified 2026-12-30).
+**Status:** Superseded by ADR-047 (2026-12-31).
 
-**Decision:**
+**Decision (historical):** OPALUS was treated as a proprietary, closed-source desktop product with private source access, no external PRs, and a free-binary / no-resale policy for Early Access installers.
 
-1. OPALUS is a **proprietary** desktop product. Source code is not open-source and is not licensed under MIT or any OSI-approved license.
-2. Public distribution is **direct only**: installers, updater manifests, and release notes via **OPALUS-Releases** (or equivalent) and the official site. The application source repository is private and access-controlled.
-3. OPALUS is **not** published through Microsoft Store, Steam, or other app-store channels in the current product stage. Store listing is out of scope unless a future ADR revises this.
-4. In-app Early Access feedback links to the public Releases Issues channel—not the private source repository.
-5. External pull requests and community source contributions are not accepted.
-6. Product, README, and user docs must not claim open-source status or invite public code contributions.
-7. Third-party OSS used in builds is attributed in repository `THIRD_PARTY_NOTICES.md` (regenerate via `npm run licenses:notices`). `package.json` uses `"license": "UNLICENSED"`; Cargo package uses `LicenseRef-OPALUS-Proprietary` with `publish = false`. About shows a short proprietary notice without linking the private source tree for end users.
-8. Product name and brand marks under `assets/brand/` are **proprietary identity assets**. They are **not** registered trademarks at this time. Docs and UI must not use **®** for OPALUS branding; unregistered product use for Early Access packaging and marketing is intentional. Trademark registration may be pursued later without blocking direct distribution.
-9. Official Early Access binaries are **free of charge** for personal use. **Selling or paid redistribution** of OPALUS (installers, updates, or copies) is **not allowed**. State this in `LICENSE`, Settings → About legal text, and README License—not as hero/marketing copy. Optional third-party AI/cloud fees are the user’s, not OPALUS product fees.
-
-**Why:** Closed-source ownership and safety require removing MIT/contribution language and avoiding public pointers to the private source repo. Dependency attribution still belongs in-tree for compliance. Direct Releases distribution matches the current go-to-market; overstating registered-trademark status would mislead maintainers and users. A quiet free / no-resale policy avoids paid-mirror confusion without turning “free” into a promotional headline.
+**Why superseded:** Product direction moved to public source under GPL-3.0 while keeping brand identity assets proprietary (see ADR-047).
 
 ---
 
@@ -1056,4 +1046,22 @@ A Proposal is a **user-visible intent to mutate**, not a mutation — used for D
 7. **Agent vision (paste / file):** Users may paste or pick up to **3** images per turn into the Agent composer. Bytes live in an ephemeral in-memory staging store (TTL ~1h; not `media_assets`, not project backup). On send, the Agent user message uses OpenAI multimodal `image_url` data URLs, and a copy is kept on the journal `user_message.images` for transcript thumbnails and right-click export (persists with `agent_chat_sessions`). This does **not** write images into chapter content.
 
 **Why:** Writers need in-chapter figures that survive backup without a second store, while keeping Markdown portable. Agent image analysis is an explicit attach gesture, separate from chapter illustration storage.
+
+---
+
+## ADR-047 — Open source under GPL-3.0
+
+**Status:** Accepted (2026-12-31). Supersedes ADR-040.
+
+**Decision:**
+
+1. OPALUS application source is licensed under the **GNU General Public License version 3 only** (`GPL-3.0-only`). See repository root [`LICENSE`](../LICENSE).
+2. The source repository is intended to be **public**. Community contributions are welcome under the same GPL-3.0 terms; see [`CONTRIBUTING.md`](../CONTRIBUTING.md).
+3. Public binary distribution remains **direct**: installers, updater manifests, and release notes via **OPALUS-Releases** (or equivalent) and [opalus.ink](https://opalus.ink). App-store listing stays out of scope unless a future ADR revises this.
+4. Official Early Access installers may still be offered **free of charge**. GPL-3.0 nevertheless permits others to redistribute (including for a fee) when they comply with the GPL; do not document a “no resale of the software” ban.
+5. Product name and marks under [`assets/brand/`](../assets/brand/) are **proprietary identity assets** and are **not** licensed under the GPL. Docs and UI must not use **®** for OPALUS branding while marks remain unregistered. Third-party forks must not present themselves as official OPALUS builds using those marks without permission.
+6. Third-party OSS used in builds stays attributed in [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) (`npm run licenses:notices`). `package.json` uses `"license": "GPL-3.0-only"`; Cargo package uses `license = "GPL-3.0-only"` (crates.io publish may remain `false`).
+7. Settings → About, README License sections, and site footers state GPL-3.0, copyright holder, and the brand reservation—not closed-source language.
+
+**Why:** Open collaboration and inspectable local-first software align with the product’s user-owned data story. GPL-3.0 keeps derivatives share-alike. Separating brand rights prevents trademark-style confusion while the code is free.
 

@@ -24,7 +24,7 @@ Your writing and knowledge live in a **local SQLite database** on your machine. 
 
 OPALUS is **not** an AI novel generator and **not** a cloud collaboration product. There is **no** separate Ask AI header dialog; Q&A and search live in the **Agent** panel.
 
-Release notes: [`RELEASE_NOTES.md`](./RELEASE_NOTES.md). OPALUS is proprietary; third-party OSS attribution for builds lives in the source tree as [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md) (maintainers).
+Release notes: [`RELEASE_NOTES.md`](./RELEASE_NOTES.md). OPALUS application source is GPL-3.0-only (see [`LICENSE`](../../LICENSE)); third-party OSS attribution for builds lives in [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md).
 
 ---
 

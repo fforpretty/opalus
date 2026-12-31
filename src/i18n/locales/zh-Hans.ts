@@ -512,7 +512,7 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.about.focusValue": "小说写作与知识工作区",
   "settings.about.legal.title": "许可",
   "settings.about.legal.body":
-    "OPALUS 为专有软件。© 2026 深圳市盐田区蛋白石软件开发工作室。保留所有权利。官方 Early Access 对个人使用免费；禁止售卖或以收费方式再分发。自行接入的 AI / 云服务费用另计。构建中包含第三方开源组件；维护者在源码树的 THIRD_PARTY_NOTICES.md 中维护归属清单。",
+    "OPALUS 应用源码以 GPL-3.0-only 授权。© 2026 深圳市盐田区蛋白石软件开发工作室。官方 Early Access 安装包仍免费提供。自行接入的 AI / 云服务费用另计。产品名与标志由工作室保留，不得用于非官方产品的商标式使用。详见源码仓库 LICENSE 与 THIRD_PARTY_NOTICES.md。",
   "settings.about.update.checkOnStartup": "启动时检查更新",
   "settings.about.update.checkOnStartupHint":
     "开启后，启动数秒会安静检查 OPALUS-Releases。下载前仍需你确认。",

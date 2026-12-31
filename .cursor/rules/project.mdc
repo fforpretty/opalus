@@ -15,7 +15,7 @@ application for individual writers.
 # Product Principles
 - Canonical “will not” brake pad: `docs/PRODUCT_MANIFESTO.md`.
 - Core writing and knowledge work without requiring network or an account.
-- Proprietary product; user-owned local data.
+- Open source under GPL-3.0 (ADR-047); brand marks reserved; user-owned local data.
 - AI providers must be replaceable.
 - User content changes must be visible; Agent WRITE changes are undoable.
   Destructive deletes (DANGER) require confirmation before execution.

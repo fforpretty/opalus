@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-**v0.7.8 Early Access** — 面向小说与长文作者的**专有闭源**桌面写作与知识工作台。
+**v0.7.8 Early Access** — 面向小说与长文作者的**开源**（GPL-3.0）桌面写作与知识工作台。
 
 OPALUS **不只是 Markdown 编辑器**。它把**长篇写作、世界观知识管理**与**AI 故事演绎**放在同一张 Windows 工作台上——数据默认留在你的电脑上。
 
@@ -10,7 +10,7 @@ OPALUS **不只是 Markdown 编辑器**。它把**长篇写作、世界观知识
   <img src="assets/brand/opalus-mark.png" alt="OPALUS 标志" width="128" />
 </p>
 
-**官网：** [opalus.ink](https://opalus.ink) · **下载：** [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases/latest)
+**官网：** [opalus.ink](https://opalus.ink) · **源码：** [fforpretty/opalus](https://github.com/fforpretty/opalus) · **下载：** [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases/latest)
 
 ## 你能得到什么（v0.7.8）
 
@@ -158,9 +158,9 @@ Cream Gallery 风格的界面布局示意。真实窗口细节可能略有差异
 | [`docs/user/TROUBLESHOOTING.md`](docs/user/TROUBLESHOOTING.md) | 安装、WebView2、SmartScreen、数据库、AI、备份/恢复 |
 | [`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md) | 明确的非目标与未完成项 |
 
-## 从源码构建（仅授权维护者）
+## 从源码构建
 
-OPALUS 为**专有闭源**软件。源码构建仅面向有仓库访问权限的授权维护者，不是公开分发途径。
+任何人都可以从本仓库构建 OPALUS。贡献指南见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 **技术栈：** React + TypeScript（Vite）· Tauri 2 + Rust + SQLite。
 
@@ -192,14 +192,14 @@ Rust 测试：在 `src-tauri/` 下执行 `cargo test --lib`。
 
 ## 缺陷与反馈
 
-- **缺陷 / Early Access 反馈：** 请使用 **[OPALUS-Releases Issues](https://github.com/fforpretty/OPALUS-Releases/issues)**。请写明 OPALUS 版本、Windows 版本与可复现步骤（脱敏）。**不要**附带 API Key 或私密书稿。
+- **缺陷 / Early Access 反馈：** 请使用 **[OPALUS-Releases Issues](https://github.com/fforpretty/OPALUS-Releases/issues)** 或本仓库 Issues。请写明 OPALUS 版本、Windows 版本与可复现步骤（脱敏）。**不要**附带 API Key 或私密书稿。
 - **安全相关：** 请私下联系维护者；切勿公开真实凭据。
-- **贡献：** 不接受外部 PR 与社区源码贡献。OPALUS 为闭源项目。
+- **贡献：** 欢迎按 [CONTRIBUTING.md](CONTRIBUTING.md) 提交 PR。贡献即表示同意以 GPL-3.0-only 授权你的改动。
 
 ## 许可证
 
-专有软件 — 见 [LICENSE](LICENSE)。保留所有权利。
+OPALUS **应用源码**以 **GNU General Public License v3.0 only** 授权 — 见 [LICENSE](LICENSE)。
 
-官方渠道的 Early Access 安装包对个人使用**免费**；**禁止售卖或以收费方式再分发 OPALUS**。你自行接入的 AI / 云服务费用与 OPALUS 无关。全文见 [LICENSE](LICENSE)。
+官方渠道（[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)）的 Early Access 安装包仍**免费提供**。你自行接入的 AI / 云服务费用与 OPALUS 无关。按 GPL-3.0 再分发须遵守该许可证。
 
-构建中使用的第三方开源组件清单见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)（可用 `npm run licenses:notices` 重新生成）。[`assets/brand/`](assets/brand/) 下品牌标识为专有产品形象资产；名称与标志**目前未注册商标**，详见该目录 README。
+构建中使用的第三方开源组件清单见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)（可用 `npm run licenses:notices` 重新生成）。[`assets/brand/`](assets/brand/) 下品牌名与标志仍由工作室保留专有使用权，**不得**用于非官方产品的商标式使用——详见该目录 README。名称与标志**目前未注册商标**。

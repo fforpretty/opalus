@@ -1,6 +1,7 @@
 # OPALUS — Third-party notices
 
-OPALUS application code is proprietary (see [`LICENSE`](./LICENSE)).
+OPALUS application code is licensed under the **GNU GPL v3** (see [`LICENSE`](./LICENSE)).
+Brand assets under [`assets/brand/`](./assets/brand/) remain proprietary identity marks (not GPL).
 This file lists **third-party open-source components** that may be included in builds.
 
 - Generated: 2026-12-29

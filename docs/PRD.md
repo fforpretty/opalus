@@ -2,11 +2,11 @@
 
 **Version:** 0.3  
 **Status:** Phase 5 Ask delivered; Phase 7 Global Agent direction (ADR-028–031; 7-C-B4)  
-**Project Type:** Proprietary Desktop Application
+**Project Type:** Open-source Desktop Application (GPL-3.0)
 
 ## 1. Product Overview
 
-OPALUS is a proprietary desktop writing and knowledge management application designed primarily for novelists and long-form writers.
+OPALUS is an open-source desktop writing and knowledge management application designed primarily for novelists and long-form writers.
 
 It provides a unified workspace for managing writing projects, organizing chapters, maintaining worldbuilding knowledge, and connecting written content with structured reference materials.
 
@@ -25,7 +25,7 @@ Help writers organize their creative work, preserve their ideas, and maintain co
 - Structured organization: Writing content and reference knowledge are managed together.
 - AI-assisted: AI helps users understand and manage their own creative materials.
 - Extensible: The application should support future plugins, integrations, and cloud services after the core product is stable.
-- Proprietary: Source and internals are closed; distribution is controlled by the project owners.
+- Open source: Application source is licensed under GPL-3.0-only (ADR-047); brand name and marks remain studio-reserved.
 
 ## 2. Target Users
 

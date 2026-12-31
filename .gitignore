@@ -20,13 +20,21 @@ experiments/
 *.swp
 *~
 
-# Env and secrets
+# Env and secrets (never commit real keys / signing material)
 .env
 .env.*
 !.env.example
 .secrets/
 *.key
 *.key.pub
+*.key.bak*
+*.key.pub.bak*
+*.password
+*.pem
+*.p12
+*.pfx
+credentials.json
+**/service_role*
 
 # Dependencies and build
 node_modules/
@@ -51,7 +59,16 @@ coverage/
 
 # Tauri
 src-tauri/target/
+src-tauri/gen/
 src-tauri/gen/schemas
+
+# Local release / updater artifacts (publish via OPALUS-Releases only)
+*.exe
+*.msi
+*.msix
+*.sig
+latest.json
+!docs/ops/latest.json.example
 
 # App data / local workspaces (never commit user worlds)
 *.opalus
@@ -59,4 +76,5 @@ src-tauri/gen/schemas
 *.sqlite-journal
 *.sqlite-wal
 *.sqlite-shm
+*.opbackup
 /user-data/

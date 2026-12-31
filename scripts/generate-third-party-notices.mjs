@@ -89,7 +89,8 @@ const generatedAt = new Date().toISOString().slice(0, 10);
 
 const body = `# OPALUS — Third-party notices
 
-OPALUS application code is proprietary (see [\`LICENSE\`](./LICENSE)).
+OPALUS application code is licensed under the **GNU GPL v3** (see [\`LICENSE\`](./LICENSE)).
+Brand assets under [\`assets/brand/\`](./assets/brand/) remain proprietary identity marks (not GPL).
 This file lists **third-party open-source components** that may be included in builds.
 
 - Generated: ${generatedAt}
@@ -103,7 +104,7 @@ Dual-licensed packages may be used under either listed option unless noted.
 ### Notes for maintainers
 
 - Prefer MIT / Apache-2.0 when choosing new dependencies.
-- Avoid GPL / AGPL dependencies in the distributed desktop binary.
+- Avoid AGPL or other licenses that conflict with the project’s GPL-3.0-only distribution model unless intentionally reviewed.
 - MPL-2.0 components (if any) must remain available in source form as required by MPL.
 - PDF export may embed fonts installed on the user’s Windows machine; those fonts are **not** redistributed by OPALUS (see user docs / Limitations).
 

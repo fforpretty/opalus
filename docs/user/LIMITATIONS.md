@@ -1,8 +1,8 @@
 # OPALUS —Current Limitations
 
-**Audience:** Early Access users and authorized maintainers.
+**Audience:** Early Access users and contributors.
 
-OPALUS **v0.7.8 Early Access** is a **proprietary desktop writing and project knowledge application** for Windows. A Windows x64 installer (`OPALUS_0.7.8_x64-setup.exe`) is distributed from **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)**. This is **not** a finished commercial product: there is **no Authenticode code signing**, and **no promise of production-grade support**. Optional in-app updates verify packages with Tauri ed25519 signatures (ADR-044). Optional Google Drive backup uploads encrypted `.opbackup` packages only. **OPALUS does not provide real-time cloud sync**; you restore those packages when you choose—devices do not stay in sync automatically. Source code is not publicly licensed or distributed.
+OPALUS **v0.7.8 Early Access** is an **open-source desktop writing and project knowledge application** for Windows (GPL-3.0-only). A Windows x64 installer (`OPALUS_0.7.8_x64-setup.exe`) is distributed from **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)**. This is **not** a finished commercial product: there is **no Authenticode code signing**, and **no promise of production-grade support**. Optional in-app updates verify packages with Tauri ed25519 signatures (ADR-044). Optional Google Drive backup uploads encrypted `.opbackup` packages only. **OPALUS does not provide real-time cloud sync**; you restore those packages when you choose—devices do not stay in sync automatically. Application source is licensed under GPL-3.0-only; see the repository [`LICENSE`](../../LICENSE).
 
 This document lists capabilities that are **out of scope or unfinished today**. Do not treat roadmap ideas elsewhere in the repository as shipped features.
 
@@ -11,14 +11,14 @@ This document lists capabilities that are **out of scope or unfinished today**. 
 ## Distribution and platforms
 
 - **Direct distribution only.** Installers and in-app updates come from **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases)** (linked from [opalus.ink](https://opalus.ink)). OPALUS is **not** listed on Microsoft Store, Steam, or other app stores in this release stage.
-- **Free for personal use; no resale.** Official Early Access binaries are free of charge; selling or paid redistribution of OPALUS is not allowed (see [`LICENSE`](../../LICENSE)). Third-party AI/cloud fees are separate.
+- **Official installers are free.** Official Early Access binaries from OPALUS-Releases are free of charge. Redistribution of GPL-licensed copies must follow GPL-3.0 (see [`LICENSE`](../../LICENSE)). Third-party AI/cloud fees are separate.
 - **No Authenticode / EV code signing.** Windows SmartScreen may warn on first run of a setup EXE (including after an in-app update installs a new unsigned installer).
 - **In-app updates** (when the installed build includes the updater): check on startup (optional) or from Settings → About; download only after you confirm. Packages are verified with an ed25519 public key embedded in the app. Updates require network access to OPALUS-Releases.
 - Builds **without** the updater plugin cannot self-update; install a containing release manually once.
 - **No MSI / MSIX** packages.
 - **No macOS or Linux** distribution packages in this release stage.
-- Building from source is limited to authorized maintainers with repository access; it is not a public distribution path.
-- **Brand / identity:** the product name and mark are proprietary identity assets used in Early Access packaging; they are **not** registered trademarks at this time (do not treat docs or UI as claiming ®). See [`assets/brand/README.md`](../../assets/brand/README.md).
+- Building from source is supported for anyone; see [CONTRIBUTING.md](../../CONTRIBUTING.md). Official Windows installers remain the recommended path for most users.
+- **Brand / identity:** the product name and mark remain studio-reserved identity assets (not licensed for trademark-style use on non-official products); they are **not** registered trademarks at this time (do not treat docs or UI as claiming ®). See [`assets/brand/README.md`](../../assets/brand/README.md).
 
 ## Cloud, accounts, and collaboration
 

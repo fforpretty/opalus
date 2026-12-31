@@ -1,6 +1,6 @@
 # OPALUS brand assets
 
-These files are **proprietary product identity assets** of OPALUS. They are not open source and are **not** licensed for standalone redistribution, modification for third-party products, or use as branding for non-OPALUS products.
+OPALUS **application source** is licensed under **GPL-3.0-only** (see repository [`LICENSE`](../../LICENSE)). This directory is **separate**: these files are **studio-reserved product identity assets** and are **not** licensed under the GPL. They are **not** licensed for standalone redistribution, modification for third-party products, trademark-style use on non-official products, or branding forks as official OPALUS.
 
 ## Status (current)
 
@@ -28,4 +28,4 @@ Additional derived marks used by the app live under [`src/assets/brand/`](../../
 - Do not place these assets in public icon libraries or third-party themes without a written brand license from OPALUS.
 - Screenshots that include the mark in normal product UI are fine for reviews and Early Access feedback.
 
-See repository [`LICENSE`](../../LICENSE) for software terms. Brand asset copyright and product-identity claims are separate from third-party OSS notices in `THIRD_PARTY_NOTICES.md`.
+See repository [`LICENSE`](../../LICENSE) for GPL software terms. Brand asset copyright and product-identity claims remain reserved and are separate from both the GPL grant and third-party OSS notices in `THIRD_PARTY_NOTICES.md`.

@@ -301,7 +301,7 @@ opalus/
 │   └── Cargo.toml
 ├── tests/
 ├── README.md
-├── LICENSE          # proprietary; not open-source (ADR-040)
+├── LICENSE          # GPL-3.0-only (ADR-047); brand assets separately reserved
 └── .gitignore
 ```
 

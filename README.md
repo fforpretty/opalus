@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-**v0.7.8 Early Access** — a **proprietary** desktop writing and knowledge workspace for novelists and long-form writers.
+**v0.7.8 Early Access** — an **open-source** (GPL-3.0) desktop writing and knowledge workspace for novelists and long-form writers.
 
 OPALUS is **not just a Markdown editor**. It brings **long-form writing**, **worldbuilding knowledge**, and **AI-assisted story play** into one Windows workbench—with your data local by default.
 
@@ -10,7 +10,7 @@ OPALUS is **not just a Markdown editor**. It brings **long-form writing**, **wor
   <img src="assets/brand/opalus-mark.png" alt="OPALUS mark" width="128" />
 </p>
 
-**Site:** [opalus.ink](https://opalus.ink) · **Downloads:** [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases/latest)
+**Site:** [opalus.ink](https://opalus.ink) · **Source:** [fforpretty/opalus](https://github.com/fforpretty/opalus) · **Downloads:** [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases/latest)
 
 ## What you get (v0.7.8)
 
@@ -158,9 +158,9 @@ Internal product brake pad — what OPALUS **will not** become: [`docs/PRODUCT_M
 | [`docs/user/TROUBLESHOOTING.md`](docs/user/TROUBLESHOOTING.md) | Install, WebView2, SmartScreen, database, AI, backup/restore |
 | [`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md) | Explicit non-goals and unfinished areas |
 
-## Build from source (authorized maintainers only)
+## Build from source
 
-OPALUS is **proprietary**. Source builds are for authorized maintainers with repository access—not a public distribution path.
+Anyone can build OPALUS from this repository. See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
 
 **Stack:** React + TypeScript (Vite) · Tauri 2 + Rust + SQLite.
 
@@ -192,14 +192,14 @@ Rust tests: `cargo test --lib` from `src-tauri/`.
 
 ## Bug reports and feedback
 
-- **Bugs / Early Access feedback:** use **[OPALUS-Releases Issues](https://github.com/fforpretty/OPALUS-Releases/issues)**. Include OPALUS version, Windows version, and redacted steps. Do **not** attach API keys or private manuscripts.
+- **Bugs / Early Access feedback:** use **[OPALUS-Releases Issues](https://github.com/fforpretty/OPALUS-Releases/issues)** or this repository’s Issues. Include OPALUS version, Windows version, and redacted steps. Do **not** attach API keys or private manuscripts.
 - **Security-sensitive reports:** contact the maintainers privately; never post live credentials.
-- **Contributions:** external pull requests and community source contributions are **not** accepted. OPALUS is closed-source.
+- **Contributions:** pull requests are welcome under [CONTRIBUTING.md](CONTRIBUTING.md). By contributing you agree your changes are licensed under GPL-3.0-only.
 
 ## License
 
-Proprietary — see [LICENSE](LICENSE). All rights reserved.
+OPALUS application source code is licensed under the **GNU General Public License v3.0 only** — see [LICENSE](LICENSE).
 
-Early Access installers from the official channel are **free of charge** for personal use; **selling or paid redistribution of OPALUS is not allowed**. Optional third-party AI/cloud fees are yours. Full terms: [LICENSE](LICENSE).
+Official Early Access installers from [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases) remain **free of charge**. Optional third-party AI/cloud fees are yours. Redistribution of GPL-licensed copies must follow GPL-3.0.
 
-Third-party open-source components used in builds are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) (regenerate with `npm run licenses:notices`). Brand assets under [`assets/brand/`](assets/brand/) are proprietary product identity; the name and marks are **not** registered trademarks at this time—see that folder’s README.
+Third-party open-source components used in builds are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) (regenerate with `npm run licenses:notices`). Brand assets under [`assets/brand/`](assets/brand/) (product name and marks) remain studio-reserved identity and are **not** licensed for trademark-style use on non-official products—see that folder’s README. The name and marks are **not** registered trademarks at this time.

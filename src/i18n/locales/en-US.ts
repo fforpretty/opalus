@@ -559,7 +559,7 @@ export const enUS = {
     "Novel writing and knowledge workspace",
   "settings.about.legal.title": "License",
   "settings.about.legal.body":
-    "OPALUS is proprietary software. © 2026 深圳市盐田区蛋白石软件开发工作室. All rights reserved. Official Early Access builds are free of charge for personal use; selling or paid redistribution is not allowed. Optional third-party AI or cloud fees are separate. Builds include third-party open-source components; maintainers keep the attribution list in THIRD_PARTY_NOTICES.md in the source tree.",
+    "OPALUS application source is licensed under GPL-3.0-only. © 2026 深圳市盐田区蛋白石软件开发工作室. Official Early Access builds remain free of charge. Optional third-party AI or cloud fees are separate. Product name and marks are studio-reserved and not licensed for trademark-style use on non-official products. See LICENSE and THIRD_PARTY_NOTICES.md in the source repository.",
   "settings.about.update.checkOnStartup": "Check for updates on startup",
   "settings.about.update.checkOnStartupHint":
     "When on, OPALUS quietly checks OPALUS-Releases a few seconds after launch. You still confirm before any download.",
