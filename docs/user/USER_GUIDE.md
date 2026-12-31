@@ -4,7 +4,7 @@
 
 Virelai is a **desktop writing and project knowledge application**. You organize novels (or other long-form work) with volumes and chapters, keep worldbuilding in a project knowledge base, and optionally use the docked **Agent** rail with materials grounded in **saved** project content.
 
-This guide describes **behavior that exists in Virelai v0.7.8 Early Access**. See [`LIMITATIONS.md`](./LIMITATIONS.md) for what is out of scope.
+This guide describes **behavior that exists in Virelai v0.7.9 Early Access**. See [`LIMITATIONS.md`](./LIMITATIONS.md) for what is out of scope.
 
 ---
 
@@ -34,10 +34,10 @@ Release notes: [`RELEASE_NOTES.md`](./RELEASE_NOTES.md). Virelai application sou
 
 Virelai is distributed **directly** via [GitHub Releases](https://github.com/fforpretty/virelai/releases) and [opalus.ink](https://opalus.ink). It is **not** listed on Microsoft Store or other app stores.
 
-When a **v0.7.8** Release is published on [GitHub Releases](https://github.com/fforpretty/virelai/releases):
+When a **v0.7.9** Release is published on [GitHub Releases](https://github.com/fforpretty/virelai/releases):
 
 1. Open the **[GitHub Releases](https://github.com/fforpretty/virelai/releases)** page.
-2. Download **`OPALUS_0.7.8_x64-setup.exe`** (Windows x64).
+2. Download **`Virelai_0.7.9_x64-setup.exe`** (Windows x64).
 3. Run the installer.
 
 **SmartScreen (unsigned installer):** Virelai Early Access builds are **not code-signed**. Windows may show **“Windows protected your PC—*. If you downloaded the file from the official [GitHub Releases](https://github.com/fforpretty/virelai/releases) page, you can choose **More info** →**Run anyway**. Do not run installers from unknown mirrors.

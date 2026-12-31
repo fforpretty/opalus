@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-**v0.7.8 Early Access** — 面向小说与长文作者的**开源**（GPL-3.0）桌面写作与知识工作台。
+**v0.7.9 Early Access** — 面向小说与长文作者的**开源**（GPL-3.0）桌面写作与知识工作台。
 
 Virelai **不只是 Markdown 编辑器**。它把**长篇写作、世界观知识管理**与**AI 故事演绎**放在同一张 Windows 工作台上——数据默认留在你的电脑上。
 
@@ -12,7 +12,7 @@ Virelai **不只是 Markdown 编辑器**。它把**长篇写作、世界观知�
 
 **官网：** [opalus.ink](https://opalus.ink) · **源码：** [fforpretty/virelai](https://github.com/fforpretty/virelai) · **下载：** [GitHub Releases](https://github.com/fforpretty/virelai/releases/latest)
 
-## 你能得到什么（v0.7.8）
+## 你能得到什么（v0.7.9）
 
 | 模块 | 作用 |
 |------|------|
@@ -27,22 +27,22 @@ Virelai **不只是 Markdown 编辑器**。它把**长篇写作、世界观知�
 
 ## 产品界面示意
 
-Cream Gallery 风格的界面布局示意。真实窗口细节可能略有差异；有实机截图后可替换 [`docs/marketing/screenshots/`](docs/marketing/screenshots/) 下同名文件。
+Cream Gallery 风格的界面布局示意。真实窗口细节可能略有差异。
 
 | 写作 | 知识库 |
 |:--:|:--:|
-| ![写作](docs/marketing/screenshots/01-writing.svg) | ![知识库](docs/marketing/screenshots/02-knowledge.svg) |
+| ![写作](site/media/screenshots/01-writing.png) | ![知识库](site/media/screenshots/02-knowledge.png) |
 | **Agent** | **故事演绎（角色扮演）** |
-| ![Agent](docs/marketing/screenshots/03-agent.svg) | ![演绎](docs/marketing/screenshots/04-simulation.svg) |
+| ![Agent](site/media/screenshots/03-agent.png) | ![演绎](site/media/screenshots/04-simulation.png) |
 
 <p align="center">
-  <img src="docs/marketing/screenshots/05-backup.svg" alt="备份说明" width="720" />
+  <img src="site/media/screenshots/05-backup.png" alt="备份说明" width="720" />
 </p>
 
 ## 状态（Early Access）
 
-- **Virelai v0.7.8 Early Access**，面向 **Windows x64**
-- 安装包（当前已发布资源文件名）：`OPALUS_0.7.8_x64-setup.exe`（请从 **[GitHub Releases](https://github.com/fforpretty/virelai/releases)** 下载；官网 [opalus.ink](https://opalus.ink) 亦提供入口）。更名后的新构建产物为 `Virelai_<ver>_x64-setup.exe`。
+- **Virelai v0.7.9 Early Access**，面向 **Windows x64**
+- 安装包：`Virelai_0.7.9_x64-setup.exe`（请从 **[GitHub Releases](https://github.com/fforpretty/virelai/releases)** 下载；官网 [opalus.ink](https://opalus.ink) 亦提供入口）
 - **仅直接分发** — 不上架 Microsoft Store 或其他应用商店
 - **尚无 Authenticode 代码签名** — 首次运行可能触发 Windows SmartScreen
 - **应用内更新**经 GitHub Releases（`latest.json` + ed25519 校验）
@@ -100,8 +100,8 @@ Cream Gallery 风格的界面布局示意。真实窗口细节可能略有差异
 
 ## 安装（Windows x64）
 
-1. 打开 **[GitHub Releases 最新版](https://github.com/fforpretty/virelai/releases/latest)**（或 **v0.7.8** Release）。
-2. 下载 **`OPALUS_0.7.8_x64-setup.exe`**。
+1. 打开 **[GitHub Releases 最新版](https://github.com/fforpretty/virelai/releases/latest)**（或 **v0.7.9** Release）。
+2. 下载 **`Virelai_0.7.9_x64-setup.exe`**。
 3. 运行安装程序。若出现 **SmartScreen**，仅在确认来自官方 Release 时选择 **更多信息** → **仍要运行**。
 4. 首次启动会在 `%APPDATA%\com.opalus.app\` 下创建本地数据库。
 
@@ -141,9 +141,9 @@ Cream Gallery 风格的界面布局示意。真实窗口细节可能略有差异
 
 完整列表：[`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md)。
 
-## v0.7.8 更新摘要
+## v0.7.9 更新摘要
 
-**正文插图**（插入、图注、PDF 嵌入、右键导出/删除）、**Agent 识图**（聊天粘贴/附加图片，气泡内预览与导出），以及相关编辑器与设置打磨。完整说明：[`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md)。
+**更名为 Virelai**；源码与 Releases 统一到 [`fforpretty/virelai`](https://github.com/fforpretty/virelai)；保留 `com.opalus.app` 数据路径以兼容升级。完整说明：[`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md)。
 
 ## 产品宣言
 
@@ -179,7 +179,7 @@ npm run tauri build
 常见产物：
 
 - `src-tauri/target/release/opalus.exe`
-- `src-tauri/target/release/bundle/nsis/OPALUS_0.7.8_x64-setup.exe`
+- `src-tauri/target/release/bundle/nsis/Virelai_0.7.9_x64-setup.exe`
 
 | 命令 | 用途 |
 |------|------|

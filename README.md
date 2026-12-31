@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-**v0.7.8 Early Access** — an **open-source** (GPL-3.0) desktop writing and knowledge workspace for novelists and long-form writers.
+**v0.7.9 Early Access** — an **open-source** (GPL-3.0) desktop writing and knowledge workspace for novelists and long-form writers.
 
 Virelai is **not just a Markdown editor**. It brings **long-form writing**, **worldbuilding knowledge**, and **AI-assisted story play** into one Windows workbench—with your data local by default.
 
@@ -12,7 +12,7 @@ Virelai is **not just a Markdown editor**. It brings **long-form writing**, **wo
 
 **Site:** [opalus.ink](https://opalus.ink) · **Source:** [fforpretty/virelai](https://github.com/fforpretty/virelai) · **Downloads:** [GitHub Releases](https://github.com/fforpretty/virelai/releases/latest)
 
-## What you get (v0.7.8)
+## What you get (v0.7.9)
 
 | Area | What it does |
 |------|----------------|
@@ -27,22 +27,22 @@ Virelai is **not just a Markdown editor**. It brings **long-form writing**, **wo
 
 ## Product previews
 
-Illustrative UI layouts (Cream Gallery). Real window chrome may differ slightly; replace with live captures under [`docs/marketing/screenshots/`](docs/marketing/screenshots/) when available.
+Illustrative UI layouts (Cream Gallery). Real window chrome may differ slightly.
 
 | Writing | Knowledge |
 |:--:|:--:|
-| ![Writing](docs/marketing/screenshots/01-writing.svg) | ![Knowledge](docs/marketing/screenshots/02-knowledge.svg) |
+| ![Writing](site/media/screenshots/01-writing.png) | ![Knowledge](site/media/screenshots/02-knowledge.png) |
 | **Agent** | **Simulation (Roleplay)** |
-| ![Agent](docs/marketing/screenshots/03-agent.svg) | ![Simulation](docs/marketing/screenshots/04-simulation.svg) |
+| ![Agent](site/media/screenshots/03-agent.png) | ![Simulation](site/media/screenshots/04-simulation.png) |
 
 <p align="center">
-  <img src="docs/marketing/screenshots/05-backup.svg" alt="Backup messaging" width="720" />
+  <img src="site/media/screenshots/05-backup.png" alt="Backup messaging" width="720" />
 </p>
 
 ## Status (Early Access)
 
-- **Virelai v0.7.8 Early Access** for **Windows x64**
-- Installer (current published asset name): **`OPALUS_0.7.8_x64-setup.exe`** from **[GitHub Releases](https://github.com/fforpretty/virelai/releases)** (also linked from [opalus.ink](https://opalus.ink)). Builds after the Virelai rebrand produce `Virelai_<ver>_x64-setup.exe`.
+- **Virelai v0.7.9 Early Access** for **Windows x64**
+- Installer: **`Virelai_0.7.9_x64-setup.exe`** from **[GitHub Releases](https://github.com/fforpretty/virelai/releases)** (also linked from [opalus.ink](https://opalus.ink))
 - **Direct distribution only** — not listed on Microsoft Store or other app stores
 - **No Authenticode code signing** yet — Windows SmartScreen may warn on first run
 - **In-app updates** via GitHub Releases (`latest.json`, ed25519-verified)
@@ -100,8 +100,8 @@ Known gaps: [`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md).
 
 ## Install (Windows x64)
 
-1. Open **[GitHub Releases latest](https://github.com/fforpretty/virelai/releases/latest)** (or the **v0.7.8** Release).
-2. Download **`OPALUS_0.7.8_x64-setup.exe`**.
+1. Open **[GitHub Releases latest](https://github.com/fforpretty/virelai/releases/latest)** (or the **v0.7.9** Release).
+2. Download **`Virelai_0.7.9_x64-setup.exe`**.
 3. Run the installer. If **SmartScreen** appears, choose **More info** → **Run anyway** only if you trust this official Release.
 4. First launch creates the local database under `%APPDATA%\com.opalus.app\`.
 
@@ -141,9 +141,9 @@ Privacy policy (site): [opalus.ink/privacy.html](https://opalus.ink/privacy.html
 
 Full list: [`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md).
 
-## What's new in v0.7.8
+## What's new in v0.7.9
 
-**Chapter illustrations** (insert, caption, PDF embed, right-click export/delete), **Agent vision** (paste/attach images in chat with transcript preview and export), and related editor/settings polish. Full notes: [`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md).
+**Rebrand to Virelai**, single official repo [`fforpretty/virelai`](https://github.com/fforpretty/virelai) for source + Releases, and upgrade-safe `com.opalus.app` data paths. Full notes: [`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md).
 
 ## Product manifesto
 
@@ -179,7 +179,7 @@ npm run tauri build
 Typical artifacts:
 
 - `src-tauri/target/release/opalus.exe`
-- `src-tauri/target/release/bundle/nsis/OPALUS_0.7.8_x64-setup.exe`
+- `src-tauri/target/release/bundle/nsis/Virelai_0.7.9_x64-setup.exe`
 
 | Command | Purpose |
 |---------|---------|

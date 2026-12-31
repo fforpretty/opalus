@@ -153,6 +153,9 @@ import {
   type SettingsSearchEntry,
   type SettingsSectionId,
 } from "./settingsSearch";
+import packageJson from "../../package.json";
+
+const APP_VERSION = packageJson.version;
 
 type DataOpStatus =
   | { kind: "idle" }
@@ -1419,7 +1422,7 @@ export function SettingsPage({
                       className="settings-about__version"
                       title={t("settings.about.version")}
                     >
-                      {t("settings.about.version")} 0.7.8
+                      {t("settings.about.version")} {APP_VERSION}
                     </span>
                   </div>
                   <p className="settings-about__tagline">

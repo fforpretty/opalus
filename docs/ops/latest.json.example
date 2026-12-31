@@ -1,11 +1,11 @@
 {
-  "version": "0.7.8",
-  "notes": "Chapter illustrations, Agent vision/attach/rewind polish, direct distribution docs.\n\n正文插图、Agent 识图/挂载/回溯打磨、直接分发说明。",
-  "pub_date": "2026-12-30T00:00:00Z",
+  "version": "0.7.9",
+  "notes": "Rebrand to Virelai; single-repo Releases on fforpretty/virelai; upgrade-safe com.opalus.app identity.\n\n更名为 Virelai；发行并入 fforpretty/virelai；保留 com.opalus.app 以兼容升级。",
+  "pub_date": "2026-12-31T00:00:00Z",
   "platforms": {
     "windows-x86_64": {
-      "url": "https://github.com/fforpretty/virelai/releases/download/v0.7.8/Virelai_0.7.8_x64-setup.exe",
-      "signature": "<paste full contents of Virelai_0.7.8_x64-setup.exe.sig here>"
+      "url": "https://github.com/fforpretty/virelai/releases/download/v0.7.9/Virelai_0.7.9_x64-setup.exe",
+      "signature": "<paste full contents of Virelai_0.7.9_x64-setup.exe.sig here>"
     }
   }
 }

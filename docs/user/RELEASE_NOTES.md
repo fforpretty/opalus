@@ -2,6 +2,58 @@
 
 > Brand note: the product is now **Virelai** (formerly OPALUS). Technical data paths remain `com.opalus.app`. Historical installer filenames below keep their original `OPALUS_*` names.
 
+## v0.7.9 Early Access (Windows x64)
+
+**Installer:** `Virelai_0.7.9_x64-setup.exe`  
+**Compared to:** v0.7.8
+
+### Highlights
+
+- **Product rebrand** — User-facing name is **Virelai** (window title, About, tray, installer display name, docs, site).
+- **Single official repository** — Source, Issues, and GitHub Releases all live at [fforpretty/virelai](https://github.com/fforpretty/virelai). The separate Releases-only repo is retired.
+- **Upgrade-safe identity** — AppData / database / keyring / `opalus-media://` / `.opbackup` markers stay on `com.opalus.app` so existing user data continues to work.
+- **GPL-3.0-only** — Application source remains open source; brand marks stay studio-reserved. Domain [opalus.ink](https://opalus.ink) is kept.
+
+### Install
+
+1. Download **`Virelai_0.7.9_x64-setup.exe`** from this Release.
+2. Run the installer. Unsigned Authenticode: if SmartScreen appears, use **More info → Run anyway** only if you trust this official Release.
+3. WebView2 is required; first install may need network if WebView2 is missing.
+
+### Notes
+
+- Still Early Access: no Authenticode code signing (SmartScreen may warn).
+- **Virelai does not provide real-time cloud sync.**
+- In-app updates use `latest.json` on this repository’s Releases.
+
+---
+
+## v0.7.9 Early Access（简体中文）
+
+**安装包：** `Virelai_0.7.9_x64-setup.exe`  
+**相对版本：** v0.7.8
+
+### 主要更新
+
+- **产品更名** — 面向用户的名称为 **Virelai**（窗口标题、关于、托盘、安装包显示名、文档与官网）。
+- **单一正式仓库** — 源码、Issues 与 GitHub Releases 均在 [fforpretty/virelai](https://github.com/fforpretty/virelai)；独立发行仓已退役。
+- **升级兼容** — AppData / 数据库 / 凭据库 / `opalus-media://` / `.opbackup` 等仍使用 `com.opalus.app`，已有用户数据可继续使用。
+- **GPL-3.0-only** — 应用源码开源；品牌资产仍由工作室保留。域名 [opalus.ink](https://opalus.ink) 保留。
+
+### 安装
+
+1. 从本 Release 下载 **`Virelai_0.7.9_x64-setup.exe`**。
+2. 运行安装程序。未做 Authenticode 签名：若出现 SmartScreen，确认来自此官方 Release 后可选 **更多信息 → 仍要运行**。
+3. 需要 WebView2；若本机没有，首次安装可能需联网下载。
+
+### 说明
+
+- 仍为 Early Access：无 Authenticode 签名（可能触发 SmartScreen）。
+- **Virelai 不提供实时云同步。**
+- 应用内更新使用本仓库 Releases 上的 `latest.json`。
+
+---
+
 ## v0.7.8 Early Access (Windows x64)
 
 **Installer:** `OPALUS_0.7.8_x64-setup.exe`  
