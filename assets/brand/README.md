@@ -18,14 +18,17 @@ Virelai **application source** is licensed under **GPL-3.0-only** (see repositor
 
 Additional derived marks used by the app live under [`src/assets/brand/`](../../src/assets/brand/) (`opalus-mark-512.png`, transparent variants, lockup JPG). Keep those in sync when the mark changes.
 
-- **Owner:** Virelai
+- **Product brand:** Virelai
+- **Brand asset rights holder:** 深圳市盐田区蛋白石软件开发工作室
 - **Created for:** Virelai desktop product and official site (2026)
 - **Not:** user-uploaded content, third-party clip art, or a freely redistributable icon pack
+
+These brand files are studio-reserved product identity assets. The GPL-3.0-only license for application source code does **not** grant rights to these marks.
 
 ## Usage
 
 - Ship inside Virelai installers, in-app UI, and official Virelai marketing only.
-- Do not place these assets in public icon libraries or third-party themes without a written brand license from Virelai.
+- Do not place these assets in public icon libraries or third-party themes without a written brand license from 深圳市盐田区蛋白石软件开发工作室.
 - Screenshots that include the mark in normal product UI are fine for reviews and Early Access feedback.
 
 See repository [`LICENSE`](../../LICENSE) for GPL software terms. Brand asset copyright and product-identity claims remain reserved and are separate from both the GPL grant and third-party OSS notices in `THIRD_PARTY_NOTICES.md`.
