@@ -4,7 +4,7 @@ import type {
 } from "../types/commands";
 import { invokeCommand } from "./tauri";
 
-/** Export an encrypted `.opbackup` package to a user-chosen path. */
+/** Export an encrypted `.vlbackup` package to a user-chosen path. */
 export function exportEncryptedBackup(
   destinationPath: string,
   password: string,
@@ -26,7 +26,7 @@ export function verifyEncryptedBackupPassword(
   });
 }
 
-/** Import an encrypted `.opbackup` and restore via the existing restore path. */
+/** Import an encrypted `.vlbackup` and restore via the existing restore path. */
 export function importEncryptedBackup(
   packagePath: string,
   password: string,

@@ -24,7 +24,7 @@ fn temp_dir(label: &str) -> PathBuf {
         .map(|d| d.as_nanos())
         .unwrap_or(0);
     let dir = std::env::temp_dir().join(format!(
-        "opalus-encbackup-{}-{}-{}",
+        "virelai-encbackup-{}-{}-{}",
         label,
         std::process::id(),
         nanos
@@ -38,7 +38,7 @@ fn remove_tree(path: &Path) {
 }
 
 fn make_db(dir: &Path, seed: &str) -> Db {
-    let path = dir.join("opalus.sqlite");
+    let path = dir.join("virelai.sqlite");
     let conn = open_and_migrate(&path).expect("live");
     conn.execute(
         "INSERT INTO app_meta (key, value) VALUES ('enc_probe', ?1)
@@ -90,7 +90,7 @@ fn package_contains_clear_marker(path: &Path, marker: &[u8]) -> bool {
 fn export_import_round_trip_restores_data() {
     let dir = temp_dir("roundtrip");
     let db = make_db(&dir, "live-before");
-    let package = dir.join("backup.opbackup");
+    let package = dir.join("backup.vlbackup");
     let password = "correct-horse-battery";
 
     let export = export_encrypted_backup(&db, &package, password).expect("export");
@@ -127,7 +127,7 @@ fn export_import_round_trip_restores_data() {
 fn wrong_password_does_not_touch_live_db() {
     let dir = temp_dir("bad-pass");
     let db = make_db(&dir, "live-before");
-    let package = dir.join("backup.opbackup");
+    let package = dir.join("backup.vlbackup");
     export_encrypted_backup(&db, &package, "password-ok!").expect("export");
     let live_hash = sha256_hex(&db.path);
 
@@ -147,7 +147,7 @@ fn wrong_password_does_not_touch_live_db() {
 fn verify_password_rejects_wrong_password_before_restore() {
     let dir = temp_dir("verify-pass");
     let db = make_db(&dir, "live-before");
-    let package = dir.join("backup.opbackup");
+    let package = dir.join("backup.vlbackup");
     export_encrypted_backup(&db, &package, "password-ok!").expect("export");
     let live_hash = sha256_hex(&db.path);
 
@@ -164,7 +164,7 @@ fn verify_password_rejects_wrong_password_before_restore() {
 fn tampered_ciphertext_does_not_touch_live_db() {
     let dir = temp_dir("tamper");
     let db = make_db(&dir, "live-before");
-    let package = dir.join("backup.opbackup");
+    let package = dir.join("backup.vlbackup");
     export_encrypted_backup(&db, &package, "password-ok!").expect("export");
     let live_hash = sha256_hex(&db.path);
 
@@ -198,7 +198,7 @@ fn corrupt_snapshot_is_not_published_as_package() {
     // Here we verify export refuses existing destination without writing a package.
     let dir = temp_dir("noclobber");
     let db = make_db(&dir, "live-before");
-    let package = dir.join("backup.opbackup");
+    let package = dir.join("backup.vlbackup");
     fs::write(&package, b"occupied").expect("seed");
     let before = fs::read(&package).expect("read");
 
@@ -213,7 +213,7 @@ fn corrupt_snapshot_is_not_published_as_package() {
 fn package_does_not_embed_keyring_style_secrets() {
     let dir = temp_dir("no-secrets");
     let db = make_db(&dir, "live-before");
-    let package = dir.join("backup.opbackup");
+    let package = dir.join("backup.vlbackup");
     let password = "password-ok!";
     // Simulated secrets that would only live in Keyring / memory — not SQLite.
     let fake_api_key = "sk-test-SHOULD-NOT-APPEAR-IN-PACKAGE";
@@ -271,7 +271,7 @@ fn decrypt_size_limit_rejects_unbounded_output() {
 fn export_rejects_short_password() {
     let dir = temp_dir("short-pw");
     let db = make_db(&dir, "live");
-    let package = dir.join("backup.opbackup");
+    let package = dir.join("backup.vlbackup");
     let err = export_encrypted_backup(&db, &package, "short").expect_err("short");
     assert!(matches!(err, AppError::Validation(_)), "{err:?}");
     assert!(!package.exists());
@@ -282,8 +282,8 @@ fn export_rejects_short_password() {
 fn integrity_failure_path_keeps_live_intact_on_bad_magic() {
     let dir = temp_dir("bad-magic");
     let db = make_db(&dir, "live-before");
-    let package = dir.join("backup.opbackup");
-    fs::write(&package, b"NOTANOPALUSPACKAGE").expect("write");
+    let package = dir.join("backup.vlbackup");
+    fs::write(&package, b"NOTAVIRELAIPACKAGE").expect("write");
     let live_hash = sha256_hex(&db.path);
 
     let err = import_encrypted_backup(&db, &package, "password-ok!").expect_err("magic");
@@ -297,7 +297,7 @@ fn integrity_failure_path_keeps_live_intact_on_bad_magic() {
 #[test]
 fn ai_provider_configs_metadata_only_in_snapshot() {
     let dir = temp_dir("ai-meta");
-    let path = dir.join("opalus.sqlite");
+    let path = dir.join("virelai.sqlite");
     let conn = open_and_migrate(&path).expect("db");
     let cols: Vec<String> = {
         let mut stmt = conn

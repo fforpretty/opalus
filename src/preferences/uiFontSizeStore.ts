@@ -1,4 +1,4 @@
-export const UI_FONT_SIZE_STORAGE_KEY = "opalus.ui.fontSize";
+export const UI_FONT_SIZE_STORAGE_KEY = "virelai.ui.fontSize";
 
 export type UiFontSize = "sm" | "md" | "lg" | "xl";
 

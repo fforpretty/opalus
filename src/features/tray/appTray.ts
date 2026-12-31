@@ -1,7 +1,7 @@
 import { getLocale, subscribeLocale, t } from "../../i18n";
 
 /** Must match `tray::TRAY_ID` / menu ids in src-tauri. */
-const TRAY_ID = "opalus-main-tray";
+const TRAY_ID = "virelai-main-tray";
 const TRAY_SHOW_ID = "tray-show";
 const TRAY_QUIT_ID = "tray-quit";
 

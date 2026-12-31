@@ -1,4 +1,4 @@
-export const AUTOSAVE_STORAGE_KEY = "opalus.autosave.enabled";
+export const AUTOSAVE_STORAGE_KEY = "virelai.autosave.enabled";
 
 let autosaveEnabled = true;
 const listeners = new Set<(enabled: boolean) => void>();

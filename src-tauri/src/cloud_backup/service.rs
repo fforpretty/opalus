@@ -1,4 +1,4 @@
-//! Cloud backup orchestration: OPALUS account gate + Google Drive + Phase 1 packages.
+//! Cloud backup orchestration: Virelai account gate + Google Drive + Phase 1 packages.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -19,7 +19,7 @@ use crate::time_util;
 use super::config::{load_google_oauth_config, GoogleOAuthConfig};
 use super::credentials::GoogleCredentialStore;
 use super::error::CloudBackupError;
-use super::gate::require_opalus_user_id;
+use super::gate::require_virelai_user_id;
 use super::google_drive::{DriveBackupItem, GoogleDriveClient};
 use super::oauth::{now_unix, GoogleOauthClient};
 use super::progress::{CloudBackupProgress, ProgressSink};
@@ -109,7 +109,7 @@ impl CloudBackupService {
     }
 
     pub fn connect_google(&self, auth: &AccountAuthService) -> Result<CloudBackupStatus, CloudBackupError> {
-        let user_id = require_opalus_user_id(auth)?;
+        let user_id = require_virelai_user_id(auth)?;
         let _guard = self
             .op_lock
             .lock()
@@ -154,7 +154,7 @@ impl CloudBackupService {
         &self,
         auth: &AccountAuthService,
     ) -> Result<CloudBackupStatus, CloudBackupError> {
-        let user_id = require_opalus_user_id(auth)?;
+        let user_id = require_virelai_user_id(auth)?;
         let _guard = self
             .op_lock
             .lock()
@@ -171,7 +171,7 @@ impl CloudBackupService {
         Ok(self.status(auth))
     }
 
-    /// Best-effort cleanup after OPALUS account deletion (no signed-in session required).
+    /// Best-effort cleanup after Virelai account deletion (no signed-in session required).
     pub fn forget_google_for_user(&self, user_id: &str) {
         let Ok(_guard) = self.op_lock.lock() else {
             return;
@@ -183,7 +183,7 @@ impl CloudBackupService {
         &self,
         auth: &AccountAuthService,
     ) -> Result<Vec<CloudRemoteBackup>, CloudBackupError> {
-        let user_id = require_opalus_user_id(auth)?;
+        let user_id = require_virelai_user_id(auth)?;
         let access = self.access_token_for_user(&user_id)?;
         let drive = GoogleDriveClient::new()?;
         let items = drive.list_backups(&access)?;
@@ -197,14 +197,14 @@ impl CloudBackupService {
         password: &str,
         work_parent: &Path,
     ) -> Result<CreateCloudBackupReport, CloudBackupError> {
-        let user_id = require_opalus_user_id(auth)?;
+        let user_id = require_virelai_user_id(auth)?;
         let _guard = self
             .op_lock
             .lock()
             .map_err(|_| CloudBackupError::Internal("cloud backup lock poisoned".into()))?;
 
         self.progress.begin("export", "Creating encrypted backup");
-        let work_dir = allocate_work_dir(work_parent, ".opalus-cloud-upload")?;
+        let work_dir = allocate_work_dir(work_parent, ".virelai-cloud-upload")?;
         let mut work_guard = TempDirGuard::new(work_dir.clone());
         let local_path = work_dir.join(format!("upload.{PACKAGE_EXTENSION}"));
 
@@ -216,7 +216,7 @@ impl CloudBackupService {
         let drive = GoogleDriveClient::new()?;
         let folder_id = drive.ensure_backup_folder(&access)?;
         let file_name = format!(
-            "opalus-{}-{}.{}",
+            "virelai-{}-{}.{}",
             sanitize_id(&export.backup_id),
             sanitize_timestamp(&export.created_at_utc),
             PACKAGE_EXTENSION
@@ -245,7 +245,7 @@ impl CloudBackupService {
         auth: &AccountAuthService,
         remote_id: &str,
     ) -> Result<(), CloudBackupError> {
-        let user_id = require_opalus_user_id(auth)?;
+        let user_id = require_virelai_user_id(auth)?;
         let _guard = self
             .op_lock
             .lock()
@@ -263,14 +263,14 @@ impl CloudBackupService {
         password: &str,
         work_parent: &Path,
     ) -> Result<RestoreCloudBackupReport, CloudBackupError> {
-        let user_id = require_opalus_user_id(auth)?;
+        let user_id = require_virelai_user_id(auth)?;
         let _guard = self
             .op_lock
             .lock()
             .map_err(|_| CloudBackupError::Internal("cloud backup lock poisoned".into()))?;
 
         self.progress.begin("download", "Downloading cloud backup");
-        let work_dir = allocate_work_dir(work_parent, ".opalus-cloud-download")?;
+        let work_dir = allocate_work_dir(work_parent, ".virelai-cloud-download")?;
         let mut work_guard = TempDirGuard::new(work_dir.clone());
         let local_path = work_dir.join(format!("download.{PACKAGE_EXTENSION}"));
 
@@ -434,7 +434,7 @@ mod tests {
         let auth = AccountAuthService::bootstrap_signed_out_for_tests();
         // Db path unused because gate fails first — still need a placeholder Db.
         let dir = std::env::temp_dir().join(format!(
-            "opalus-cloud-gate-{}-{}",
+            "virelai-cloud-gate-{}-{}",
             std::process::id(),
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
@@ -444,7 +444,7 @@ mod tests {
         let _ = fs::create_dir_all(&dir);
         let db = Db {
             connection: Mutex::new(None),
-            path: dir.join("opalus.sqlite"),
+            path: dir.join("virelai.sqlite"),
         };
         let err = service
             .create_backup(&auth, &db, "password-ok!", &dir)

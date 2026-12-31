@@ -84,14 +84,14 @@ impl GoogleOauthClient {
         {
             write_browser_message(
                 &mut pending.stream,
-                "OPALUS Google authorization was cancelled. You can close this window.",
+                "Virelai Google authorization was cancelled. You can close this window.",
             );
             return Err(CloudBackupError::GoogleOauthCancelled);
         }
         if pending.state.as_deref() != Some(state.as_str()) {
             write_browser_message(
                 &mut pending.stream,
-                "OPALUS Google authorization failed (state mismatch). You can close this window.",
+                "Virelai Google authorization failed (state mismatch). You can close this window.",
             );
             return Err(CloudBackupError::GoogleOauthCancelled);
         }
@@ -101,7 +101,7 @@ impl GoogleOauthClient {
         // socket open during token exchange produced misleading UX earlier.
         write_browser_message(
             &mut pending.stream,
-            "Authorization received. Return to OPALUS while it finishes Google sign-in.",
+            "Authorization received. Return to Virelai while it finishes Google sign-in.",
         );
         drop(pending.stream);
         self.exchange_code(&code, &redirect_uri, verifier.as_str())
@@ -152,7 +152,7 @@ impl GoogleOauthClient {
         redirect_uri: &str,
         verifier: &str,
     ) -> Result<GoogleTokenSet, CloudBackupError> {
-        // Use ureq (same TLS stack as OPALUS account auth). reqwest+rustls was
+        // Use ureq (same TLS stack as Virelai account auth). reqwest+rustls was
         // misreported as a generic Drive "network" failure on some Windows setups.
         // Google Desktop token endpoint still requires client_secret even with PKCE
         // (otherwise: invalid_request / "client_secret is missing").
@@ -187,7 +187,7 @@ impl GoogleOauthClient {
             .filter(|s| !s.is_empty())
             .ok_or_else(|| {
                 CloudBackupError::Validation(
-                    "Google did not return a refresh token. Open https://myaccount.google.com/permissions , remove OPALUS access, then connect again.".into(),
+                    "Google did not return a refresh token. Open https://myaccount.google.com/permissions , remove Virelai access, then connect again.".into(),
                 )
             })?
             .to_string();
@@ -228,7 +228,7 @@ fn post_form(url: &str, form: &[(&str, &str)]) -> Result<(u16, Vec<u8>), CloudBa
             Ok((status, body))
         }
         Err(ureq::Error::Transport(_)) => Err(CloudBackupError::Validation(
-            "Could not complete Google token exchange (connection failed). If you use Clash/V2Ray, enable system proxy or TUN so OPALUS can reach oauth2.googleapis.com.".into(),
+            "Could not complete Google token exchange (connection failed). If you use Clash/V2Ray, enable system proxy or TUN so Virelai can reach oauth2.googleapis.com.".into(),
         )),
     }
 }
@@ -342,7 +342,7 @@ fn read_http_headers(stream: &mut TcpStream) -> Result<String, CloudBackupError>
 
 fn write_browser_message(stream: &mut TcpStream, message: &str) {
     let body = format!(
-        "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>OPALUS</title></head><body><p>{}</p></body></html>",
+        "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Virelai</title></head><body><p>{}</p></body></html>",
         html_escape(message)
     );
     let response = format!(
@@ -376,7 +376,7 @@ fn map_token_endpoint_error(status: u16, value: &serde_json::Value) -> CloudBack
             "Google OAuth redirect URI mismatch. Use a Desktop OAuth client ID and rebuild.".into(),
         ),
         "invalid_client" => CloudBackupError::Validation(
-            "Google rejected the OAuth client ID. Check OPALUS_GOOGLE_OAUTH_CLIENT_ID and rebuild."
+            "Google rejected the OAuth client ID. Check VIRELAI_GOOGLE_OAUTH_CLIENT_ID and rebuild."
                 .into(),
         ),
         "unauthorized_client" => CloudBackupError::Validation(
@@ -391,7 +391,7 @@ fn map_token_endpoint_error(status: u16, value: &serde_json::Value) -> CloudBack
                 .to_ascii_lowercase();
             if description.contains("client_secret") {
                 CloudBackupError::Validation(
-                    "Google requires the Desktop OAuth client secret. Set OPALUS_GOOGLE_OAUTH_CLIENT_SECRET in .env and rebuild.".into(),
+                    "Google requires the Desktop OAuth client secret. Set VIRELAI_GOOGLE_OAUTH_CLIENT_SECRET in .env and rebuild.".into(),
                 )
             } else {
                 CloudBackupError::Validation(

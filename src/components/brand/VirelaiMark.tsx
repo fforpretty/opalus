@@ -1,13 +1,13 @@
-import markUrl from "../../assets/brand/opalus-mark.png";
+import markUrl from "../../assets/brand/virelai-mark.png";
 
-type OpalusMarkProps = {
+type VirelaiMarkProps = {
   className?: string;
   /** Accessible name; omit when decorative (e.g. beside visible “Virelai” text). */
   title?: string;
 };
 
-/** Product mark (legacy asset filename kept for upgrade / packaging compatibility). */
-export function OpalusMark({ className, title }: OpalusMarkProps) {
+/** Product mark. */
+export function VirelaiMark({ className, title }: VirelaiMarkProps) {
   const decorative = title == null || title === "";
   return (
     <img

@@ -13,7 +13,7 @@ Aligned with `.cursor/rules/project.mdc`, ADR-034 (optional account), ADR-047 (G
 ### We will not
 
 1. **Require an account or network for core writing and knowledge.** Sign-in is optional. Offline must keep working for projects, chapters, knowledge, scratch notes, and briefs.
-2. **Host or sync your writing as a cloud product.** No real-time cloud sync, no automatic multi-device sync, no collaboration rooms. Optional encrypted `.opbackup` to *your* Google Drive is backup you restore—not sync.
+2. **Host or sync your writing as a cloud product.** No real-time cloud sync, no automatic multi-device sync, no collaboration rooms. Optional encrypted `.vlbackup` to *your* Google Drive is backup you restore—not sync.
 3. **Lock you to one AI vendor.** Providers stay replaceable behind a common interface. Virelai is not an AI novel mill that owns your model relationship.
 4. **Mutate your content silently.** Agent WRITE is visible and undoable; DANGER deletes need confirmation before execution. Unsaved drafts are not treated as model context by default.
 5. **Sell or exfiltrate your manuscript to run our business.** Local SQLite is the system of record. We do not build features that upload prose to Virelai servers for training or advertising.
@@ -36,7 +36,7 @@ Aligned with `.cursor/rules/project.mdc`, ADR-034 (optional account), ADR-047 (G
 ### 我们绝不
 
 1. **拿账号或网络卡写作与知识库。** 登录可选。项目、章节、知识、随记与简纲必须能离线使用。
-2. **把写作做成云同步产品。** 不做实时云同步、不做自动多端同步、不做多人协作房间。可选加密 `.opbackup` 存到*你自己的* Google Drive，是备份恢复，不是同步。
+2. **把写作做成云同步产品。** 不做实时云同步、不做自动多端同步、不做多人协作房间。可选加密 `.vlbackup` 存到*你自己的* Google Drive，是备份恢复，不是同步。
 3. **绑死单一 AI 厂商。** 提供商可替换。Virelai 不是替你包办模型关系的「AI 写小说机」。
 4. **静默改你的内容。** Agent WRITE 可见且可撤销；DANGER 删除须先确认。未保存草稿默认不进模型上下文。
 5. **靠出卖或外泄稿件赚钱。** 本地 SQLite 是数据本体。不做把正文上传到 Virelai 服务器用于训练或广告的功能。

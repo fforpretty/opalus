@@ -15,7 +15,7 @@ pub fn get_app_data_info(app: AppHandle) -> Result<AppDataInfo, CommandError> {
         .path()
         .app_data_dir()
         .map_err(|error| AppError::Internal(error.to_string()))?;
-    let database_path = app_data_dir.join("opalus.sqlite");
+    let database_path = app_data_dir.join("virelai.sqlite");
     Ok(AppDataInfo {
         app_data_dir: app_data_dir.to_string_lossy().to_string(),
         database_path: database_path.to_string_lossy().to_string(),
@@ -96,16 +96,16 @@ mod tests {
     #[test]
     fn app_data_info_shape_is_non_empty_when_constructed() {
         let info = AppDataInfo {
-            app_data_dir: "C:\\Users\\me\\AppData\\Roaming\\com.opalus.app".to_string(),
-            database_path: "C:\\Users\\me\\AppData\\Roaming\\com.opalus.app\\opalus.sqlite"
+            app_data_dir: "C:\\Users\\me\\AppData\\Roaming\\com.virelai.app".to_string(),
+            database_path: "C:\\Users\\me\\AppData\\Roaming\\com.virelai.app\\virelai.sqlite"
                 .to_string(),
         };
         assert!(!info.app_data_dir.is_empty());
-        assert!(info.database_path.ends_with("opalus.sqlite"));
+        assert!(info.database_path.ends_with("virelai.sqlite"));
     }
 
     #[test]
-    fn feedback_url_points_at_opalus_releases_issues() {
+    fn feedback_url_points_at_virelai_releases_issues() {
         assert!(FEEDBACK_URL.starts_with("https://github.com/fforpretty/virelai/"));
         assert!(FEEDBACK_URL.contains("/issues"));
     }

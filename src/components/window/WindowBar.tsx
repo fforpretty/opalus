@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { OpalusMark } from "../brand/OpalusMark";
+import { VirelaiMark } from "../brand/VirelaiMark";
 import { ShellPanelToggles } from "../../layouts/ShellPanelToggles";
 
 export function WindowBar() {
@@ -54,7 +54,7 @@ export function WindowBar() {
       <div className="window-bar__drag" data-tauri-drag-region>
         <div className="window-bar__brand" data-tauri-drag-region>
           <span className="window-bar__mark" aria-hidden="true">
-            <OpalusMark />
+            <VirelaiMark />
           </span>
           <span className="window-bar__name">Virelai</span>
         </div>

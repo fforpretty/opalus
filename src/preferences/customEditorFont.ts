@@ -11,10 +11,10 @@ import {
 } from "./editorTypographyStore";
 
 /** CSS family name registered via FontFace for imported chapter body fonts. */
-export const CUSTOM_EDITOR_FONT_CSS_FAMILY = "OpalusEditorCustom";
+export const CUSTOM_EDITOR_FONT_CSS_FAMILY = "VirelaiEditorCustom";
 
 export const EDITOR_CUSTOM_FONT_NAME_STORAGE_KEY =
-  "opalus.editor.customFontName";
+  "virelai.editor.customFontName";
 
 let customDisplayName: string | null = null;
 let registeredFace: FontFace | null = null;

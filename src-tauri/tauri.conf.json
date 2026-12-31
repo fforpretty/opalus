@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Virelai",
-  "version": "0.7.9",
-  "identifier": "com.opalus.app",
+  "version": "0.8.0",
+  "identifier": "com.virelai.app",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",

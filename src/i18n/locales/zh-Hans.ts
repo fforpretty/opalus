@@ -21,7 +21,7 @@ export const zhHans: Record<MessageKey, string> = {
     "恢复因为数据问题失败了。如果 Virelai 还能正常打开，说明原数据大概率没被替换；否则请保留备份并寻求帮助。",
 
   "errors.encryptedBackup.validation":
-    "无法开始加密备份。请选择一个尚不存在的 .opbackup 文件名，并使用至少 8 个字符的密码。",
+    "无法开始加密备份。请选择一个尚不存在的 .vlbackup 文件名，并使用至少 8 个字符的密码。",
   "errors.encryptedBackup.io":
     "加密备份没能写入目标位置。请检查磁盘空间和文件夹权限后再试。",
   "errors.encryptedBackup.database":
@@ -163,7 +163,7 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.data.encrypted.exportSuccess":
     "加密备份已保存（{sizeMb} MB）。",
   "settings.data.encrypted.restoreConfirm":
-    "恢复将解密所选 .opbackup 并替换当前本地数据库。切换前 Virelai 会创建安全副本。若不确定，请先备份当前数据。是否继续？",
+    "恢复将解密所选 .vlbackup 并替换当前本地数据库。切换前 Virelai 会创建安全副本。若不确定，请先备份当前数据。是否继续？",
 
   "errors.cloudBackup.accountRequired":
     "请先登录 Virelai 账号后再使用云备份。本地备份无需登录仍可使用。",

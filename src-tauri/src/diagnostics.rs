@@ -6,11 +6,11 @@
 use crate::error::AppError;
 
 /// Log target namespaces (whitelist).
-pub const TARGET_STARTUP: &str = "opalus::startup";
-pub const TARGET_DB: &str = "opalus::db";
-pub const TARGET_BACKUP: &str = "opalus::backup";
-pub const TARGET_RESTORE: &str = "opalus::restore";
-pub const TARGET_AI: &str = "opalus::ai";
+pub const TARGET_STARTUP: &str = "virelai::startup";
+pub const TARGET_DB: &str = "virelai::db";
+pub const TARGET_BACKUP: &str = "virelai::backup";
+pub const TARGET_RESTORE: &str = "virelai::restore";
+pub const TARGET_AI: &str = "virelai::ai";
 
 /// Allowed diagnostic event names (whitelist).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -279,7 +279,7 @@ mod tests {
     #[test]
     fn classify_does_not_use_error_display_text() {
         let error = AppError::Database(
-            "integrity_check failed: C:\\Users\\alice\\AppData\\opalus.sqlite secret-body"
+            "integrity_check failed: C:\\Users\\alice\\AppData\\virelai.sqlite secret-body"
                 .to_string(),
         );
         assert_eq!(classify_app_error(&error), "DATABASE");
@@ -295,7 +295,7 @@ mod tests {
                 "AppData",
                 "secret-body",
                 "integrity_check failed",
-                "opalus.sqlite",
+                "virelai.sqlite",
             ],
         ));
     }
@@ -306,7 +306,7 @@ mod tests {
         let body = "CHAPTER BODY SECRET TEXT";
         let key = "sk-live-secret-key";
         let auth = "Bearer sk-live-secret-key";
-        let path = r"D:\Users\Writer\AppData\Local\com.opalus.app\opalus.sqlite";
+        let path = r"D:\Users\Writer\AppData\Local\com.virelai.app\virelai.sqlite";
 
         emit_info(TARGET_STARTUP, DiagEvent::AppStart);
         emit_error_code(
@@ -351,9 +351,9 @@ mod tests {
 
     #[test]
     fn backup_restore_and_ai_targets_and_events_are_whitelisted() {
-        assert_eq!(TARGET_BACKUP, "opalus::backup");
-        assert_eq!(TARGET_RESTORE, "opalus::restore");
-        assert_eq!(TARGET_AI, "opalus::ai");
+        assert_eq!(TARGET_BACKUP, "virelai::backup");
+        assert_eq!(TARGET_RESTORE, "virelai::restore");
+        assert_eq!(TARGET_AI, "virelai::ai");
         assert_eq!(DiagEvent::BackupStarted.as_str(), "backup_started");
         assert_eq!(DiagEvent::BackupSucceeded.as_str(), "backup_succeeded");
         assert_eq!(DiagEvent::BackupFailed.as_str(), "backup_failed");
@@ -400,7 +400,7 @@ mod tests {
     #[test]
     fn backup_restore_emit_never_includes_error_display_text() {
         capture::clear();
-        let path = r"D:\Users\Writer\AppData\Local\com.opalus.app\opalus.sqlite";
+        let path = r"D:\Users\Writer\AppData\Local\com.virelai.app\virelai.sqlite";
         emit_error_code(
             TARGET_BACKUP,
             DiagEvent::BackupFailed,
@@ -414,9 +414,9 @@ mod tests {
             )),
         );
         let joined = capture::snapshot().join("\n");
-        assert!(joined.contains("opalus::backup|ERROR|event=backup_failed code=IO"));
+        assert!(joined.contains("virelai::backup|ERROR|event=backup_failed code=IO"));
         assert!(joined
-            .contains("opalus::restore|ERROR|event=restore_unavailable code=DATABASE_UNAVAILABLE"));
+            .contains("virelai::restore|ERROR|event=restore_unavailable code=DATABASE_UNAVAILABLE"));
         assert!(!message_contains_forbidden_substring(
             &joined,
             &[path, r"D:\Users", "Writer", "UNIQUE constraint", "publish"],

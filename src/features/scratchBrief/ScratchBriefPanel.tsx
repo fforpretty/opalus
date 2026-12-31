@@ -426,7 +426,7 @@ export function ScratchBriefPanel({
                   <Icon name="plus" size={14} />
                   {t("scratchBrief.newNote")}
                 </button>
-                <ul className="scratch-brief-list opalus-scroll">
+                <ul className="scratch-brief-list virelai-scroll">
                   {notes.map((note) => (
                     <li key={note.id}>
                       <button
@@ -499,7 +499,7 @@ export function ScratchBriefPanel({
                       </div>
                     </div>
                     <textarea
-                      className="scratch-brief-body opalus-scroll"
+                      className="scratch-brief-body virelai-scroll"
                       value={noteDraft.body}
                       disabled={busy}
                       onChange={(event) => {
@@ -532,7 +532,7 @@ export function ScratchBriefPanel({
                   <Icon name="plus" size={14} />
                   {t("scratchBrief.newBrief")}
                 </button>
-                <ul className="scratch-brief-list opalus-scroll">
+                <ul className="scratch-brief-list virelai-scroll">
                   {briefs.map((brief) => (
                     <li key={brief.id}>
                       <button
@@ -615,7 +615,7 @@ export function ScratchBriefPanel({
                           {t("scratchBrief.core.desireTitle")}
                         </span>
                         <textarea
-                          className="opalus-scroll"
+                          className="virelai-scroll"
                           rows={2}
                           value={editingBrief.core_desire}
                           disabled={busy}
@@ -636,7 +636,7 @@ export function ScratchBriefPanel({
                           {t("scratchBrief.core.eventTitle")}
                         </span>
                         <textarea
-                          className="opalus-scroll"
+                          className="virelai-scroll"
                           rows={2}
                           value={editingBrief.core_event}
                           disabled={busy}
@@ -657,7 +657,7 @@ export function ScratchBriefPanel({
                           {t("scratchBrief.core.midpointTitle")}
                         </span>
                         <textarea
-                          className="opalus-scroll"
+                          className="virelai-scroll"
                           rows={2}
                           value={editingBrief.core_midpoint}
                           disabled={busy}
@@ -678,7 +678,7 @@ export function ScratchBriefPanel({
                           {t("scratchBrief.core.endingTitle")}
                         </span>
                         <textarea
-                          className="opalus-scroll"
+                          className="virelai-scroll"
                           rows={2}
                           value={editingBrief.core_ending}
                           disabled={busy}

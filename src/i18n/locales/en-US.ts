@@ -25,7 +25,7 @@ export const enUS = {
     "Restore failed because of a database error. If Virelai still opens normally, your original data was likely kept; otherwise keep your backups and contact support.",
 
   "errors.encryptedBackup.validation":
-    "Encrypted backup could not start. Choose a new .opbackup file name that does not already exist, and use a password of at least 8 characters.",
+    "Encrypted backup could not start. Choose a new .vlbackup file name that does not already exist, and use a password of at least 8 characters.",
   "errors.encryptedBackup.io":
     "Encrypted backup failed because the destination could not be written. Check disk space and folder permissions, then try again.",
   "errors.encryptedBackup.database":
@@ -190,7 +190,7 @@ export const enUS = {
   "settings.data.encrypted.exportSuccess":
     "Encrypted backup saved ({sizeMb} MB).",
   "settings.data.encrypted.restoreConfirm":
-    "Restore will decrypt the selected .opbackup and replace your current local database. Virelai creates a safety copy before switching. Back up your current data first if you are unsure. Continue?",
+    "Restore will decrypt the selected .vlbackup and replace your current local database. Virelai creates a safety copy before switching. Back up your current data first if you are unsure. Continue?",
 
   "errors.cloudBackup.accountRequired":
     "Sign in to your Virelai account to use cloud backup. Local backups still work without signing in.",

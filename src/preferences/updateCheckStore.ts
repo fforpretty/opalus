@@ -1,4 +1,4 @@
-export const UPDATE_CHECK_ON_STARTUP_KEY = "opalus.update.checkOnStartup";
+export const UPDATE_CHECK_ON_STARTUP_KEY = "virelai.update.checkOnStartup";
 
 let checkOnStartup = true;
 const listeners = new Set<(enabled: boolean) => void>();

@@ -20,7 +20,7 @@ fn probe_dir(label: &str) -> PathBuf {
         .map(|d| d.as_nanos())
         .unwrap_or(0);
     let dir = std::env::temp_dir().join(format!(
-        "opalus-vacuum-ro-{}-{}-{}",
+        "virelai-vacuum-ro-{}-{}-{}",
         label,
         std::process::id(),
         nanos

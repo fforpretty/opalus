@@ -135,7 +135,7 @@ import { AgentGlobalTranscript } from "./AgentGlobalTranscript";
 import { AgentSessionList } from "./AgentSessionList";
 
 const AGENT_PASTE_ATTACH_MIN_CHARS = 500;
-const ACTIVE_SESSION_KEY = "opalus.agent.activeSessionId";
+const ACTIVE_SESSION_KEY = "virelai.agent.activeSessionId";
 
 export type AgentWorkspaceHandle = {
   focusInput: () => void;

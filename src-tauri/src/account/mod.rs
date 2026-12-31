@@ -1,4 +1,4 @@
-//! Optional OPALUS account identity (Supabase Auth as current provider).
+//! Optional Virelai account identity (Supabase Auth as current provider).
 //!
 //! Session secrets stay in Rust + OS keyring. Local SQLite writing data is
 //! independent of this module.

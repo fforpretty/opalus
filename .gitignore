@@ -76,7 +76,7 @@ latest.json
 *.sqlite-journal
 *.sqlite-wal
 *.sqlite-shm
-*.opbackup
+*.vlbackup
 /user-data/
 
 # Local sample / scratch manuscripts — do not publish

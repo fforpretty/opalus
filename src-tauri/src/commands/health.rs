@@ -23,7 +23,7 @@ pub struct DbHealthResponse {
 pub fn ping() -> Result<PingResponse, CommandError> {
     Ok(PingResponse {
         ok: true,
-        message: "OPALUS Rust backend is running.".to_string(),
+        message: "Virelai Rust backend is running.".to_string(),
     })
 }
 

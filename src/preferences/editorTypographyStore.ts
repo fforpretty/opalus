@@ -1,6 +1,6 @@
-export const EDITOR_FONT_SCALE_STORAGE_KEY = "opalus.editor.fontScale";
-export const EDITOR_LINE_HEIGHT_STORAGE_KEY = "opalus.editor.lineHeight";
-export const EDITOR_FONT_FAMILY_STORAGE_KEY = "opalus.editor.fontFamily";
+export const EDITOR_FONT_SCALE_STORAGE_KEY = "virelai.editor.fontScale";
+export const EDITOR_LINE_HEIGHT_STORAGE_KEY = "virelai.editor.lineHeight";
+export const EDITOR_FONT_FAMILY_STORAGE_KEY = "virelai.editor.fontFamily";
 
 export type EditorFontScale = "sm" | "md" | "lg";
 export type EditorLineHeight = "compact" | "comfortable";
@@ -39,7 +39,7 @@ const FONT_FAMILY_CSS: Record<EditorFontFamily, string> = {
   kai: '"KaiTi", "STKaiti", "Kaiti SC", "Noto Serif SC", serif',
   hei: '"Microsoft YaHei", "PingFang SC", "SimHei", "Noto Sans SC", sans-serif',
   custom:
-    '"OpalusEditorCustom", "Georgia", "Songti SC", "SimSun", "Noto Serif SC", serif',
+    '"VirelaiEditorCustom", "Georgia", "Songti SC", "SimSun", "Noto Serif SC", serif',
 };
 
 let fontScale: EditorFontScale = "md";

@@ -1,4 +1,4 @@
-export const AUTOSAVE_DELAY_STORAGE_KEY = "opalus.autosave.delayMs";
+export const AUTOSAVE_DELAY_STORAGE_KEY = "virelai.autosave.delayMs";
 
 export const AUTOSAVE_DELAY_PRESETS_MS = [1000, 2000, 5000, 10000] as const;
 

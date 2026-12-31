@@ -6,7 +6,7 @@ use tauri::{
     AppHandle, Manager, Runtime,
 };
 
-pub const TRAY_ID: &str = "opalus-main-tray";
+pub const TRAY_ID: &str = "virelai-main-tray";
 
 fn restore_main_window<R: Runtime>(app: &AppHandle<R>) {
     let Some(window) = app.get_webview_window("main") else {

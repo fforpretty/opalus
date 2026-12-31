@@ -5,7 +5,7 @@ use crate::services::credential_store::CredentialError;
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum CloudBackupError {
-    #[error("sign in to your OPALUS account to use cloud backup")]
+    #[error("sign in to your Virelai account to use cloud backup")]
     AccountRequired,
     #[error("Google Drive cloud backup is not configured in this build")]
     GoogleNotConfigured,

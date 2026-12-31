@@ -111,7 +111,7 @@ import {
 import { resolveEntityHighlightNavigateTarget } from "./entityHighlightNavigate";
 import { matchKnowledgeEntryBySelection } from "./matchKnowledgeEntrySelection";
 import {
-  createOpalusUploader,
+  createVirelaiUploader,
   resolveMediaDomUrl,
   revokeMediaBlobCacheForProject,
   uploadImageFile,
@@ -272,7 +272,7 @@ function MilkdownInner({
           }));
           ctx.update(uploadConfig.key, (prev) => ({
             ...prev,
-            uploader: createOpalusUploader(projectIdRef.current),
+            uploader: createVirelaiUploader(projectIdRef.current),
             enableHtmlFileUploader: true,
           }));
           ctx.update(imageBlockConfig.key, (prev) => ({

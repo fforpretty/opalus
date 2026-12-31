@@ -35,7 +35,7 @@ import {
   type RelationshipRow,
 } from "./relationshipDisplay";
 
-const SECTION_OPEN_KEY = "opalus.knowledge.entry-sections.v1";
+const SECTION_OPEN_KEY = "virelai.knowledge.entry-sections.v1";
 
 type EntrySectionId = "body" | "fields" | "tags" | "relationships";
 

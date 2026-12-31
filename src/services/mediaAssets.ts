@@ -1,6 +1,6 @@
 import { invokeCommand } from "./tauri";
 
-export const MEDIA_URI_SCHEME = "opalus-media://";
+export const MEDIA_URI_SCHEME = "virelai-media://";
 
 export type MediaAssetSummary = {
   id: string;

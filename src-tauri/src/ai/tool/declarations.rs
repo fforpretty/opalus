@@ -105,7 +105,7 @@ pub fn default_safe_declarations() -> Vec<ToolDeclaration> {
         ToolDeclaration {
             id: ToolId::new("open_writing_project"),
             name: "open_writing_project".into(),
-            description: "Navigate the OPALUS UI to open a project's Writing workspace. Use when the user asks to open/switch to a project. Does not invent ids — pass project_id from list_projects/get_project.".into(),
+            description: "Navigate the Virelai UI to open a project's Writing workspace. Use when the user asks to open/switch to a project. Does not invent ids — pass project_id from list_projects/get_project.".into(),
             parameters: json!({
                 "type": "object",
                 "properties": {
@@ -125,7 +125,7 @@ pub fn default_safe_declarations() -> Vec<ToolDeclaration> {
         ToolDeclaration {
             id: ToolId::new("open_chapter"),
             name: "open_chapter".into(),
-            description: "Navigate the OPALUS UI to open a chapter in Writing. Use when the user asks to open a specific chapter. Requires project_id and chapter_id from prior tool results.".into(),
+            description: "Navigate the Virelai UI to open a chapter in Writing. Use when the user asks to open a specific chapter. Requires project_id and chapter_id from prior tool results.".into(),
             parameters: json!({
                 "type": "object",
                 "properties": {
@@ -142,7 +142,7 @@ pub fn default_safe_declarations() -> Vec<ToolDeclaration> {
         ToolDeclaration {
             id: ToolId::new("open_knowledge_entry"),
             name: "open_knowledge_entry".into(),
-            description: "Navigate the OPALUS UI to open a knowledge entry. Use when the user asks to open a setting/entry. Requires project_id and entry_id from prior tool results.".into(),
+            description: "Navigate the Virelai UI to open a knowledge entry. Use when the user asks to open a setting/entry. Requires project_id and entry_id from prior tool results.".into(),
             parameters: json!({
                 "type": "object",
                 "properties": {
@@ -504,7 +504,7 @@ pub fn default_safe_declarations() -> Vec<ToolDeclaration> {
         ToolDeclaration {
             id: ToolId::new("open_simulation_session"),
             name: "open_simulation_session".into(),
-            description: "Navigate the OPALUS UI to open a Story Simulation session. Use when the user asks to open 演绎 / Simulation. Does not send turns.".into(),
+            description: "Navigate the Virelai UI to open a Story Simulation session. Use when the user asks to open 演绎 / Simulation. Does not send turns.".into(),
             parameters: project_scoped_params(json!({
                 "session_id": { "type": "string", "minLength": 1, "maxLength": 64 }
             }), &["session_id"]),

@@ -57,7 +57,7 @@ mod tests {
             .map(|d| d.as_nanos())
             .unwrap_or(0);
         let dir = std::env::temp_dir().join(format!(
-            "opalus-restore-cmd-{}-{}-{}",
+            "virelai-restore-cmd-{}-{}-{}",
             label,
             std::process::id(),
             nanos
@@ -71,7 +71,7 @@ mod tests {
     }
 
     fn make_db(dir: &Path, seed: &str) -> Db {
-        let path = dir.join("opalus.sqlite");
+        let path = dir.join("virelai.sqlite");
         let conn = open_and_migrate(&path).expect("live");
         conn.execute(
             "INSERT INTO app_meta (key, value) VALUES ('restore_probe', ?1)
@@ -159,7 +159,7 @@ mod tests {
         assert!(!text.contains("staging"));
         assert!(!text.contains("safety"));
         assert!(!text.contains("displaced"));
-        assert!(!text.contains("opalus-restore"));
+        assert!(!text.contains("virelai-restore"));
 
         remove_tree(&dir);
     }

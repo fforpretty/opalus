@@ -1,6 +1,6 @@
 # Virelai — Architecture Decisions
 
-(Product brand **Virelai**; technical id `com.opalus.app` retained — ADR-048.)
+(Product brand **Virelai**; technical id `com.virelai.app` — ADR-049.)
 
 **Version:** 0.4  
 **Status:** Through Phase 5.4 (AI MVP Q&A); Phase 7 Agent ADRs (028–031); ADR-028/029 revised 7-C-B4 (Global Agent); UI contract ADR-027; ADR-033 chapter attach; open-source GPL-3.0 ADR-047 (supersedes proprietary ADR-040); auto-update ADR-044; chapter body illustrations ADR-046
@@ -267,7 +267,7 @@ Scope:
 - Test transaction, shutdown, restart, and backup behavior under WAL + FULL.
 - Do not assume copying only the main database file includes data still in the WAL.
 
-**Why:** OPALUS is a local writing and knowledge app; durability of user data outranks peak write throughput. With WAL, `synchronous = FULL` gives stronger durability on commit across power loss. Matching test and production connection settings prevents config-only drift. Default automatic checkpoint avoids extra operational complexity in MVP.
+**Why:** Virelai is a local writing and knowledge app; durability of user data outranks peak write throughput. With WAL, `synchronous = FULL` gives stronger durability on commit across power loss. Matching test and production connection settings prevents config-only drift. Default automatic checkpoint avoids extra operational complexity in MVP.
 
 **Not decided here:** Custom checkpoint intervals, additional PRAGMA tuning, or other database performance projects beyond this WAL + FULL lock.
 
@@ -369,7 +369,7 @@ Mutex-only coordination matches the existing single-connection command model. `O
 
 1. MVP talks to **OpenAI-compatible Chat Completions**: `POST {base_url}/v1/chat/completions` with JSON messages (`system` / `user` / `assistant` as needed).
 2. The Provider Adapter’s MVP surface returns **one assistant text string** (non-streaming) via `ChatCompletionsClient::complete()`. For Phase 5, streaming, tools/function calling, multimodal inputs, embeddings, and Agent loops were **out of scope**.
-3. **Phase 7 amendment (ADR-029):** An **additional** adapter method (name TBD at implementation; e.g. `complete_turn`) may send tools and parse provider tool-calls into OPALUS’s **internal** tool protocol. The MVP `complete()` path used by `ask_about_project` **must keep working**. Multimodal inputs and embeddings remain out of scope until a later ADR.
+3. **Phase 7 amendment (ADR-029):** An **additional** adapter method (name TBD at implementation; e.g. `complete_turn`) may send tools and parse provider tool-calls into Virelai’s **internal** tool protocol. The MVP `complete()` path used by `ask_about_project` **must keep working**. Multimodal inputs and embeddings remain out of scope until a later ADR.
 4. `base_url` is configurable so users can point at OpenAI, compatible gateways, or a local server that speaks the same protocol.
 
 ### Adapter boundary
@@ -404,7 +404,7 @@ Mutex-only coordination matches the existing single-connection command model. `O
 
 ## ADR-024 — API Key storage (OS credential store)
 
-**Status:** Accepted (Phase 5.1-B). **Implemented** (Phase 5.2-A): Rust `keyring` 3.x with `windows-native`; service name `com.opalus.app.ai-provider`; account = provider config UUID; frontend sees `has_credential` only. Ignored manual Windows Credential Manager round-trip test documents OS verification outside ordinary CI.
+**Status:** Accepted (Phase 5.1-B). **Implemented** (Phase 5.2-A): Rust `keyring` 3.x with `windows-native`; service name `com.virelai.app.ai-provider`; account = provider config UUID; frontend sees `has_credential` only. Ignored manual Windows Credential Manager round-trip test documents OS verification outside ordinary CI.
 
 **Decision:**
 
@@ -420,7 +420,7 @@ Mutex-only coordination matches the existing single-connection command model. `O
 1. Prefer an **OS credential store** via the Rust **`keyring`** ecosystem (Windows: Credential Manager through `windows-native`; future macOS: Keychain via `apple-native`; future Linux: Secret Service / platform feature as documented by the crate).
 2. Prefer calling `keyring` **from Rust** (AIService / credential module), not a JS-facing Tauri keyring plugin that would encourage keys in the webview.
 3. Stable identifiers:
-   - Service name: a fixed app constant (e.g. `opalus.ai.provider` or the app identifier)—**chosen once at 5.2-A** and not rotated lightly.
+   - Service name: a fixed app constant (e.g. `virelai.ai.provider` or the app identifier)—**chosen once at 5.2-A** and not rotated lightly.
    - Account / entry name: the provider config row **UUID**.
 4. SQLite `ai_provider_configs` may store a non-secret **credential reference** (e.g. the same UUID, or an explicit `credential_key` string equal to that id). It must not store the secret itself.
 5. Windows Credential Manager generic credentials have a **size limit** (on the order of **2560 bytes**, with UTF-16 encoding reducing character budget). Typical API keys fit; document failure if a user pastes an oversized secret.
@@ -511,8 +511,8 @@ Mutex-only coordination matches the existing single-connection command model. `O
 
 **Decision:**
 
-1. **Supersede** the Phase 6.1-B “Editorial Workbench” design contract. **Hallmark is retired permanently** as a design, lint, or redesign authority for OPALUS (see ADR-032).
-2. Adopt **[ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)** for style/palette/UX guidance. Persist skill output under `design-system/opalus/`; product contract is `docs/DESIGN_SYSTEM.md`.
+1. **Supersede** the Phase 6.1-B “Editorial Workbench” design contract. **Hallmark is retired permanently** as a design, lint, or redesign authority for Virelai (see ADR-032).
+2. Adopt **[ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)** for style/palette/UX guidance. Persist skill output under `design-system/virelai/`; product contract is `docs/DESIGN_SYSTEM.md`.
 3. Locked style: **Minimalism & Swiss Style** (dials: variance 3, motion 2, density 8). Product name: **Minimal Swiss Workbench**.
 4. **Filter** skill landing/demo patterns and glass/blur chrome; keep Teal primary with softened neutrals for long writing sessions.
 5. **Keep** React + hand-authored CSS (`src/styles.css`). Do **not** introduce Tailwind or shadcn in this overhaul.
@@ -534,7 +534,7 @@ Mutex-only coordination matches the existing single-connection command model. `O
 
 ### Product positioning
 
-1. OPALUS Agent is an **application-level Global Agent**. It belongs to **AppShell**, not to a Writing/Knowledge project workspace.
+1. Virelai Agent is an **application-level Global Agent**. It belongs to **AppShell**, not to a Writing/Knowledge project workspace.
 2. The Agent column is available on **Home, Writing, Knowledge, and Settings**. Presence does **not** depend on the active page or on whether a project is open in Main.
 3. Capabilities depend on an **optional** project context (`agentBoundProjectId`). Lack of a bound project still allows Global capabilities (below); it does **not** hide the panel.
 
@@ -666,7 +666,7 @@ Tool declarations should record whether they require a bound/explicit `project_i
 
 ### Internal tool protocol (provider-agnostic)
 
-OPALUS’s canonical types (names illustrative):
+Virelai’s canonical types (names illustrative):
 
 1. **ToolDeclaration:** `{ name, description, parameters_json_schema, risk_tier, side_effect_class, scope_class }`
 2. **ToolCall:** `{ call_id, name, arguments: JSON object }`
@@ -812,10 +812,10 @@ A Proposal is a **user-visible intent to mutate**, not a mutation — used for D
 
 **Decision:**
 
-1. **Do not use Hallmark** for any OPALUS UI work—new screens, redesigns, audits, lint (`sloplint`), themes, or craft gates—regardless of whether the skill is still installed on a machine.
+1. **Do not use Hallmark** for any Virelai UI work—new screens, redesigns, audits, lint (`sloplint`), themes, or craft gates—regardless of whether the skill is still installed on a machine.
 2. **Uninstall** the Hallmark agent skill from the local skills directory (`~/.agents/skills/hallmark` or equivalent). Do not reinstall it for this project.
-3. UI authority for OPALUS is, in order:
-   - Product contract: `docs/DESIGN_SYSTEM.md` + runtime `src/styles.css` / `design-system/opalus/`
+3. UI authority for Virelai is, in order:
+   - Product contract: `docs/DESIGN_SYSTEM.md` + runtime `src/styles.css` / `design-system/virelai/`
    - Guidance skill: **ui-ux-pro-max** only (ADR-027)
 4. Agents must **not** read Hallmark `SKILL.md`, run its scripts, or follow `/hallmark` verbs even if the skill reappears in a session catalog.
 
@@ -850,10 +850,10 @@ A Proposal is a **user-visible intent to mutate**, not a mutation — used for D
 
 **Decision:**
 
-1. OPALUS supports **optional** login. Unauthenticated use of local writing, knowledge, and Agent remains fully available.
+1. Virelai supports **optional** login. Unauthenticated use of local writing, knowledge, and Agent remains fully available.
 2. Account identity is separate from local SQLite project data. Sign-in / sign-out / auth outages must not delete, lock, or rewrite writing data.
 3. Rust is the **sole** holder of auth sessions. The frontend receives only desensitized DTOs (`AccountView` with `session_status`, sign-up / sign-out results) — never access/refresh tokens.
-4. Session secrets use OS keyring service `com.opalus.app.account`, isolated from AI keys (`com.opalus.app.ai-provider`). No plaintext file / SQLite / localStorage fallback when keyring is unavailable; sign-in refuses persistence when keyring is unavailable.
+4. Session secrets use OS keyring service `com.virelai.app.account`, isolated from AI keys (`com.virelai.app.ai-provider`). No plaintext file / SQLite / localStorage fallback when keyring is unavailable; sign-in refuses persistence when keyring is unavailable.
 5. Current provider is Supabase Auth (public Project URL + publishable key only) via Rust `ureq`. Startup restores keyring sessions and refreshes when access tokens are expired or within a 120s skew; refresh mutations are serialized so refresh tokens are not double-consumed. Network failures do not delete valid refresh credentials. Sign-out that cannot delete Keyring writes a non-restorable tombstone when possible; refresh persist failures keep the new session in memory, surface `persist_failed`, and retry on later account reads. Cloud sync, backup, billing, and teams remain out of scope until a later ADR / phase.
 
 **Why:** Establish a safe identity foundation for future cloud features without gating the offline-first desktop product.
@@ -882,7 +882,7 @@ A Proposal is a **user-visible intent to mutate**, not a mutation — used for D
 
 **Decision:**
 
-1. OPALUS ships a **Knowledge Library** as a **view inside Knowledge** (not a separate app module or side-nav page): a **read-only catalog** of knowledge entries across projects. Entries **still require `project_id`**; there is no separate global ownership table and no “orphan” library entries.
+1. Virelai ships a **Knowledge Library** as a **view inside Knowledge** (not a separate app module or side-nav page): a **read-only catalog** of knowledge entries across projects. Entries **still require `project_id`**; there is no separate global ownership table and no “orphan” library entries.
 2. Library list/search APIs may return rows from many projects (with `project_name` / `type_name`). Filters may use optional `project_id`, `type_name`, and name/summary `query`. List payloads omit large `content` bodies.
 3. **Writes** (create / update / delete / tags / relationships) remain **only** in the source project Knowledge workspace. Opening an entry from the Library view opens that project’s Knowledge workspace.
 4. **Story Simulation** may create participants from a knowledge entry in **any** existing project. Snapshots are still built on the Rust side from the live entry; refresh re-reads that same entry by id. Session `project_id` does not need to match the entry’s `project_id`.
@@ -947,7 +947,7 @@ A Proposal is a **user-visible intent to mutate**, not a mutation — used for D
 
 **Status:** Superseded by ADR-047 (2026-12-31).
 
-**Decision (historical):** OPALUS was treated as a proprietary, closed-source desktop product with private source access, no external PRs, and a free-binary / no-resale policy for Early Access installers.
+**Decision (historical):** Virelai was treated as a proprietary, closed-source desktop product with private source access, no external PRs, and a free-binary / no-resale policy for Early Access installers.
 
 **Why superseded:** Product direction moved to public source under GPL-3.0 while keeping brand identity assets proprietary (see ADR-047).
 
@@ -1033,18 +1033,18 @@ A Proposal is a **user-visible intent to mutate**, not a mutation — used for D
 
 ---
 
-## ADR-046 — Chapter body illustrations (SQLite BLOB + `opalus-media://`)
+## ADR-046 — Chapter body illustrations (SQLite BLOB + `virelai-media://`)
 
 **Status:** Accepted.
 
 **Decision:**
 
-1. Chapter illustrations are stored as **SQLite BLOBs** in `media_assets` (migration `0036`), scoped by `project_id`. Markdown in `chapters.content` references them as `![optional alt](opalus-media://{uuid})` — never as base64 or filesystem paths.
+1. Chapter illustrations are stored as **SQLite BLOBs** in `media_assets` (migration `0036`), scoped by `project_id`. Markdown in `chapters.content` references them as `![optional alt](virelai-media://{uuid})` — never as base64 or filesystem paths.
 2. Allowed MIME types: `image/png`, `image/jpeg`, `image/webp`, `image/gif`. Soft cap **5 MiB** per image. Same-project **sha256** dedupe reuses an existing row on import.
-3. Editor (Milkdown) inserts via file picker, paste, or drag-drop through a Tauri `import_media_asset` command; preview resolves `opalus-media://` to blob URLs via `get_media_asset`. Right-click on an illustration offers **export** (`export_media_asset_to_path`) and **delete** (removes the editor node; undoable). Deleting an image node from Markdown does **not** GC the BLOB in this slice (orphan cleanup is deferred).
-4. **Backup/restore** need no special media pipeline: local `VACUUM INTO`, encrypted `.opbackup`, and Drive upload already copy the SQLite file, so illustrations travel with the database (unlike imported editor font files under app data).
-5. **PDF export** embeds standalone `opalus-media://` image paragraphs when bytes decode; missing/undecodable assets become short placeholders — export does not fail the whole PDF.
-6. **Chapter attach to Agent** injects **text excerpts only**; `opalus-media://` in chapter Markdown remains a literal string (no automatic pixel injection from chapter bodies).
+3. Editor (Milkdown) inserts via file picker, paste, or drag-drop through a Tauri `import_media_asset` command; preview resolves `virelai-media://` to blob URLs via `get_media_asset`. Right-click on an illustration offers **export** (`export_media_asset_to_path`) and **delete** (removes the editor node; undoable). Deleting an image node from Markdown does **not** GC the BLOB in this slice (orphan cleanup is deferred).
+4. **Backup/restore** need no special media pipeline: local `VACUUM INTO`, encrypted `.vlbackup`, and Drive upload already copy the SQLite file, so illustrations travel with the database (unlike imported editor font files under app data).
+5. **PDF export** embeds standalone `virelai-media://` image paragraphs when bytes decode; missing/undecodable assets become short placeholders — export does not fail the whole PDF.
+6. **Chapter attach to Agent** injects **text excerpts only**; `virelai-media://` in chapter Markdown remains a literal string (no automatic pixel injection from chapter bodies).
 7. **Agent vision (paste / file):** Users may paste or pick up to **3** images per turn into the Agent composer. Bytes live in an ephemeral in-memory staging store (TTL ~1h; not `media_assets`, not project backup). On send, the Agent user message uses OpenAI multimodal `image_url` data URLs, and a copy is kept on the journal `user_message.images` for transcript thumbnails and right-click export (persists with `agent_chat_sessions`). This does **not** write images into chapter content.
 
 **Why:** Writers need in-chapter figures that survive backup without a second store, while keeping Markdown portable. Agent image analysis is an explicit attach gesture, separate from chapter illustration storage.
@@ -1057,11 +1057,11 @@ A Proposal is a **user-visible intent to mutate**, not a mutation — used for D
 
 **Decision:**
 
-1. OPALUS application source is licensed under the **GNU General Public License version 3 only** (`GPL-3.0-only`). See repository root [`LICENSE`](../LICENSE).
+1. Virelai application source is licensed under the **GNU General Public License version 3 only** (`GPL-3.0-only`). See repository root [`LICENSE`](../LICENSE).
 2. The source repository is intended to be **public**. Community contributions are welcome under the same GPL-3.0 terms; see [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 3. Public binary distribution remains **direct**: installers, updater manifests, and release notes via **[`fforpretty/virelai` GitHub Releases](https://github.com/fforpretty/virelai/releases)** and [opalus.ink](https://opalus.ink). App-store listing stays out of scope unless a future ADR revises this.
 4. Official Early Access installers may still be offered **free of charge**. GPL-3.0 nevertheless permits others to redistribute (including for a fee) when they comply with the GPL; do not document a “no resale of the software” ban.
-5. Product name and marks under [`assets/brand/`](../assets/brand/) are **proprietary identity assets** and are **not** licensed under the GPL. Docs and UI must not use **®** for OPALUS branding while marks remain unregistered. Third-party forks must not present themselves as official OPALUS builds using those marks without permission.
+5. Product name and marks under [`assets/brand/`](../assets/brand/) are **proprietary identity assets** and are **not** licensed under the GPL. Docs and UI must not use **®** for Virelai branding while marks remain unregistered. Third-party forks must not present themselves as official Virelai builds using those marks without permission.
 6. Third-party OSS used in builds stays attributed in [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) (`npm run licenses:notices`). `package.json` uses `"license": "GPL-3.0-only"`; Cargo package uses `license = "GPL-3.0-only"` (crates.io publish may remain `false`).
 7. Settings → About, README License sections, and site footers state GPL-3.0, copyright holder, and the brand reservation—not closed-source language.
 
@@ -1069,19 +1069,39 @@ A Proposal is a **user-visible intent to mutate**, not a mutation — used for D
 
 ---
 
-## ADR-048 — Product brand rename OPALUS → Virelai
+## ADR-048 — Product brand rename OPALUS → Virelai (display only)
 
-**Status:** Accepted (2026-12-31).
+**Status:** Superseded by ADR-049 (2026-12-31).
+
+**Decision (historical, v0.7.9):**
+
+1. **User-facing product name** became **Virelai** (UI, `productName`, installer display name, docs, site copy, About).
+2. **Technical identity was intentionally kept** as `com.opalus.app` / `opalus.sqlite` / `opalus-media://` / `.opbackup`/`OPBK` / keyring `com.opalus.app.*` for upgrade safety while installs still used that path.
+3. **Domain** [opalus.ink](https://opalus.ink) kept; **canonical GitHub repo** [`fforpretty/virelai`](https://github.com/fforpretty/virelai); copyright **深圳市盐田区蛋白石软件开发工作室**.
+
+**Why (then):** Rebrand the product without orphaning existing local data.
+
+---
+
+## ADR-049 — Technical identity rename to `com.virelai.app` (breaking)
+
+**Status:** Accepted (2026-12-31). Supersedes ADR-048 technical-identity retention.
 
 **Decision:**
 
-1. **User-facing product name** is **Virelai** (UI, `productName`, installer display name, docs, site copy, About).
-2. **Technical identity stays** for upgrade safety: Tauri `identifier` `com.opalus.app`, `%APPDATA%\com.opalus.app\opalus.sqlite`, keyring services `com.opalus.app.*`, session tombstone `opalus_session`, media scheme `opalus-media://`, encrypted backup extension `.opbackup` / magic `OPBK`, Drive appProperty `opalus_backup` and folder name `OPALUS Backups`.
-3. **Domain** [opalus.ink](https://opalus.ink) is **kept** (site content brands as Virelai).
-4. **Canonical GitHub repository** is [`fforpretty/virelai`](https://github.com/fforpretty/virelai) (renamed from `opalus`). Source, Issues, and **GitHub Releases** (installers + `latest.json`) all live in this one repo. The former separate `OPALUS-Releases` distribution repo is **retired** and no longer used for new publishes.
-5. Updater endpoint: `https://github.com/fforpretty/virelai/releases/latest/download/latest.json`. Feedback: `…/virelai/issues/new`. Field clients that still point at the old Releases repo need a build that updates the endpoint (or a temporary redirect/mirror while those builds age out).
-6. **Copyright** line remains **深圳市盐田区蛋白石软件开发工作室**.
-7. New NSIS artifacts use `Virelai_<ver>_x64-setup.exe`; already-published `OPALUS_*` assets remain valid historical downloads until superseded.
+1. **Breaking cutover at v0.8.0** with **no migration** of AppData, keyring entries, chapter media URIs, encrypted backups, or Drive markers. Pre-0.8.0 local data is abandoned (zero active users at cutover).
+2. New technical identity:
+   - Tauri `identifier` / AppData: `com.virelai.app`
+   - Database: `virelai.sqlite`
+   - Keyring services: `com.virelai.app.ai-provider`, `com.virelai.app.account`, `com.virelai.app.cloud.google`
+   - Session tombstone JSON key: `virelai_session`
+   - Media scheme: `virelai-media://`
+   - Encrypted backup: extension `.vlbackup`, magic `VLBK`
+   - Drive: folder `Virelai Backups`, appProperty `virelai_backup`
+   - Package / crate names: `virelai` / `virelai_lib`; log basename `virelai`
+   - Build env vars: `VIRELAI_SUPABASE_*`, `VIRELAI_GOOGLE_OAUTH_*`
+3. **Still kept:** domain [opalus.ink](https://opalus.ink); updater signing key material (no rotation; local path may still be `.secrets/opalus.key`); studio copyright name; historical `OPALUS_*` Release asset names in archives.
+4. Docs, ADR-048 narrative, and `project.mdc` describe the new identity; uninstall and delete old `%APPDATA%\com.opalus.app` / keyring leftovers before verifying 0.8.0.
 
-**Why:** Rebrand without orphaning user data, credentials, chapter media URIs, or cloud backups; simplify distribution onto the public source repository.
+**Why:** Zero-user window allows a clean identity aligned with the Virelai brand; retaining `com.opalus.app` was only justified by upgrade safety.
 

@@ -1,11 +1,11 @@
-"""Generate NSIS sidebar/header BMPs from the OPALUS brand mark."""
+"""Generate NSIS sidebar/header BMPs from the Virelai brand mark."""
 
 from pathlib import Path
 
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
-MARK = ROOT / "assets" / "brand" / "opalus-mark.png"
+MARK = ROOT / "assets" / "brand" / "virelai-mark.png"
 OUT = Path(__file__).resolve().parent
 CREAM = (243, 235, 224)  # #F3EBE0
 

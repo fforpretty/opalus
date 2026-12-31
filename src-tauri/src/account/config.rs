@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-/// Confirmed Project URL for `opalus-account` (Singapore). Public, not a secret.
+/// Confirmed Project URL for `virelai-account` (Singapore). Public, not a secret.
 pub const DEFAULT_SUPABASE_PROJECT_URL: &str = "https://fiizdjciqxlrzxyekidh.supabase.co";
 
 /// Publishable / anon client key prefix for the current Supabase key format.
@@ -69,9 +69,9 @@ impl SupabaseConfig {
 /// Resolve config from process env, then compile-time `cargo:rustc-env`.
 /// Missing or invalid publishable key → `configured = false` (app still starts).
 pub fn load_supabase_config() -> SupabaseConfig {
-    let url = read_config_value("OPALUS_SUPABASE_URL")
+    let url = read_config_value("VIRELAI_SUPABASE_URL")
         .unwrap_or_else(|| DEFAULT_SUPABASE_PROJECT_URL.to_string());
-    let key = read_config_value("OPALUS_SUPABASE_PUBLISHABLE_KEY").unwrap_or_default();
+    let key = read_config_value("VIRELAI_SUPABASE_PUBLISHABLE_KEY").unwrap_or_default();
     SupabaseConfig::from_parts(url, key)
 }
 
@@ -83,11 +83,11 @@ fn read_config_value(name: &str) -> Option<String> {
         }
     }
     match name {
-        "OPALUS_SUPABASE_URL" => option_env!("OPALUS_SUPABASE_URL")
+        "VIRELAI_SUPABASE_URL" => option_env!("VIRELAI_SUPABASE_URL")
             .map(str::trim)
             .filter(|s| !s.is_empty())
             .map(str::to_string),
-        "OPALUS_SUPABASE_PUBLISHABLE_KEY" => option_env!("OPALUS_SUPABASE_PUBLISHABLE_KEY")
+        "VIRELAI_SUPABASE_PUBLISHABLE_KEY" => option_env!("VIRELAI_SUPABASE_PUBLISHABLE_KEY")
             .map(str::trim)
             .filter(|s| !s.is_empty())
             .map(str::to_string),

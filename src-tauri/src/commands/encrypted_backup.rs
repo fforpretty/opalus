@@ -10,7 +10,7 @@ use crate::services::encrypted_backup::{
     self, EncryptedBackupExportReport, EncryptedBackupImportReport,
 };
 
-/// Export an encrypted `.opbackup` package to `destination_path`.
+/// Export an encrypted `.vlbackup` package to `destination_path`.
 ///
 /// `password` is used only for KDF and must not be logged.
 #[tauri::command]
@@ -55,7 +55,7 @@ pub(crate) fn verify_encrypted_backup_password_inner(
     encrypted_backup::verify_encrypted_backup_password(&path, password)
 }
 
-/// Import an encrypted `.opbackup` and restore via the existing restore service.
+/// Import an encrypted `.vlbackup` and restore via the existing restore service.
 #[tauri::command]
 pub fn import_encrypted_backup(
     db: State<'_, Db>,

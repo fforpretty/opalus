@@ -1,4 +1,4 @@
-//! Versioned `.opbackup` package format and export/import orchestration.
+//! Versioned `.vlbackup` package format and export/import orchestration.
 
 use std::fs::{self, File};
 use std::io::{self, BufReader, BufWriter, Read, Write};
@@ -27,11 +27,11 @@ use super::crypto::{
 };
 
 /// On-disk extension for encrypted backup packages.
-pub const PACKAGE_EXTENSION: &str = "opbackup";
+pub const PACKAGE_EXTENSION: &str = "vlbackup";
 /// Current package format version. Unsupported versions are rejected.
 pub const FORMAT_VERSION: u16 = 1;
 
-const MAGIC: &[u8; 4] = b"OPBK";
+const MAGIC: &[u8; 4] = b"VLBK";
 const MAX_HEADER_BYTES: usize = 64 * 1024;
 /// Hard cap on compressed ciphertext payload size (16 GiB).
 const MAX_PACKAGE_PAYLOAD_BYTES: u64 = 16 * 1024 * 1024 * 1024;
@@ -100,7 +100,7 @@ struct PayloadParams {
     uncompressed_max_bytes: u64,
 }
 
-/// Export an encrypted `.opbackup` to `destination`.
+/// Export an encrypted `.vlbackup` to `destination`.
 ///
 /// Holds the live Db mutex only for the VACUUM INTO snapshot + integrity check,
 /// then releases it before compression/encryption.
@@ -145,7 +145,7 @@ fn export_encrypted_backup_inner(
         )));
     }
 
-    let work_dir = allocate_work_dir(parent, ".opalus-encbackup-work")?;
+    let work_dir = allocate_work_dir(parent, ".virelai-encbackup-work")?;
     let mut work_guard = TempDirGuard::new(work_dir.clone());
 
     let snapshot_path = work_dir.join("snapshot.sqlite");
@@ -200,7 +200,7 @@ fn export_encrypted_backup_inner(
     }
 
     let key = derive_key(password, &salt)?;
-    let package_tmp = allocate_unique_file(parent, ".opalus-encbackup", "tmp")?;
+    let package_tmp = allocate_unique_file(parent, ".virelai-encbackup", "tmp")?;
     let mut package_guard = TempPathGuard::new(package_tmp.clone());
 
     {
@@ -337,7 +337,7 @@ fn import_encrypted_backup_inner(
         })?;
     }
 
-    let work_dir = allocate_work_dir(live_dir, ".opalus-encrestore-work")?;
+    let work_dir = allocate_work_dir(live_dir, ".virelai-encrestore-work")?;
     let mut work_guard = TempDirGuard::new(work_dir.clone());
 
     let (header, header_json, ciphertext_offset) = read_package_header(&package_path)?;
@@ -492,7 +492,7 @@ fn read_package_header(path: &Path) -> Result<(PackageHeader, Vec<u8>, u64), App
     })?;
     if &magic != MAGIC {
         return Err(AppError::BackupPackageInvalid(
-            "not an OPALUS encrypted backup package".to_string(),
+            "not an Virelai encrypted backup package".to_string(),
         ));
     }
     let mut ver_buf = [0u8; 2];
@@ -742,7 +742,7 @@ impl Drop for TempDirGuard {
 #[cfg(test)]
 pub(super) fn parse_header_for_tests(bytes: &[u8]) -> Result<(), AppError> {
     let dir = std::env::temp_dir().join(format!(
-        "opalus-pkg-parse-{}-{}",
+        "virelai-pkg-parse-{}-{}",
         std::process::id(),
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -750,7 +750,7 @@ pub(super) fn parse_header_for_tests(bytes: &[u8]) -> Result<(), AppError> {
             .unwrap_or(0)
     ));
     fs::create_dir_all(&dir).expect("dir");
-    let path = dir.join("t.opbackup");
+    let path = dir.join("t.vlbackup");
     fs::write(&path, bytes).expect("write");
     let result = read_package_header(&path).map(|_| ());
     let _ = fs::remove_dir_all(dir);

@@ -2,17 +2,17 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-**v0.7.9 Early Access** — 面向小说与长文作者的**开源**（GPL-3.0）桌面写作与知识工作台。
+**v0.8.0 Early Access** — 面向小说与长文作者的**开源**（GPL-3.0）桌面写作与知识工作台。
 
 Virelai **不只是 Markdown 编辑器**。它把**长篇写作、世界观知识管理**与**AI 故事演绎**放在同一张 Windows 工作台上——数据默认留在你的电脑上。
 
 <p align="center">
-  <img src="assets/brand/opalus-mark.png" alt="Virelai 标志" width="128" />
+  <img src="assets/brand/virelai-mark.png" alt="Virelai 标志" width="128" />
 </p>
 
 **官网：** [opalus.ink](https://opalus.ink) · **源码：** [fforpretty/virelai](https://github.com/fforpretty/virelai) · **下载：** [GitHub Releases](https://github.com/fforpretty/virelai/releases/latest)
 
-## 你能得到什么（v0.7.9）
+## 你能得到什么（v0.8.0）
 
 | 模块 | 作用 |
 |------|------|
@@ -21,7 +21,7 @@ Virelai **不只是 Markdown 编辑器**。它把**长篇写作、世界观知�
 | **Agent · 助手** | 侧栏多会话；基于已保存内容检索与提问；写入需确认 |
 | **随记与简纲** | 工作区记事本 + 四核故事骨架；可挂到 Agent；纳入数据库备份 |
 | **Simulation · 演绎** | Beta：基于知识库选角的角色扮演（单角色 / 多角色互动） |
-| **Backup · 备份** | 本机备份/恢复、加密 `.opbackup`，可选上传到**你自己的** Google Drive |
+| **Backup · 备份** | 本机备份/恢复、加密 `.vlbackup`，可选上传到**你自己的** Google Drive |
 
 **关于云：** **Virelai 不提供实时云同步。** 你可以选择将加密备份包保存到自己的 Google Drive，并在需要时恢复。多台设备之间**不会**自动保持同步。
 
@@ -41,8 +41,8 @@ Cream Gallery 风格的界面布局示意。真实窗口细节可能略有差异
 
 ## 状态（Early Access）
 
-- **Virelai v0.7.9 Early Access**，面向 **Windows x64**
-- 安装包：`Virelai_0.7.9_x64-setup.exe`（请从 **[GitHub Releases](https://github.com/fforpretty/virelai/releases)** 下载；官网 [opalus.ink](https://opalus.ink) 亦提供入口）
+- **Virelai v0.8.0 Early Access**，面向 **Windows x64**
+- 安装包：`Virelai_0.8.0_x64-setup.exe`（请从 **[GitHub Releases](https://github.com/fforpretty/virelai/releases)** 下载；官网 [opalus.ink](https://opalus.ink) 亦提供入口）
 - **仅直接分发** — 不上架 Microsoft Store 或其他应用商店
 - **尚无 Authenticode 代码签名** — 首次运行可能触发 Windows SmartScreen
 - **应用内更新**经 GitHub Releases（`latest.json` + ed25519 校验）
@@ -94,16 +94,16 @@ Cream Gallery 风格的界面布局示意。真实窗口细节可能略有差异
 ### 数据
 
 - 设置页提供手动 **备份 / 恢复** 本地数据库
-- 密码保护的 **加密 `.opbackup`** 导出/导入
+- 密码保护的 **加密 `.vlbackup`** 导出/导入
 - 登录后可将加密包可选上传到自己的 **Google Drive** — **不是**实时同步
 - API Key 存放在 **Windows 凭据管理器**（不会以明文写入 SQLite）
 
 ## 安装（Windows x64）
 
-1. 打开 **[GitHub Releases 最新版](https://github.com/fforpretty/virelai/releases/latest)**（或 **v0.7.9** Release）。
-2. 下载 **`Virelai_0.7.9_x64-setup.exe`**。
+1. 打开 **[GitHub Releases 最新版](https://github.com/fforpretty/virelai/releases/latest)**（或 **v0.8.0** Release）。
+2. 下载 **`Virelai_0.8.0_x64-setup.exe`**。
 3. 运行安装程序。若出现 **SmartScreen**，仅在确认来自官方 Release 时选择 **更多信息** → **仍要运行**。
-4. 首次启动会在 `%APPDATA%\com.opalus.app\` 下创建本地数据库。
+4. 首次启动会在 `%APPDATA%\com.virelai.app\` 下创建本地数据库。
 
 ### 系统要求
 
@@ -114,17 +114,17 @@ Cream Gallery 风格的界面布局示意。真实窗口细节可能略有差异
 ### 卸载
 
 - 默认卸载会 **保留** 应用数据（含数据库）。
-- 若选择 **删除应用数据**，通常会清除 `com.opalus.app` 的 Roaming / LocalAppData — 请视为破坏性操作。
+- 若选择 **删除应用数据**，通常会清除 `com.virelai.app` 的 Roaming / LocalAppData — 请视为破坏性操作。
 - **凭据管理器中的 API Key 不一定随卸载删除**。卸载前尽量在设置中清除密钥。
 
 ## 隐私与安全
 
-- **数据库：** `%APPDATA%\com.opalus.app\opalus.sqlite`
-- **日志（常见位置）：** `%LOCALAPPDATA%\com.opalus.app\logs\`
+- **数据库：** `%APPDATA%\com.virelai.app\virelai.sqlite`
+- **日志（常见位置）：** `%LOCALAPPDATA%\com.virelai.app\logs\`
 - 写作与知识内容保存在本地 SQLite
 - **Agent** 只会把进入提示词的材料发送到 **你配置的服务地址**
 - 未保存的编辑器草稿默认不会进入模型上下文
-- **API Key** 存放在 **Windows 凭据管理器**（服务名 `com.opalus.app.ai-provider`）
+- **API Key** 存放在 **Windows 凭据管理器**（服务名 `com.virelai.app.ai-provider`）
 
 请勿在公开反馈渠道中粘贴 API Key、完整书稿或在线数据库文件。
 
@@ -141,9 +141,9 @@ Cream Gallery 风格的界面布局示意。真实窗口细节可能略有差异
 
 完整列表：[`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md)。
 
-## v0.7.9 更新摘要
+## v0.8.0 更新摘要
 
-**更名为 Virelai**；源码与 Releases 统一到 [`fforpretty/virelai`](https://github.com/fforpretty/virelai)；保留 `com.opalus.app` 数据路径以兼容升级。完整说明：[`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md)。
+**破坏性技术身份更名**（`com.virelai.app`、`virelai.sqlite`、`virelai-media://`、`.vlbackup`），不提供从 OPALUS 路径的迁移（ADR-049）。完整说明：[`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md)。
 
 ## 产品宣言
 
@@ -178,8 +178,8 @@ npm run tauri build
 
 常见产物：
 
-- `src-tauri/target/release/opalus.exe`
-- `src-tauri/target/release/bundle/nsis/Virelai_0.7.9_x64-setup.exe`
+- `src-tauri/target/release/virelai.exe`
+- `src-tauri/target/release/bundle/nsis/Virelai_0.8.0_x64-setup.exe`
 
 | 命令 | 用途 |
 |------|------|

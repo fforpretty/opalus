@@ -1,4 +1,4 @@
-export const SIDEBAR_EXPANDED_STORAGE_KEY = "opalus.sidebar.expanded.v1";
+export const SIDEBAR_EXPANDED_STORAGE_KEY = "virelai.sidebar.expanded.v1";
 
 let sidebarExpanded = true;
 const listeners = new Set<(expanded: boolean) => void>();

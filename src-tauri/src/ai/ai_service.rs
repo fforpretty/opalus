@@ -40,7 +40,7 @@ const MAX_COMPACT_QUERY_CHARS: usize = 32;
 
 const TRUNCATION_MARKER: &str = "\n…[truncated]";
 
-const SYSTEM_PROMPT: &str = r#"You are a read-only writing assistant for the user's current local project in OPALUS.
+const SYSTEM_PROMPT: &str = r#"You are a read-only writing assistant for the user's current local project in Virelai.
 
 Rules:
 - Answer only from the user question and the project materials provided in the user message.
@@ -1597,7 +1597,7 @@ mod tests {
         lines
             .iter()
             .filter(|line| {
-                line.contains("opalus::ai|")
+                line.contains("virelai::ai|")
                     && (line.contains("event=ai_request_succeeded")
                         || line.contains("event=ai_request_failed"))
             })
@@ -1663,13 +1663,13 @@ mod tests {
         assert!(
             lines
                 .iter()
-                .any(|line| line.contains("opalus::ai|INFO|event=ai_request_started")),
+                .any(|line| line.contains("virelai::ai|INFO|event=ai_request_started")),
             "{joined}"
         );
         assert!(
             lines
                 .iter()
-                .any(|line| line.contains("opalus::ai|INFO|event=ai_request_succeeded")),
+                .any(|line| line.contains("virelai::ai|INFO|event=ai_request_succeeded")),
             "{joined}"
         );
         assert_eq!(count_ai_terminal(&lines), 1, "{joined}");
@@ -1733,12 +1733,12 @@ mod tests {
         assert!(
             lines
                 .iter()
-                .any(|line| line.contains("opalus::ai|INFO|event=ai_request_started")),
+                .any(|line| line.contains("virelai::ai|INFO|event=ai_request_started")),
             "{joined}"
         );
         assert!(
             lines.iter().any(|line| {
-                line.contains("opalus::ai|ERROR|event=ai_request_failed")
+                line.contains("virelai::ai|ERROR|event=ai_request_failed")
                     && line.contains("code=AI_HTTP")
             }),
             "{joined}"

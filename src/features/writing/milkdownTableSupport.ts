@@ -75,7 +75,7 @@ function cellSelectionCoversWholeTable(selection: CellSelection): boolean {
  */
 export const tableCellEnterPlugin = $prose((ctx) => {
   return new Plugin({
-    key: new PluginKey("opalus-table-cell-enter"),
+    key: new PluginKey("virelai-table-cell-enter"),
     props: {
       handleKeyDown(view, event) {
         if (event.key !== "Enter") {
@@ -118,7 +118,7 @@ export const tableCellEnterPlugin = $prose((ctx) => {
  */
 export const tableDeleteKeyPlugin = $prose(() => {
   return new Plugin({
-    key: new PluginKey("opalus-table-delete"),
+    key: new PluginKey("virelai-table-delete"),
     props: {
       handleKeyDown(view, event) {
         if (event.key !== "Delete" && event.key !== "Backspace") {

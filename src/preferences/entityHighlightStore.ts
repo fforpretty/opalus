@@ -1,5 +1,5 @@
 export const ENTITY_HIGHLIGHT_STORAGE_KEY =
-  "opalus.editor.entityHighlight.v1";
+  "virelai.editor.entityHighlight.v1";
 
 /** Default on so linked knowledge names are visible when relationships exist. */
 let entityHighlightEnabled = true;

@@ -1,4 +1,4 @@
-//! Encrypted OPALUS backup package (Phase 1 — local only).
+//! Encrypted Virelai backup package (Phase 1 — local only).
 //!
 //! Crypto selection (single scheme; do not add alternate ciphers without a format bump):
 //! - KDF: Argon2id

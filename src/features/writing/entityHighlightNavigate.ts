@@ -32,7 +32,7 @@ export function resolveEntityHighlightNavigateTarget(
     return null;
   }
   const highlight = host.closest(
-    `.${ENTITY_HIGHLIGHT_CLASS}, [data-opalus-entity="1"]`,
+    `.${ENTITY_HIGHLIGHT_CLASS}, [data-virelai-entity="1"]`,
   );
   if (!highlight) {
     return null;

@@ -5,9 +5,9 @@
 ## Intent
 
 UI UX Pro Max prompt: elegant NFT art gallery landing — **mood only**.
-Map to OPALUS product marketing:
+Map to Virelai product marketing:
 
-| Gallery metaphor | OPALUS site |
+| Gallery metaphor | Virelai site |
 |------------------|-------------|
 | Curated collections | Feature rooms (Writing / Knowledge / Agent / Simulation / Backup) |
 | Exhibition previews | Product UI hung as wall works |

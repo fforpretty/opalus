@@ -22,7 +22,7 @@ type PluginState = {
 };
 
 export const entityHighlightPluginKey = new PluginKey<PluginState>(
-  "opalus-entity-highlight",
+  "virelai-entity-highlight",
 );
 
 const CODE_NODE_TYPES = new Set(["code_block", "fence"]);
@@ -132,7 +132,7 @@ export function buildEntityHighlightDecorations(
         decorations.push(
           Decoration.inline(range.from, range.to, {
             class: ENTITY_HIGHLIGHT_CLASS,
-            "data-opalus-entity": "1",
+            "data-virelai-entity": "1",
           }),
         );
       }

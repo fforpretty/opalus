@@ -1,7 +1,7 @@
 /** Persist Simulation side-rail section open flags (localStorage). */
 
 export const SIMULATION_RAIL_SECTIONS_KEY =
-  "opalus.simulation.rail-sections.v1";
+  "virelai.simulation.rail-sections.v1";
 
 export type SimulationRailSectionId =
   | "playerIdentity"

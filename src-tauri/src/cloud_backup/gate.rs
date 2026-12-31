@@ -1,13 +1,13 @@
-//! OPALUS account gate for cloud backup commands.
+//! Virelai account gate for cloud backup commands.
 
 use crate::account::AccountAuthService;
 
 use super::error::CloudBackupError;
 
-/// Require a signed-in OPALUS user and return their `user_id`.
+/// Require a signed-in Virelai user and return their `user_id`.
 ///
 /// Frontend cannot supply a user_id to impersonate another account.
-pub fn require_opalus_user_id(auth: &AccountAuthService) -> Result<String, CloudBackupError> {
+pub fn require_virelai_user_id(auth: &AccountAuthService) -> Result<String, CloudBackupError> {
     let view = auth.account_view();
     if !view.signed_in {
         return Err(CloudBackupError::AccountRequired);
@@ -26,7 +26,7 @@ mod tests {
     #[test]
     fn unsigned_in_is_rejected() {
         let auth = AccountAuthService::bootstrap_signed_out_for_tests();
-        let err = require_opalus_user_id(&auth).expect_err("unsigned");
+        let err = require_virelai_user_id(&auth).expect_err("unsigned");
         assert_eq!(err, CloudBackupError::AccountRequired);
         assert_eq!(err.code(), "ACCOUNT_REQUIRED");
     }

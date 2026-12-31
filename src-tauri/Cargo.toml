@@ -1,6 +1,6 @@
 [package]
-name = "opalus"
-version = "0.7.9"
+name = "virelai"
+version = "0.8.0"
 description = "Desktop writing and knowledge workspace"
 authors = ["Virelai"]
 edition = "2021"
@@ -8,7 +8,7 @@ license = "GPL-3.0-only"
 publish = false
 
 [lib]
-name = "opalus_lib"
+name = "virelai_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

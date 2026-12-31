@@ -26,7 +26,7 @@ function runNpmCsv() {
       continue;
     }
     const [, name, license, repository] = match;
-    if (name.startsWith("opalus@")) {
+    if (name.startsWith("virelai@")) {
       continue;
     }
     rows.push({ name, license: license || "UNKNOWN", repository });
@@ -44,7 +44,7 @@ function runCargoPackages() {
   const json = JSON.parse(meta);
   const rows = [];
   for (const pkg of json.packages) {
-    if (pkg.name === "opalus") {
+    if (pkg.name === "virelai") {
       continue;
     }
     if (!pkg.source) {
@@ -87,9 +87,9 @@ const npmRows = runNpmCsv();
 const cargoRows = runCargoPackages();
 const generatedAt = new Date().toISOString().slice(0, 10);
 
-const body = `# OPALUS — Third-party notices
+const body = `# Virelai — Third-party notices
 
-OPALUS application code is licensed under the **GNU GPL v3** (see [\`LICENSE\`](./LICENSE)).
+Virelai application code is licensed under the **GNU GPL v3** (see [\`LICENSE\`](./LICENSE)).
 Brand assets under [\`assets/brand/\`](./assets/brand/) remain proprietary identity marks (not GPL).
 This file lists **third-party open-source components** that may be included in builds.
 
@@ -106,7 +106,7 @@ Dual-licensed packages may be used under either listed option unless noted.
 - Prefer MIT / Apache-2.0 when choosing new dependencies.
 - Avoid AGPL or other licenses that conflict with the project’s GPL-3.0-only distribution model unless intentionally reviewed.
 - MPL-2.0 components (if any) must remain available in source form as required by MPL.
-- PDF export may embed fonts installed on the user’s Windows machine; those fonts are **not** redistributed by OPALUS (see user docs / Limitations).
+- PDF export may embed fonts installed on the user’s Windows machine; those fonts are **not** redistributed by Virelai (see user docs / Limitations).
 
 ${section("npm (production)", npmRows)}
 

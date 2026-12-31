@@ -1,5 +1,5 @@
 export const AGENT_RELATIONSHIPS_STORAGE_KEY =
-  "opalus.agent.allowRelationshipWrites";
+  "virelai.agent.allowRelationshipWrites";
 
 let allowRelationshipWrites = false;
 const listeners = new Set<(enabled: boolean) => void>();

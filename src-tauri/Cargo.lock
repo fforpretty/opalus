@@ -2833,42 +2833,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
-name = "opalus"
-version = "0.7.9"
-dependencies = [
- "argon2",
- "base64 0.22.1",
- "chacha20poly1305",
- "keyring",
- "log",
- "open",
- "pdf-extract",
- "printpdf",
- "rand 0.8.8",
- "reqwest 0.12.28",
- "rusqlite",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
- "tauri-plugin-log",
- "tauri-plugin-process",
- "tauri-plugin-updater",
- "thiserror 2.0.21",
- "tokio",
- "ureq",
- "url",
- "urlencoding",
- "uuid",
- "winreg 0.55.0",
- "zeroize",
- "zip",
- "zstd",
-]
-
-[[package]]
 name = "opaque-debug"
 version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5154,6 +5118,42 @@ name = "version_check"
 version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
+
+[[package]]
+name = "virelai"
+version = "0.8.0"
+dependencies = [
+ "argon2",
+ "base64 0.22.1",
+ "chacha20poly1305",
+ "keyring",
+ "log",
+ "open",
+ "pdf-extract",
+ "printpdf",
+ "rand 0.8.8",
+ "reqwest 0.12.28",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "tauri-plugin-log",
+ "tauri-plugin-process",
+ "tauri-plugin-updater",
+ "thiserror 2.0.21",
+ "tokio",
+ "ureq",
+ "url",
+ "urlencoding",
+ "uuid",
+ "winreg 0.55.0",
+ "zeroize",
+ "zip",
+ "zstd",
+]
 
 [[package]]
 name = "vswhom"

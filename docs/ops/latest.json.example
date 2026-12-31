@@ -1,11 +1,11 @@
 {
-  "version": "0.7.9",
-  "notes": "Rebrand to Virelai; single-repo Releases on fforpretty/virelai; upgrade-safe com.opalus.app identity.\n\n更名为 Virelai；发行并入 fforpretty/virelai；保留 com.opalus.app 以兼容升级。",
+  "version": "0.8.0",
+  "notes": "Breaking technical identity com.virelai.app / virelai.sqlite / virelai-media:// / .vlbackup (ADR-049); no migration from com.opalus.app.\n\n破坏性技术身份更名 com.virelai.app；不从 com.opalus.app 迁移。",
   "pub_date": "2026-12-31T00:00:00Z",
   "platforms": {
     "windows-x86_64": {
-      "url": "https://github.com/fforpretty/virelai/releases/download/v0.7.9/Virelai_0.7.9_x64-setup.exe",
-      "signature": "<paste full contents of Virelai_0.7.9_x64-setup.exe.sig here>"
+      "url": "https://github.com/fforpretty/virelai/releases/download/v0.8.0/Virelai_0.8.0_x64-setup.exe",
+      "signature": "<paste full contents of Virelai_0.8.0_x64-setup.exe.sig here>"
     }
   }
 }

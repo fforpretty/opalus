@@ -4,7 +4,7 @@
 
 Virelai is a **desktop writing and project knowledge application**. You organize novels (or other long-form work) with volumes and chapters, keep worldbuilding in a project knowledge base, and optionally use the docked **Agent** rail with materials grounded in **saved** project content.
 
-This guide describes **behavior that exists in Virelai v0.7.9 Early Access**. See [`LIMITATIONS.md`](./LIMITATIONS.md) for what is out of scope.
+This guide describes **behavior that exists in Virelai v0.8.0 Early Access**. See [`LIMITATIONS.md`](./LIMITATIONS.md) for what is out of scope.
 
 ---
 
@@ -34,10 +34,10 @@ Release notes: [`RELEASE_NOTES.md`](./RELEASE_NOTES.md). Virelai application sou
 
 Virelai is distributed **directly** via [GitHub Releases](https://github.com/fforpretty/virelai/releases) and [opalus.ink](https://opalus.ink). It is **not** listed on Microsoft Store or other app stores.
 
-When a **v0.7.9** Release is published on [GitHub Releases](https://github.com/fforpretty/virelai/releases):
+When a **v0.8.0** Release is published on [GitHub Releases](https://github.com/fforpretty/virelai/releases):
 
 1. Open the **[GitHub Releases](https://github.com/fforpretty/virelai/releases)** page.
-2. Download **`Virelai_0.7.9_x64-setup.exe`** (Windows x64).
+2. Download **`Virelai_0.8.0_x64-setup.exe`** (Windows x64).
 3. Run the installer.
 
 **SmartScreen (unsigned installer):** Virelai Early Access builds are **not code-signed**. Windows may show **“Windows protected your PC—*. If you downloaded the file from the official [GitHub Releases](https://github.com/fforpretty/virelai/releases) page, you can choose **More info** →**Run anyway**. Do not run installers from unknown mirrors.
@@ -58,12 +58,12 @@ Builds that include the updater can check [GitHub Releases](https://github.com/f
 
 On first successful start, Virelai opens (or creates) a database under:
 
-- Windows: `%APPDATA%\com.opalus.app\opalus.sqlite`  
-  (typically `C:\Users\<you>\AppData\Roaming\com.opalus.app\opalus.sqlite`)
+- Windows: `%APPDATA%\com.virelai.app\virelai.sqlite`  
+  (typically `C:\Users\<you>\AppData\Roaming\com.virelai.app\virelai.sqlite`)
 
 Logs (when file logging starts) usually go under:
 
-- `%LOCALAPPDATA%\com.opalus.app\logs\`
+- `%LOCALAPPDATA%\com.virelai.app\logs\`
 
 ### Create a project and open a workspace
 
@@ -92,7 +92,7 @@ Logs (when file logging starts) usually go under:
 - **Undo / redo** are available for chapter edits (editor history).
 - Right-click the editor for an **in-app context menu** (cut / copy / paste / select all, find, replace, add selection to Agent chat). If the selection matches a knowledge entry name in the project, **Open in Knowledge** appears.
 - Chapter body **font**, **size**, and **line spacing** come from Settings → Editor (see §7).
-- **Insert images** from the editor toolbar, or paste / drag image files into the chapter body (PNG, JPEG, WebP, GIF; about **5 MiB** each). Right-click an image to **export** it to a file or **delete** it from the chapter. Images are stored in the project database and referenced in Markdown as `opalus-media://…`; they are included in local / encrypted / Drive backups with the SQLite file. There is no separate media library in this build.
+- **Insert images** from the editor toolbar, or paste / drag image files into the chapter body (PNG, JPEG, WebP, GIF; about **5 MiB** each). Right-click an image to **export** it to a file or **delete** it from the chapter. Images are stored in the project database and referenced in Markdown as `virelai-media://…`; they are included in local / encrypted / Drive backups with the SQLite file. There is no separate media library in this build.
 - In the **Agent** rail you can paste or attach images (up to three per message) for analysis; they appear in the chat transcript and can be **exported** via right-click. Chapter chips still send text only; analyzing a chapter figure means attaching that image in Agent (or describing it), not relying on the Markdown link alone.
 
 Autosave lowers the chance of losing work; it is **not** a guarantee against crash or forced quit before the last save finishes. For important edits, use **Ctrl+S** and wait for a successful save.
@@ -128,7 +128,7 @@ From the outline menus:
 - **Body**, **volume**, **front**, or **back** export covers that section only.
 - On a chapter row, export that chapter only.
 
-Export uses a system Chinese-capable font when available. Markdown markers are lightly stripped; chapter illustrations stored as `opalus-media://` refs are embedded when available. This is not a typeset print pipeline.
+Export uses a system Chinese-capable font when available. Markdown markers are lightly stripped; chapter illustrations stored as `virelai-media://` refs are embedded when available. This is not a typeset print pipeline.
 
 ### Agent (writing-related)
 
@@ -272,14 +272,14 @@ Sections:
 - **Workspace** — default Writing/Knowledge/Simulation panes; focus ring / idle; **Reset workspace layout**
 - **AI & Agent** — expand Agent rail by default; allow relationship writes; simulation memory default; AI provider configs
 - **Account** — optional sign-in (not required for core writing/knowledge)
-- **Data** — local backup/restore, encrypted `.opbackup`, optional Google Drive backup; **Open data folder**
+- **Data** — local backup/restore, encrypted `.vlbackup`, optional Google Drive backup; **Open data folder**
 - **About** — version, check for updates, feedback link
 
 ### Configure a provider (required for model features)
 
 1. Open **Settings → AI Provider** (under AI & Agent).
 2. Create or edit an OpenAI-compatible provider (display name, base URL, model).
-3. Set an API key. The key is stored in the **Windows Credential Manager** (service name: `com.opalus.app.ai-provider`). The app shows whether a key is saved; it does **not** show the secret again.
+3. Set an API key. The key is stored in the **Windows Credential Manager** (service name: `com.virelai.app.ai-provider`). The app shows whether a key is saved; it does **not** show the secret again.
 4. Enable the provider you want to use (at most one enabled provider in the current design).
 
 ### What the Agent does
@@ -331,10 +331,10 @@ Backup creates a consistent copy of the live database, including chapter illustr
 
 If restore validation fails, or the app reports that the database could not be recovered, follow the on-screen message. Do not assume the database was restored safely when the UI says otherwise.
 
-### Encrypted backup (`.opbackup`)
+### Encrypted backup (`.vlbackup`)
 
 1. Under **Encrypted backup**, choose **Export**, pick a new path, and set a password (you will need it to restore).
-2. To restore, choose **Restore**, select the `.opbackup` file, enter the password, and confirm. This also replaces the live database.
+2. To restore, choose **Restore**, select the `.vlbackup` file, enter the password, and confirm. This also replaces the live database.
 
 ### Google Drive (optional)
 
@@ -344,8 +344,8 @@ If you sign in under **Account** and connect Google Drive, you can upload/list/r
 
 When using the GitHub Release NSIS installer (or one you built yourself):
 
-- **Default uninstall keeps application data** (including the database under `%APPDATA%\com.opalus.app\`).
-- If you explicitly choose to **delete application data**, that **typically removes** the app’s Roaming and LocalAppData folders for `com.opalus.app` (database and usual logs). Treat that as destructive—not a guarantee re-verified on every machine.
+- **Default uninstall keeps application data** (including the database under `%APPDATA%\com.virelai.app\`).
+- If you explicitly choose to **delete application data**, that **typically removes** the app’s Roaming and LocalAppData folders for `com.virelai.app` (database and usual logs). Treat that as destructive—not a guarantee re-verified on every machine.
 - **API keys in Windows Credential Manager are not removed by uninstall.** Clear keys in Settings before uninstall when possible, or remove leftovers in Credential Manager afterward.
 
 ---

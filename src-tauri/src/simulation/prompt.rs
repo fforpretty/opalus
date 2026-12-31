@@ -90,7 +90,7 @@ fn single_roleplay_system(
         .unwrap_or("the character");
     let player_rule = player_identity_rule(avatar);
     format!(
-        r#"You are performing Roleplay in OPALUS Story Simulation.
+        r#"You are performing Roleplay in Virelai Story Simulation.
 
 Mode: roleplay
 You must portray exactly one character: {name}.
@@ -122,7 +122,7 @@ fn multi_roleplay_system(
         .unwrap_or_else(|| "Name：\n…".to_string());
     let player_rule = player_identity_rule(avatar);
     format!(
-        r#"You are performing Roleplay in OPALUS Story Simulation.
+        r#"You are performing Roleplay in Virelai Story Simulation.
 
 Mode: roleplay
 Active cast: {cast_list}
@@ -160,7 +160,7 @@ fn scene_system(participants: &[SimulationParticipant]) -> String {
         .map(|n| format!("{n}：\n…"))
         .unwrap_or_else(|| "Name：\n…".to_string());
     format!(
-        r#"You are performing Scene Simulation in OPALUS Story Simulation.
+        r#"You are performing Scene Simulation in Virelai Story Simulation.
 
 Mode: scene
 Active cast: {cast_list}

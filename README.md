@@ -2,17 +2,17 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-**v0.7.9 Early Access** — an **open-source** (GPL-3.0) desktop writing and knowledge workspace for novelists and long-form writers.
+**v0.8.0 Early Access** — an **open-source** (GPL-3.0) desktop writing and knowledge workspace for novelists and long-form writers.
 
 Virelai is **not just a Markdown editor**. It brings **long-form writing**, **worldbuilding knowledge**, and **AI-assisted story play** into one Windows workbench—with your data local by default.
 
 <p align="center">
-  <img src="assets/brand/opalus-mark.png" alt="Virelai mark" width="128" />
+  <img src="assets/brand/virelai-mark.png" alt="Virelai mark" width="128" />
 </p>
 
 **Site:** [opalus.ink](https://opalus.ink) · **Source:** [fforpretty/virelai](https://github.com/fforpretty/virelai) · **Downloads:** [GitHub Releases](https://github.com/fforpretty/virelai/releases/latest)
 
-## What you get (v0.7.9)
+## What you get (v0.8.0)
 
 | Area | What it does |
 |------|----------------|
@@ -21,7 +21,7 @@ Virelai is **not just a Markdown editor**. It brings **long-form writing**, **wo
 | **Agent** | Docked multi-chat rail over your saved project content; proposes writes you confirm |
 | **Scratch & brief** | Workspace notepad + four-kernel story brief; attach to Agent; included in DB backup |
 | **Simulation** | Beta Roleplay with Knowledge cast (single / multi-character interaction) |
-| **Backup** | Local backup/restore, encrypted `.opbackup`, optional upload to **your** Google Drive |
+| **Backup** | Local backup/restore, encrypted `.vlbackup`, optional upload to **your** Google Drive |
 
 **Cloud sync:** Virelai does **not** provide real-time cloud sync. You may save encrypted backup packages to your own Google Drive and restore them when you need to. Devices do **not** stay in sync automatically.
 
@@ -41,8 +41,8 @@ Illustrative UI layouts (Cream Gallery). Real window chrome may differ slightly.
 
 ## Status (Early Access)
 
-- **Virelai v0.7.9 Early Access** for **Windows x64**
-- Installer: **`Virelai_0.7.9_x64-setup.exe`** from **[GitHub Releases](https://github.com/fforpretty/virelai/releases)** (also linked from [opalus.ink](https://opalus.ink))
+- **Virelai v0.8.0 Early Access** for **Windows x64**
+- Installer: **`Virelai_0.8.0_x64-setup.exe`** from **[GitHub Releases](https://github.com/fforpretty/virelai/releases)** (also linked from [opalus.ink](https://opalus.ink))
 - **Direct distribution only** — not listed on Microsoft Store or other app stores
 - **No Authenticode code signing** yet — Windows SmartScreen may warn on first run
 - **In-app updates** via GitHub Releases (`latest.json`, ed25519-verified)
@@ -94,16 +94,16 @@ Known gaps: [`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md).
 ### Data
 
 - Manual **backup / restore** of the local database from Settings
-- Password-protected **encrypted `.opbackup`** export/import
+- Password-protected **encrypted `.vlbackup`** export/import
 - Optional **Google Drive** upload of those encrypted packages when signed in — **not** real-time sync
 - API keys in **Windows Credential Manager** (not plaintext in SQLite)
 
 ## Install (Windows x64)
 
-1. Open **[GitHub Releases latest](https://github.com/fforpretty/virelai/releases/latest)** (or the **v0.7.9** Release).
-2. Download **`Virelai_0.7.9_x64-setup.exe`**.
+1. Open **[GitHub Releases latest](https://github.com/fforpretty/virelai/releases/latest)** (or the **v0.8.0** Release).
+2. Download **`Virelai_0.8.0_x64-setup.exe`**.
 3. Run the installer. If **SmartScreen** appears, choose **More info** → **Run anyway** only if you trust this official Release.
-4. First launch creates the local database under `%APPDATA%\com.opalus.app\`.
+4. First launch creates the local database under `%APPDATA%\com.virelai.app\`.
 
 ### System requirements
 
@@ -114,17 +114,17 @@ Known gaps: [`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md).
 ### Uninstall
 
 - Default uninstall **keeps** application data (including the database).
-- Choosing **delete application data** typically removes Roaming/LocalAppData for `com.opalus.app` — treat that as destructive.
+- Choosing **delete application data** typically removes Roaming/LocalAppData for `com.virelai.app` — treat that as destructive.
 - **API keys in Credential Manager are not reliably removed** by uninstall. Clear keys in Settings first when possible.
 
 ## Privacy & security
 
-- **Database:** `%APPDATA%\com.opalus.app\opalus.sqlite`
-- **Logs (typical):** `%LOCALAPPDATA%\com.opalus.app\logs\`
+- **Database:** `%APPDATA%\com.virelai.app\virelai.sqlite`
+- **Logs (typical):** `%LOCALAPPDATA%\com.virelai.app\logs\`
 - Writing and knowledge stay in the local SQLite file
 - **Agent** sends only materials that enter the prompt to **the provider URL you configure**
 - Unsaved editor drafts are not included in model context by default
-- **API keys** live in the **Windows Credential Manager** (`com.opalus.app.ai-provider`)
+- **API keys** live in the **Windows Credential Manager** (`com.virelai.app.ai-provider`)
 
 Do not paste API keys, full manuscripts, or live databases into public feedback channels.
 
@@ -141,9 +141,9 @@ Privacy policy (site): [opalus.ink/privacy.html](https://opalus.ink/privacy.html
 
 Full list: [`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md).
 
-## What's new in v0.7.9
+## What's new in v0.8.0
 
-**Rebrand to Virelai**, single official repo [`fforpretty/virelai`](https://github.com/fforpretty/virelai) for source + Releases, and upgrade-safe `com.opalus.app` data paths. Full notes: [`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md).
+**Breaking technical identity** (`com.virelai.app`, `virelai.sqlite`, `virelai-media://`, `.vlbackup`) with no migration from OPALUS paths (ADR-049). Full notes: [`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md).
 
 ## Product manifesto
 
@@ -178,8 +178,8 @@ npm run tauri build
 
 Typical artifacts:
 
-- `src-tauri/target/release/opalus.exe`
-- `src-tauri/target/release/bundle/nsis/Virelai_0.7.9_x64-setup.exe`
+- `src-tauri/target/release/virelai.exe`
+- `src-tauri/target/release/bundle/nsis/Virelai_0.8.0_x64-setup.exe`
 
 | Command | Purpose |
 |---------|---------|

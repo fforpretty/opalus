@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 
-const WRITING_STORAGE_KEY = "opalus.writing.split-widths.v1";
+const WRITING_STORAGE_KEY = "virelai.writing.split-widths.v1";
 
 /** Editor-first defaults: quieter side rails on wide screens. */
 const DEFAULT_LEFT_PX = 260;

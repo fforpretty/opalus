@@ -1,6 +1,54 @@
 # Virelai — Release Notes
 
-> Brand note: the product is now **Virelai** (formerly OPALUS). Technical data paths remain `com.opalus.app`. Historical installer filenames below keep their original `OPALUS_*` names.
+> Brand note: the product is **Virelai** (formerly OPALUS). From **v0.8.0**, technical identity is `com.virelai.app` (ADR-049, breaking; no migration). Historical installer filenames below keep their original `OPALUS_*` / early `Virelai_*` names.
+
+## v0.8.0 Early Access (Windows x64)
+
+**Installer:** `Virelai_0.8.0_x64-setup.exe`  
+**Compared to:** v0.7.9
+
+### Highlights
+
+- **Breaking technical identity** — Tauri id / AppData `com.virelai.app`, database `virelai.sqlite`, keyring `com.virelai.app.*`, media scheme `virelai-media://`, encrypted backups `.vlbackup` / magic `VLBK` (ADR-049). **No migration** from `com.opalus.app` / `.opbackup`.
+- **Package rename** — npm/Cargo package `virelai`, binary `virelai.exe`, brand assets `virelai-mark*`.
+- **Domain kept** — [opalus.ink](https://opalus.ink); updater signing keys not rotated.
+
+### Install
+
+1. Uninstall any prior OPALUS/Virelai build if present; optionally delete `%APPDATA%\com.opalus.app` and related LocalAppData / Credential Manager leftovers.
+2. Download **`Virelai_0.8.0_x64-setup.exe`** from this Release.
+3. Run the installer. Unsigned Authenticode: if SmartScreen appears, use **More info → Run anyway** only if you trust this official Release.
+
+### Notes
+
+- Still Early Access: no Authenticode code signing (SmartScreen may warn).
+- Pre-0.8.0 databases, media URIs, and `.opbackup` packages are **not** opened by this build.
+
+---
+
+## v0.8.0 Early Access（简体中文）
+
+**安装包：** `Virelai_0.8.0_x64-setup.exe`  
+**相对版本：** v0.7.9
+
+### 主要更新
+
+- **破坏性技术身份更名** — AppData `com.virelai.app`、数据库 `virelai.sqlite`、凭据 `com.virelai.app.*`、媒体 `virelai-media://`、加密备份 `.vlbackup`/`VLBK`（ADR-049）。**不提供**从 `com.opalus.app` / `.opbackup` 的迁移。
+- **包名更名** — npm/Cargo `virelai`，二进制 `virelai.exe`，品牌资源 `virelai-mark*`。
+- **域名保留** — [opalus.ink](https://opalus.ink)；更新签名密钥不轮换。
+
+### 安装
+
+1. 如有旧版 OPALUS/Virelai，请先卸载；可选删除 `%APPDATA%\com.opalus.app` 及相关 LocalAppData / 凭据项。
+2. 从本 Release 下载 **`Virelai_0.8.0_x64-setup.exe`**。
+3. 运行安装程序。未做 Authenticode 签名：若出现 SmartScreen，确认来自此官方 Release 后可选 **更多信息 → 仍要运行**。
+
+### 说明
+
+- 仍为 Early Access：无 Authenticode 签名（可能触发 SmartScreen）。
+- 本版本**不会**打开 0.8.0 之前的数据库、媒体 URI 或 `.opbackup` 包。
+
+---
 
 ## v0.7.9 Early Access (Windows x64)
 
@@ -11,7 +59,7 @@
 
 - **Product rebrand** — User-facing name is **Virelai** (window title, About, tray, installer display name, docs, site).
 - **Single official repository** — Source, Issues, and GitHub Releases all live at [fforpretty/virelai](https://github.com/fforpretty/virelai). The separate Releases-only repo is retired.
-- **Upgrade-safe identity** — AppData / database / keyring / `opalus-media://` / `.opbackup` markers stay on `com.opalus.app` so existing user data continues to work.
+- **Upgrade-safe identity** — AppData / database / keyring / `opalus-media://` / `.opbackup` markers stayed on `com.opalus.app` so existing user data continued to work.
 - **GPL-3.0-only** — Application source remains open source; brand marks stay studio-reserved. Domain [opalus.ink](https://opalus.ink) is kept.
 
 ### Install
@@ -61,7 +109,7 @@
 
 ### Highlights
 
-- **Chapter illustrations** — Insert PNG / JPEG / WebP / GIF into chapter bodies (toolbar, paste, or drag); stored in SQLite as `opalus-media://` refs and included in backup/restore; PDF export embeds them when available.
+- **Chapter illustrations** — Insert PNG / JPEG / WebP / GIF into chapter bodies (toolbar, paste, or drag); stored in SQLite as `virelai-media://` refs and included in backup/restore; PDF export embeds them when available.
 - **Image context actions** — Right-click a chapter figure to export or delete; right-click menus hide unavailable actions.
 - **Agent vision** — Paste or attach up to three images in the Agent composer for analysis (Provider must support vision); images show in the chat bubble and can be exported via right-click.
 - **Agent attach & knowledge extract** — Single paperclip control for attachments; chapter links stay editable/openable; Agent fills empty knowledge entry summaries when needed.
@@ -78,7 +126,7 @@
 ### Notes
 
 - Still Early Access: no Authenticode code signing (SmartScreen may warn).
-- **OPALUS does not provide real-time cloud sync.** You may save encrypted backup packages to your own Google Drive and restore them when needed.
+- **Virelai does not provide real-time cloud sync.** You may save encrypted backup packages to your own Google Drive and restore them when needed.
 - In-app updates work when `latest.json` is published with the Release.
 - Deleting a chapter illustration removes it from the editor (undoable) but does not yet garbage-collect the database BLOB.
 
@@ -91,7 +139,7 @@
 
 ### 主要更新
 
-- **正文插图** — 章节可插入 PNG / JPEG / WebP / GIF（工具栏、粘贴或拖拽）；以 `opalus-media://` 存入 SQLite 并随备份/恢复带走；PDF 导出在可用时嵌入。
+- **正文插图** — 章节可插入 PNG / JPEG / WebP / GIF（工具栏、粘贴或拖拽）；以 `virelai-media://` 存入 SQLite 并随备份/恢复带走；PDF 导出在可用时嵌入。
 - **图片右键操作** — 正文插图可导出或删除；不可用的右键菜单项不再显示。
 - **Agent 识图** — 聊天可粘贴/附加最多 3 张图做分析（需 Provider 支持视觉）；图片显示在气泡内，并可右键导出。
 - **Agent 挂载与知识提取** — 附件合并为单一回形针控件；章节链接可编辑/打开；摘要为空时 Agent 会补全知识条目内容。
@@ -108,7 +156,7 @@
 ### 说明
 
 - 仍为 Early Access：无 Authenticode 代码签名（SmartScreen 可能提示）。
-- **OPALUS 不提供实时云同步。** 你可以选择将加密备份包保存到自己的 Google Drive，并在需要时恢复。
+- **Virelai 不提供实时云同步。** 你可以选择将加密备份包保存到自己的 Google Drive，并在需要时恢复。
 - 在 Release 附带 `latest.json` 时可应用内更新。
 - 从正文删除插图可撤销，但目前不会回收数据库中的图片 BLOB。
 
@@ -136,7 +184,7 @@
 ### Notes
 
 - Still Early Access: no Authenticode code signing (SmartScreen may warn).
-- **OPALUS does not provide real-time cloud sync.** You may save encrypted backup packages to your own Google Drive and restore them when needed.
+- **Virelai does not provide real-time cloud sync.** You may save encrypted backup packages to your own Google Drive and restore them when needed.
 - In-app updates work when `latest.json` is published with the Release.
 
 ---
@@ -163,7 +211,7 @@
 ### 说明
 
 - 仍为 Early Access：无 Authenticode 代码签名（SmartScreen 可能提示）。
-- **OPALUS 不提供实时云同步。** 你可以选择将加密备份包保存到自己的 Google Drive，并在需要时恢复。
+- **Virelai 不提供实时云同步。** 你可以选择将加密备份包保存到自己的 Google Drive，并在需要时恢复。
 - 在 Release 附带 `latest.json` 时可应用内更新。
 
 ---
@@ -191,7 +239,7 @@
 ### Notes
 
 - Still Early Access: no Authenticode code signing (SmartScreen may warn).
-- **OPALUS does not provide real-time cloud sync.** You may save encrypted backup packages to your own Google Drive and restore them when needed.
+- **Virelai does not provide real-time cloud sync.** You may save encrypted backup packages to your own Google Drive and restore them when needed.
 - In-app updates work when `latest.json` is published with the Release.
 
 ---
@@ -219,7 +267,7 @@
 ### 说明
 
 - 仍为 Early Access：无 Authenticode 代码签名（SmartScreen 可能提示）。
-- **OPALUS 不提供实时云同步。** 你可以选择将加密备份包保存到自己的 Google Drive，并在需要时恢复。
+- **Virelai 不提供实时云同步。** 你可以选择将加密备份包保存到自己的 Google Drive，并在需要时恢复。
 - 在 Release 附带 `latest.json` 时可应用内更新。
 
 ---
@@ -232,7 +280,7 @@
 ### Highlights
 
 - **In-app updates** — Optional check on startup or from Settings → About; confirm before download/install. Packages are ed25519-verified against GitHub Releases (`latest.json`).
-- **Close to system tray** — Optional setting: window × hides OPALUS to the notification area. Restore from the tray icon; quit from the tray menu or by turning the setting off and closing again.
+- **Close to system tray** — Optional setting: window × hides Virelai to the notification area. Restore from the tray icon; quit from the tray menu or by turning the setting off and closing again.
 - **Active | Archived toggles** — Writing, Knowledge, and Simulation lists use exclusive Active/Archived scope buttons instead of a mixed checkbox.
 
 ### Install
@@ -244,7 +292,7 @@
 ### Notes
 
 - Still Early Access: no Authenticode code signing (SmartScreen may warn).
-- **OPALUS does not provide real-time cloud sync.** You may save encrypted backup packages to your own Google Drive and restore them when needed.
+- **Virelai does not provide real-time cloud sync.** You may save encrypted backup packages to your own Google Drive and restore them when needed.
 - First updater-capable install may need a manual setup once; later versions can update in-app when `latest.json` is published with the Release.
 
 ---
@@ -269,7 +317,7 @@
 ### 说明
 
 - 仍为 Early Access：无 Authenticode 代码签名（SmartScreen 可能提示）。
-- **OPALUS 不提供实时云同步。** 你可以选择将加密备份包保存到自己的 Google Drive，并在需要时恢复。
+- **Virelai 不提供实时云同步。** 你可以选择将加密备份包保存到自己的 Google Drive，并在需要时恢复。
 - 首次具备更新能力的安装可能需手动装一次；之后在 Release 附带 `latest.json` 时可应用内更新。
 
 ---
@@ -343,7 +391,7 @@
 
 - **Settings polish** — Data, AI, and Account panels use a clearer row layout with shorter, user-facing copy (no developer/ops wording in the UI).
 - **Account forms** — Sign-in / sign-up / reset / change-password screens are tighter and consistent with the rest of Settings.
-- **Email confirm → sign-in** — After leaving to verify email in the browser, returning to OPALUS opens the sign-in form with the email filled in.
+- **Email confirm → sign-in** — After leaving to verify email in the browser, returning to Virelai opens the sign-in form with the email filled in.
 - **Delete account (RPC)** — In-app delete calls the project SQL RPC (`docs/ops/supabase_delete_own_account.sql`) instead of a GoTrue admin-only endpoint, so self-delete works with the publishable key.
 
 ### Install
@@ -370,7 +418,7 @@
 
 - **设置页整理** — 数据、AI、账号分区改为更清晰的行布局，文案更短、面向用户（界面不再出现开发/运维口吻）。
 - **账号表单** — 登录 / 注册 / 重置 / 改密与设置页风格一致。
-- **邮箱验证后回登录** — 在浏览器完成验证后回到 OPALUS，会自动进入登录页并预填邮箱。
+- **邮箱验证后回登录** — 在浏览器完成验证后回到 Virelai，会自动进入登录页并预填邮箱。
 - **注销账号（RPC）** — 应用内注销改为调用项目 SQL RPC（`docs/ops/supabase_delete_own_account.sql`），公开密钥即可自助注销。
 
 ### 安装
@@ -395,7 +443,7 @@
 
 ### Highlights
 
-- **Delete account** — Settings → Account can permanently delete the OPALUS account on the server (with confirmation) so the same email can be registered again. Local writing data is not deleted; Google Drive authorization for that account is cleared. Requires the project SQL RPC in [`docs/ops/supabase_delete_own_account.sql`](../ops/supabase_delete_own_account.sql) (Auth has no self-serve delete with the publishable key).
+- **Delete account** — Settings → Account can permanently delete the Virelai account on the server (with confirmation) so the same email can be registered again. Local writing data is not deleted; Google Drive authorization for that account is cleared. Requires the project SQL RPC in [`docs/ops/supabase_delete_own_account.sql`](../ops/supabase_delete_own_account.sql) (Auth has no self-serve delete with the publishable key).
 - **Email confirmation landing** — Static confirm-success page under `site/` for hosting at the product domain (e.g. `https://opalus.ink`) so verification redirects are no longer a blank page.
 
 ### Install
@@ -419,7 +467,7 @@
 
 ### 主要更新
 
-- **注销账号** — 设置 → 账号可在确认后永久删除服务器上的 OPALUS 账号，便于用同一邮箱重新注册。本机写作数据不会删除；该账号的 Google Drive 授权会被清除。需先在项目执行 [`docs/ops/supabase_delete_own_account.sql`](../ops/supabase_delete_own_account.sql)（公开密钥无法直接调用 Auth 管理删除接口）。
+- **注销账号** — 设置 → 账号可在确认后永久删除服务器上的 Virelai 账号，便于用同一邮箱重新注册。本机写作数据不会删除；该账号的 Google Drive 授权会被清除。需先在项目执行 [`docs/ops/supabase_delete_own_account.sql`](../ops/supabase_delete_own_account.sql)（公开密钥无法直接调用 Auth 管理删除接口）。
 - **邮箱确认落地页** — 仓库 `site/` 提供确认成功静态页，可托管到产品域名（如 `https://opalus.ink`），避免验证跳转落在空白页。
 
 ### 安装
@@ -443,9 +491,9 @@
 
 ### Highlights
 
-- **Encrypted local backup** — Settings → Data can export/import password-protected `.opbackup` packages (Argon2id + XChaCha20-Poly1305). Lost passwords cannot be recovered.
-- **Google Drive cloud backup** — After signing in to OPALUS and authorizing Google (Desktop OAuth + PKCE), upload and restore encrypted backups to your own Drive. Plaintext SQLite is never uploaded. Uses the Windows system proxy when configured.
-- **Build config** — Optional `OPALUS_GOOGLE_OAUTH_CLIENT_ID` / `OPALUS_GOOGLE_OAUTH_CLIENT_SECRET` via repo-root `.env` (see `.env.example`). Google’s token endpoint still requires the Desktop client secret even with PKCE.
+- **Encrypted local backup** — Settings → Data can export/import password-protected `.vlbackup` packages (Argon2id + XChaCha20-Poly1305). Lost passwords cannot be recovered.
+- **Google Drive cloud backup** — After signing in to Virelai and authorizing Google (Desktop OAuth + PKCE), upload and restore encrypted backups to your own Drive. Plaintext SQLite is never uploaded. Uses the Windows system proxy when configured.
+- **Build config** — Optional `VIRELAI_GOOGLE_OAUTH_CLIENT_ID` / `VIRELAI_GOOGLE_OAUTH_CLIENT_SECRET` via repo-root `.env` (see `.env.example`). Google’s token endpoint still requires the Desktop client secret even with PKCE.
 
 ### Install
 
@@ -456,7 +504,7 @@
 ### Notes
 
 - Still Early Access: no code signing, no auto-updater, no full cloud sync (Drive backup is opt-in, encrypted packages only).
-- Cloud backup needs an OPALUS account, Google Desktop OAuth credentials in the build, and network access to Google (system proxy / TUN if required).
+- Cloud backup needs an Virelai account, Google Desktop OAuth credentials in the build, and network access to Google (system proxy / TUN if required).
 - Full behavior: [`USER_GUIDE.md`](./USER_GUIDE.md) · gaps: [`LIMITATIONS.md`](./LIMITATIONS.md) · help: [`TROUBLESHOOTING.md`](./TROUBLESHOOTING.md)
 
 ---
@@ -468,9 +516,9 @@
 
 ### 主要更新
 
-- **本地加密备份** — 设置 → 数据可导出/导入密码保护的 `.opbackup`（Argon2id + XChaCha20-Poly1305）。密码丢失无法恢复。
-- **Google Drive 云备份** — 登录 OPALUS 并完成 Google 授权后，可将加密备份上传到你自己的网盘并恢复。不会上传明文 SQLite。若系统已配置代理会自动使用。
-- **构建配置** — 可选通过仓库根目录 `.env` 嵌入 `OPALUS_GOOGLE_OAUTH_CLIENT_ID` / `OPALUS_GOOGLE_OAUTH_CLIENT_SECRET`（见 `.env.example`）。即便使用 PKCE，Google 换票仍要求 Desktop 客户端密钥。
+- **本地加密备份** — 设置 → 数据可导出/导入密码保护的 `.vlbackup`（Argon2id + XChaCha20-Poly1305）。密码丢失无法恢复。
+- **Google Drive 云备份** — 登录 Virelai 并完成 Google 授权后，可将加密备份上传到你自己的网盘并恢复。不会上传明文 SQLite。若系统已配置代理会自动使用。
+- **构建配置** — 可选通过仓库根目录 `.env` 嵌入 `VIRELAI_GOOGLE_OAUTH_CLIENT_ID` / `VIRELAI_GOOGLE_OAUTH_CLIENT_SECRET`（见 `.env.example`）。即便使用 PKCE，Google 换票仍要求 Desktop 客户端密钥。
 
 ### 安装
 
@@ -481,7 +529,7 @@
 ### 说明
 
 - 仍为 Early Access：无代码签名、无自动更新、无完整云同步（Drive 云备份为可选，且仅加密包）。
-- 云备份需要 OPALUS 账号、构建时嵌入的 Google Desktop OAuth 凭据，以及可达 Google 的网络（必要时开系统代理/TUN）。
+- 云备份需要 Virelai 账号、构建时嵌入的 Google Desktop OAuth 凭据，以及可达 Google 的网络（必要时开系统代理/TUN）。
 - 完整说明：[`USER_GUIDE.md`](./USER_GUIDE.md) · 限制：[`LIMITATIONS.md`](./LIMITATIONS.md) · 排障：[`TROUBLESHOOTING.md`](./TROUBLESHOOTING.md)
 
 ---

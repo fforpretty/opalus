@@ -29,7 +29,7 @@ impl fmt::Debug for OwnedSession {
     }
 }
 
-/// Shape persisted in OS keyring (`com.opalus.app.account`).
+/// Shape persisted in OS keyring (`com.virelai.app.account`).
 #[derive(Clone, Serialize, Deserialize)]
 pub struct PersistedSession {
     pub access_token: String,

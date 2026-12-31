@@ -187,7 +187,7 @@ describe("t / interpolate", () => {
     expect(
       t("settings.data.encrypted.exportSuccess", "en-US", { sizeMb: "1.25" }),
     ).toBe("Encrypted backup saved (1.25 MB).");
-    expect(interpolate("Hello {name}", { name: "OPALUS" })).toBe("Hello OPALUS");
+    expect(interpolate("Hello {name}", { name: "Virelai" })).toBe("Hello Virelai");
     expect(interpolate("Keep {missing}", {})).toBe("Keep {missing}");
   });
 });

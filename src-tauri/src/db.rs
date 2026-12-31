@@ -507,7 +507,7 @@ mod tests {
 
     fn temp_sqlite_path(label: &str) -> PathBuf {
         std::env::temp_dir().join(format!(
-            "opalus-{label}-{}-{}.sqlite",
+            "virelai-{label}-{}-{}.sqlite",
             std::process::id(),
             unix_now()
         ))
@@ -711,12 +711,12 @@ mod tests {
     #[test]
     fn file_db_survives_close_and_reopen_under_wal() {
         let dir = std::env::temp_dir().join(format!(
-            "opalus-wal-reopen-{}-{}",
+            "virelai-wal-reopen-{}-{}",
             std::process::id(),
             unix_now()
         ));
         fs::create_dir_all(&dir).expect("temp dir");
-        let path = dir.join("opalus.sqlite");
+        let path = dir.join("virelai.sqlite");
         remove_sqlite_files(&path);
 
         {
@@ -1210,7 +1210,7 @@ mod tests {
     #[test]
     fn upgrades_from_0005_preserves_data_and_enforces_relationship_constraints() {
         let path = std::env::temp_dir().join(format!(
-            "opalus-rel-upgrade-{}-{}.sqlite",
+            "virelai-rel-upgrade-{}-{}.sqlite",
             std::process::id(),
             unix_now()
         ));
@@ -1583,7 +1583,7 @@ mod tests {
     #[test]
     fn upgrades_from_0004_preserves_data_and_enforces_tag_fks() {
         let path = std::env::temp_dir().join(format!(
-            "opalus-tag-upgrade-{}-{}.sqlite",
+            "virelai-tag-upgrade-{}-{}.sqlite",
             std::process::id(),
             unix_now()
         ));

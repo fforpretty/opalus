@@ -12,7 +12,7 @@ use crate::services::project_guard;
 use crate::time_util::utc_now_iso;
 
 pub const MAX_MEDIA_ASSET_BYTES: usize = 5 * 1024 * 1024;
-pub const MEDIA_URI_SCHEME: &str = "opalus-media://";
+pub const MEDIA_URI_SCHEME: &str = "virelai-media://";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct MediaAssetSummary {
@@ -347,7 +347,7 @@ mod tests {
             },
         )
         .unwrap();
-        let dir = std::env::temp_dir().join(format!("opalus-media-{}", Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("virelai-media-{}", Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("dot.png");
         std::fs::write(&path, tiny_png()).unwrap();
@@ -399,7 +399,7 @@ mod tests {
         let summary =
             import_media_asset(&conn, &project.id, &BASE64.encode(tiny_png()), "image/png")
                 .unwrap();
-        let dir = std::env::temp_dir().join(format!("opalus-media-export-{}", Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("virelai-media-export-{}", Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("out.png");
         export_media_asset_to_path(&conn, &project.id, &summary.id, path.to_str().unwrap())

@@ -64,9 +64,9 @@ impl GoogleOAuthConfig {
 }
 
 pub fn load_google_oauth_config() -> GoogleOAuthConfig {
-    let client_id = read_config_value("OPALUS_GOOGLE_OAUTH_CLIENT_ID").unwrap_or_default();
+    let client_id = read_config_value("VIRELAI_GOOGLE_OAUTH_CLIENT_ID").unwrap_or_default();
     let client_secret =
-        read_config_value("OPALUS_GOOGLE_OAUTH_CLIENT_SECRET").unwrap_or_default();
+        read_config_value("VIRELAI_GOOGLE_OAUTH_CLIENT_SECRET").unwrap_or_default();
     GoogleOAuthConfig::from_parts(client_id, client_secret)
 }
 
@@ -78,11 +78,11 @@ fn read_config_value(name: &str) -> Option<String> {
         }
     }
     match name {
-        "OPALUS_GOOGLE_OAUTH_CLIENT_ID" => option_env!("OPALUS_GOOGLE_OAUTH_CLIENT_ID")
+        "VIRELAI_GOOGLE_OAUTH_CLIENT_ID" => option_env!("VIRELAI_GOOGLE_OAUTH_CLIENT_ID")
             .map(str::trim)
             .filter(|s| !s.is_empty())
             .map(str::to_string),
-        "OPALUS_GOOGLE_OAUTH_CLIENT_SECRET" => option_env!("OPALUS_GOOGLE_OAUTH_CLIENT_SECRET")
+        "VIRELAI_GOOGLE_OAUTH_CLIENT_SECRET" => option_env!("VIRELAI_GOOGLE_OAUTH_CLIENT_SECRET")
             .map(str::trim)
             .filter(|s| !s.is_empty())
             .map(str::to_string),

@@ -282,7 +282,7 @@ fn write_pdf(
     Ok(())
 }
 
-/// Match a paragraph that is only `![alt](opalus-media://uuid)` (optional title).
+/// Match a paragraph that is only `![alt](virelai-media://uuid)` (optional title).
 fn parse_standalone_media_image(paragraph: &str) -> Option<&str> {
     let trimmed = paragraph.trim();
     let rest = trimmed.strip_prefix("![")?;
@@ -445,7 +445,7 @@ fn validate_destination(path: &Path) -> Result<(), AppError> {
 fn sanitize_pdf_title(title: &str) -> String {
     let trimmed = title.trim();
     if trimmed.is_empty() {
-        "OPALUS Export".to_string()
+        "Virelai Export".to_string()
     } else {
         trimmed.chars().take(120).collect()
     }
@@ -522,11 +522,11 @@ mod tests {
     fn parse_standalone_media_image_accepts_markdown() {
         let id = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
         assert_eq!(
-            parse_standalone_media_image(&format!("![alt](opalus-media://{id})")),
+            parse_standalone_media_image(&format!("![alt](virelai-media://{id})")),
             Some(id)
         );
         assert_eq!(
-            parse_standalone_media_image(&format!("![x](opalus-media://{id} \"title\")")),
+            parse_standalone_media_image(&format!("![x](virelai-media://{id} \"title\")")),
             Some(id)
         );
         assert_eq!(parse_standalone_media_image("plain text"), None);
@@ -537,7 +537,7 @@ mod tests {
     }
 
     #[test]
-    fn export_project_embeds_opalus_media_image() {
+    fn export_project_embeds_virelai_media_image() {
         use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
         // 1×1 PNG
         const PNG: &[u8] = &[
@@ -584,7 +584,7 @@ mod tests {
             "image/png",
         )
         .unwrap();
-        let body = format!("Before.\n\n![fig](opalus-media://{})\n\nAfter.", asset.id);
+        let body = format!("Before.\n\n![fig](virelai-media://{})\n\nAfter.", asset.id);
         chapter_service::save_chapter_content(
             &conn,
             SaveChapterContentInput {
@@ -594,7 +594,7 @@ mod tests {
         )
         .unwrap();
 
-        let path = std::env::temp_dir().join(format!("opalus-media-export-{}.pdf", Uuid::new_v4()));
+        let path = std::env::temp_dir().join(format!("virelai-media-export-{}.pdf", Uuid::new_v4()));
         export_project_to_path(&conn, &project.id, path.to_str().unwrap()).unwrap();
         let bytes = std::fs::read(&path).unwrap();
         let _ = std::fs::remove_file(&path);
@@ -707,7 +707,7 @@ mod tests {
         )
         .unwrap();
 
-        let path = std::env::temp_dir().join(format!("opalus-export-{}.pdf", Uuid::new_v4()));
+        let path = std::env::temp_dir().join(format!("virelai-export-{}.pdf", Uuid::new_v4()));
         export_project_to_path(&conn, &project.id, path.to_str().unwrap()).unwrap();
         let bytes = std::fs::read(&path).unwrap();
         let _ = std::fs::remove_file(&path);

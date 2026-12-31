@@ -13,7 +13,7 @@ function fakeHighlight(text: string): FakeNode {
     closest(selectors) {
       if (
         selectors.includes(ENTITY_HIGHLIGHT_CLASS) ||
-        selectors.includes("data-opalus-entity")
+        selectors.includes("data-virelai-entity")
       ) {
         return node;
       }

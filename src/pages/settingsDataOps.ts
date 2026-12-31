@@ -50,7 +50,7 @@ const RESTORE_ERROR_KEYS = {
   BACKUP_DECRYPT_FAILED: "errors.encryptedBackup.decryptFailed",
 } as const;
 
-/** Default Save Dialog filename: opalus-backup-YYYYMMDD-HHmmss.sqlite */
+/** Default Save Dialog filename: virelai-backup-YYYYMMDD-HHmmss.sqlite */
 export function defaultBackupFileName(date: Date = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   const yyyy = date.getFullYear();
@@ -59,7 +59,7 @@ export function defaultBackupFileName(date: Date = new Date()): string {
   const hh = pad(date.getHours());
   const mi = pad(date.getMinutes());
   const ss = pad(date.getSeconds());
-  return `opalus-backup-${yyyy}${mm}${dd}-${hh}${mi}${ss}.sqlite`;
+  return `virelai-backup-${yyyy}${mm}${dd}-${hh}${mi}${ss}.sqlite`;
 }
 
 /** Default Save Dialog filename for encrypted packages. */
@@ -71,7 +71,7 @@ export function defaultEncryptedBackupFileName(date: Date = new Date()): string 
   const hh = pad(date.getHours());
   const mi = pad(date.getMinutes());
   const ss = pad(date.getSeconds());
-  return `opalus-backup-${yyyy}${mm}${dd}-${hh}${mi}${ss}.opbackup`;
+  return `virelai-backup-${yyyy}${mm}${dd}-${hh}${mi}${ss}.vlbackup`;
 }
 
 /**

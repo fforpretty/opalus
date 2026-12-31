@@ -11,7 +11,7 @@ use crate::services::credential_store::CredentialError;
 use super::error::CloudBackupError;
 
 /// Windows Credential Manager service for Google Drive OAuth.
-pub const GOOGLE_CREDENTIAL_SERVICE: &str = "com.opalus.app.cloud.google";
+pub const GOOGLE_CREDENTIAL_SERVICE: &str = "com.virelai.app.cloud.google";
 
 #[derive(Debug, Clone, Serialize, Deserialize, Zeroize, ZeroizeOnDrop)]
 pub struct GoogleTokenSet {
@@ -47,12 +47,12 @@ impl GoogleCredentialStore {
         let trimmed = user_id.trim();
         if trimmed.is_empty() || trimmed.len() > 200 {
             return Err(CloudBackupError::Validation(
-                "invalid OPALUS user id for cloud credentials".into(),
+                "invalid Virelai user id for cloud credentials".into(),
             ));
         }
         if trimmed.contains(['/', '\\', '\0', '\n', '\r']) {
             return Err(CloudBackupError::Validation(
-                "invalid OPALUS user id for cloud credentials".into(),
+                "invalid Virelai user id for cloud credentials".into(),
             ));
         }
         Ok(format!("drive:{trimmed}"))
@@ -110,7 +110,7 @@ impl GoogleCredentialStore {
     }
 
     pub fn probe_available(&self) -> bool {
-        match Entry::new(GOOGLE_CREDENTIAL_SERVICE, "opalus-probe") {
+        match Entry::new(GOOGLE_CREDENTIAL_SERVICE, "virelai-probe") {
             Ok(entry) => match entry.get_password() {
                 Ok(_) | Err(keyring::Error::NoEntry) => true,
                 Err(_) => false,

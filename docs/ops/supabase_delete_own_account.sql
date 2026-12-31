@@ -1,4 +1,4 @@
--- One-time setup for OPALUS in-app “Delete account”.
+-- One-time setup for Virelai in-app “Delete account”.
 -- Run in Supabase Dashboard → SQL Editor → New query → Run.
 --
 -- Why: Auth API does not allow self-delete with the publishable key.

@@ -5,7 +5,7 @@
 **Visual direction:** Cream Gallery  
 **Skill lineage:** ui-ux-pro-max — NFT Art Gallery / Museum elegance (adapted for desktop workbench; cream palette)
 
-Product contract for UI. Runtime styles: `src/styles.css`, `design-system/opalus/tokens.css` (folder name kept for compatibility).
+Product contract for UI. Runtime styles: `src/styles.css`, `design-system/virelai/tokens.css`.
 
 **Hallmark is retired.** Do not use Hallmark (skill, lint, redesign, or audit) for Virelai. UI guidance skill is **ui-ux-pro-max** only; see ADR-027 and ADR-032.
 

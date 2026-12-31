@@ -1,6 +1,6 @@
 import { isLocale, type Locale } from "./types";
 
-export const LOCALE_STORAGE_KEY = "opalus.locale";
+export const LOCALE_STORAGE_KEY = "virelai.locale";
 
 let currentLocale: Locale = "en-US";
 

@@ -1,26 +1,26 @@
 /** Writing / Knowledge pane open flags and layout reset (localStorage). */
 
-export const WRITING_OUTLINE_OPEN_KEY = "opalus.writing.outline-open.v1";
-export const WRITING_PROPERTIES_OPEN_KEY = "opalus.writing.properties-open.v1";
-export const WRITING_SPLIT_WIDTHS_KEY = "opalus.writing.split-widths.v1";
+export const WRITING_OUTLINE_OPEN_KEY = "virelai.writing.outline-open.v1";
+export const WRITING_PROPERTIES_OPEN_KEY = "virelai.writing.properties-open.v1";
+export const WRITING_SPLIT_WIDTHS_KEY = "virelai.writing.split-widths.v1";
 
-export const KNOWLEDGE_FILTERS_OPEN_KEY = "opalus.knowledge.filters-open.v1";
-export const KNOWLEDGE_ENTRIES_OPEN_KEY = "opalus.knowledge.entries-open.v1";
-export const KNOWLEDGE_DETAIL_OPEN_KEY = "opalus.knowledge.detail-open.v1";
-export const KNOWLEDGE_GRAPH_OPEN_KEY = "opalus.knowledge.graph-open.v1";
-export const KNOWLEDGE_SPLIT_WIDTHS_KEY = "opalus.knowledge.split-widths.v1";
+export const KNOWLEDGE_FILTERS_OPEN_KEY = "virelai.knowledge.filters-open.v1";
+export const KNOWLEDGE_ENTRIES_OPEN_KEY = "virelai.knowledge.entries-open.v1";
+export const KNOWLEDGE_DETAIL_OPEN_KEY = "virelai.knowledge.detail-open.v1";
+export const KNOWLEDGE_GRAPH_OPEN_KEY = "virelai.knowledge.graph-open.v1";
+export const KNOWLEDGE_SPLIT_WIDTHS_KEY = "virelai.knowledge.split-widths.v1";
 export const KNOWLEDGE_ENTRY_PANE_HEIGHTS_KEY =
-  "opalus.knowledge.entry-pane-heights.v1";
+  "virelai.knowledge.entry-pane-heights.v1";
 export const SIMULATION_SESSIONS_OPEN_KEY =
-  "opalus.simulation.sessions-open.v1";
-export const SIMULATION_THREAD_OPEN_KEY = "opalus.simulation.thread-open.v1";
+  "virelai.simulation.sessions-open.v1";
+export const SIMULATION_THREAD_OPEN_KEY = "virelai.simulation.thread-open.v1";
 export const SIMULATION_SETTINGS_OPEN_KEY =
-  "opalus.simulation.settings-open.v1";
+  "virelai.simulation.settings-open.v1";
 export const SIMULATION_SPLIT_WIDTHS_KEY =
-  "opalus.simulation.split-widths.v1";
+  "virelai.simulation.split-widths.v1";
 
 /** Fired on window when Settings resets workspace layout (or pane defaults change). */
-export const WORKSPACE_LAYOUT_CHANGED_EVENT = "opalus:workspace-layout-changed";
+export const WORKSPACE_LAYOUT_CHANGED_EVENT = "virelai:workspace-layout-changed";
 
 export type WorkspacePaneDefaults = {
   writingOutlineOpen: boolean;

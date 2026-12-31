@@ -28,10 +28,10 @@ Related reading: [`USER_GUIDE.md`](./USER_GUIDE.md), [`LIMITATIONS.md`](./LIMITA
 
 ### Installer fails or app will not start after install
 
-1. Confirm you downloaded **`Virelai_0.7.9_x64-setup.exe`** (Windows x64).
+1. Confirm you downloaded **`Virelai_0.8.0_x64-setup.exe`** (Windows x64).
 2. **WebView2:** The UI requires the WebView2 runtime. Installers use Tauri’s **download bootstrapper** (`silent`). On a PC **without** WebView2, the first install may need **network access**. Install [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) manually if the bootstrapper cannot run offline.
 3. Retry install as a normal interactive user (not a locked-down service account).
-4. Check `%LOCALAPPDATA%\com.opalus.app\logs\` after a failed launch (Release builds do not rely on a console window).
+4. Check `%LOCALAPPDATA%\com.virelai.app\logs\` after a failed launch (Release builds do not rely on a console window).
 
 ### Build-from-source failures
 
@@ -53,9 +53,9 @@ Related reading: [`USER_GUIDE.md`](./USER_GUIDE.md), [`LIMITATIONS.md`](./LIMITA
 
 1. **WebView2 Runtime** —without it, the UI cannot load.
 2. **App data directory permissions** —Virelai opens  
-   `%APPDATA%\com.opalus.app\opalus.sqlite`  
-   (identifier `com.opalus.app`). Fix ACL / profile issues; do not delete an unknown database that may contain work.
-3. **Logs** —typically `%LOCALAPPDATA%\com.opalus.app\logs\` (base name `opalus`). Logger install is soft: if logging cannot start, the app may still attempt to run.
+   `%APPDATA%\com.virelai.app\virelai.sqlite`  
+   (identifier `com.virelai.app`). Fix ACL / profile issues; do not delete an unknown database that may contain work.
+3. **Logs** —typically `%LOCALAPPDATA%\com.virelai.app\logs\` (base name `virelai`). Logger install is soft: if logging cannot start, the app may still attempt to run.
 4. Prefer redacted log snippets; never send API keys or full manuscript text.
 
 ---
@@ -66,9 +66,9 @@ Related reading: [`USER_GUIDE.md`](./USER_GUIDE.md), [`LIMITATIONS.md`](./LIMITA
 
 | Item | Typical Windows path |
 |------|----------------------|
-| Live database | `%APPDATA%\com.opalus.app\opalus.sqlite` |
+| Live database | `%APPDATA%\com.virelai.app\virelai.sqlite` |
 | Related SQLite sidecars (when present) | same folder (`-wal` / `-shm` next to the main file) |
-| Logs | `%LOCALAPPDATA%\com.opalus.app\logs\` |
+| Logs | `%LOCALAPPDATA%\com.virelai.app\logs\` |
 
 ### Database will not open / startup fails after open
 
@@ -76,7 +76,7 @@ Possible causes include permission problems, a failed integrity check on open, o
 
 ### What to do
 
-1. **Stop experimenting on the only copy.** Copy the entire `com.opalus.app` Roaming folder (or at least `opalus.sqlite` and any `-wal`/`-shm` beside it) to a safe backup location **before** further attempts.
+1. **Stop experimenting on the only copy.** Copy the entire `com.virelai.app` Roaming folder (or at least `virelai.sqlite` and any `-wal`/`-shm` beside it) to a safe backup location **before** further attempts.
 2. Prefer restoring from a **Backup you previously created** in Settings (see below), rather than hand-editing SQLite.
 3. **Do not** delete the live database, WAL, or SHM “to see if it helps.—
 4. **Do not** run ad-hoc SQL repair scripts against the live file unless you are doing deliberate forensic work on a **copy**.
@@ -92,7 +92,7 @@ All of these operations live under **Settings → Data**.
 ### Backup: destination already exists
 
 - Backup **refuses to overwrite** an existing destination file.
-- Choose a **new** path (the Save dialog suggests a timestamped name such as `opalus-backup-YYYYMMDD-HHmmss.sqlite`).
+- Choose a **new** path (the Save dialog suggests a timestamped name such as `virelai-backup-YYYYMMDD-HHmmss.sqlite`).
 
 ### Backup: cannot create the file
 
@@ -137,7 +137,7 @@ There is **no** separate Ask AI or Search header dialog. Model Q&A, project sear
 - **CREDENTIAL_INVALID** —key rejected (empty, too long, or invalid for the store).
 - **CREDENTIAL_FAILED** —store operation failed; retry or inspect Credential Manager.
 
-You can **Clear key** from Settings when a key is saved. Uninstall does **not** reliably remove credentials (see §6). Service name used by Virelai: `com.opalus.app.ai-provider`.
+You can **Clear key** from Settings when a key is saved. Uninstall does **not** reliably remove credentials (see §6). Service name used by Virelai: `com.virelai.app.ai-provider`.
 
 ### Network, TLS, timeout, HTTP, protocol
 
@@ -170,8 +170,8 @@ Never send API keys, Authorization headers, or full private project bodies to su
 
 When using the GitHub Release NSIS installer (or one you built yourself):
 
-- **Default uninstall keeps application data**, including the database under `%APPDATA%\com.opalus.app\`.
-- If the uninstaller offers **delete application data** and you select it, that typically removes the app’s Roaming and LocalAppData folders for `com.opalus.app` (database and usual logs). Treat that choice as **destructive**.
+- **Default uninstall keeps application data**, including the database under `%APPDATA%\com.virelai.app\`.
+- If the uninstaller offers **delete application data** and you select it, that typically removes the app’s Roaming and LocalAppData folders for `com.virelai.app` (database and usual logs). Treat that choice as **destructive**.
 - **API keys in Windows Credential Manager are not part of those folders.** Clear keys in Settings before uninstall when possible, or remove leftover entries in Credential Manager afterward.
 - **Backup files you saved elsewhere** are ordinary files you chose; uninstall does not manage them.
 
@@ -188,7 +188,7 @@ When using the GitHub Release NSIS installer (or one you built yourself):
 
 **Don’t**
 
-- Delete `opalus.sqlite` / WAL / SHM to “reset—a problem.
+- Delete `virelai.sqlite` / WAL / SHM to “reset—a problem.
 - Overwrite or discard your only backup.
 - Paste secrets or manuscripts into public bug reports.
 - Assume an unknown error means the database is corrupt—read the message and preserve copies first.

@@ -2,7 +2,7 @@
  * Layout preference for the AppShell docked 随记/简纲 panel (ADR-045).
  */
 
-export const SCRATCH_BRIEF_PANEL_STORAGE_KEY = "opalus.scratchBrief.panelExpanded";
+export const SCRATCH_BRIEF_PANEL_STORAGE_KEY = "virelai.scratchBrief.panelExpanded";
 
 let scratchBriefPanelExpanded = false;
 const listeners = new Set<(expanded: boolean) => void>();

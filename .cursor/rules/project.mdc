@@ -6,8 +6,8 @@ alwaysApply: true
 Build **Virelai** (formerly OPALUS), a desktop writing and knowledge
 management application for individual writers.
 
-Technical identity for upgrades stays `com.opalus.app` (AppData, keyring,
-DB filename). Do not rename those without an approved migration.
+Technical identity is `com.virelai.app` (AppData, keyring, DB filename,
+media scheme, backup markers) per ADR-049.
 
 # Core Modules
 - Writing Management

@@ -1,4 +1,4 @@
-export const MINIMIZE_ON_CLOSE_KEY = "opalus.window.minimizeOnClose";
+export const MINIMIZE_ON_CLOSE_KEY = "virelai.window.minimizeOnClose";
 
 let minimizeOnClose = false;
 const listeners = new Set<(enabled: boolean) => void>();

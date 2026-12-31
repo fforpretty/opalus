@@ -13,8 +13,8 @@ use super::progress::ProgressSink;
 
 const DRIVE_API: &str = "https://www.googleapis.com/drive/v3";
 const UPLOAD_API: &str = "https://www.googleapis.com/upload/drive/v3";
-const FOLDER_NAME: &str = "OPALUS Backups";
-const APP_PROP_MARKER: &str = "opalus_backup";
+const FOLDER_NAME: &str = "Virelai Backups";
+const APP_PROP_MARKER: &str = "virelai_backup";
 const MIME_FOLDER: &str = "application/vnd.google-apps.folder";
 const MIME_BACKUP: &str = "application/octet-stream";
 const UPLOAD_CHUNK: usize = 256 * 1024;
@@ -167,7 +167,7 @@ impl GoogleDriveClient {
                     .and_then(|v| v.as_str())
                     .unwrap_or("")
                     .to_string();
-                if !name.ends_with(".opbackup") {
+                if !name.ends_with(".vlbackup") {
                     continue;
                 }
                 let id = file
@@ -206,7 +206,7 @@ impl GoogleDriveClient {
         Ok(items)
     }
 
-    /// Confirm file is an OPALUS-managed backup before delete/download.
+    /// Confirm file is an Virelai-managed backup before delete/download.
     pub fn get_managed_backup(
         &self,
         access_token: &str,
@@ -244,7 +244,7 @@ impl GoogleDriveClient {
             .get("trashed")
             .and_then(|v| v.as_bool())
             .unwrap_or(false);
-        if !marker_ok || trashed || !name.ends_with(".opbackup") {
+        if !marker_ok || trashed || !name.ends_with(".vlbackup") {
             return Err(CloudBackupError::GoogleDriveNotFound);
         }
         Ok(DriveBackupItem {
@@ -282,9 +282,9 @@ impl GoogleDriveClient {
         backup_id: &str,
         progress: &ProgressSink,
     ) -> Result<DriveBackupItem, CloudBackupError> {
-        if !file_name.ends_with(".opbackup") {
+        if !file_name.ends_with(".vlbackup") {
             return Err(CloudBackupError::Validation(
-                "cloud backup file must use .opbackup extension".into(),
+                "cloud backup file must use .vlbackup extension".into(),
             ));
         }
         let meta = std::fs::metadata(local_path).map_err(|e| {

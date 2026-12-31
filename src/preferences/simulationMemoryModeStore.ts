@@ -1,7 +1,7 @@
 import type { SimulationGlobalMemoryMode } from "../types/simulation";
 
 export const SIMULATION_SCENE_MEMORY_MODE_STORAGE_KEY =
-  "opalus.simulation.sceneMemoryMode";
+  "virelai.simulation.sceneMemoryMode";
 
 export const SIMULATION_GLOBAL_MEMORY_MODE_VALUES = [
   "auto",

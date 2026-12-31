@@ -1,4 +1,4 @@
-export const FOCUS_RING_VISIBLE_STORAGE_KEY = "opalus.focusRing.visible";
+export const FOCUS_RING_VISIBLE_STORAGE_KEY = "virelai.focusRing.visible";
 
 let focusRingVisible = true;
 const listeners = new Set<(visible: boolean) => void>();

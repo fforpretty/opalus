@@ -234,7 +234,7 @@ A stable writing and knowledge application with unified project search, backup/r
 
 **Status:** Complete.
 
-- [x] **5.2-A:** Credential store module + `keyring` (`windows-native`); service id `com.opalus.app.ai-provider`; account = provider UUID (ADR-024). Ignored manual Windows Credential Manager round-trip test exists. **No** plaintext key columns.
+- [x] **5.2-A:** Credential store module + `keyring` (`windows-native`); service id `com.virelai.app.ai-provider`; account = provider UUID (ADR-024). Ignored manual Windows Credential Manager round-trip test exists. **No** plaintext key columns.
 - [x] **5.2-B:** `ai_provider_configs` Migration `0007` (metadata only) + Commands + Settings → AI Provider UI (list/create/edit/enable, set/replace/clear key without reading key back).
 
 ### 5.3 Backend ask path

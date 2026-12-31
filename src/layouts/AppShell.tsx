@@ -36,17 +36,17 @@ import {
   scratchColumnClassName,
 } from "./appShellAgent";
 
-const AGENT_WIDTH_STORAGE_KEY = "opalus.agent.width.v1";
+const AGENT_WIDTH_STORAGE_KEY = "virelai.agent.width.v1";
 const AGENT_DEFAULT_WIDTH = 320;
 const AGENT_MIN_WIDTH = 264;
 const AGENT_MAX_WIDTH = 520;
 
-const SIDEBAR_WIDTH_STORAGE_KEY = "opalus.sidebar.width.v1";
+const SIDEBAR_WIDTH_STORAGE_KEY = "virelai.sidebar.width.v1";
 const SIDEBAR_DEFAULT_WIDTH = 232;
 const SIDEBAR_MIN_WIDTH = 168;
 const SIDEBAR_MAX_WIDTH = 320;
 
-const SCRATCH_WIDTH_STORAGE_KEY = "opalus.scratchBrief.width.v1";
+const SCRATCH_WIDTH_STORAGE_KEY = "virelai.scratchBrief.width.v1";
 const SCRATCH_DEFAULT_WIDTH = 340;
 const SCRATCH_MIN_WIDTH = 280;
 const SCRATCH_MAX_WIDTH = 520;

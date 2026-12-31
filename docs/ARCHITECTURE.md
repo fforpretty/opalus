@@ -275,7 +275,7 @@ Required-field engines, field default values, dependencies, extra field types, a
 Use the Tauri default layout. Frontend lives in `src/`. Rust backend lives in `src-tauri/` at the repository root.
 
 ```text
-opalus/
+virelai/
 ├── .github/
 ├── .cursor/
 │   └── rules/

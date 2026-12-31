@@ -1,8 +1,8 @@
 //! Google Drive cloud backup (Phase 2).
 //!
-//! - Requires a signed-in OPALUS (Supabase) account.
+//! - Requires a signed-in Virelai (Supabase) account.
 //! - Google OAuth is independent; tokens never reach the frontend.
-//! - Only uploads Phase 1 encrypted `.opbackup` packages.
+//! - Only uploads Phase 1 encrypted `.vlbackup` packages.
 
 mod config;
 mod credentials;

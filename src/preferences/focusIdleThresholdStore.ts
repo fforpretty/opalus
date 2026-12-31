@@ -1,5 +1,5 @@
 /** Idle gap (ms) that ends a writing focus session. */
-export const FOCUS_IDLE_THRESHOLD_STORAGE_KEY = "opalus.focus.idleThresholdMs";
+export const FOCUS_IDLE_THRESHOLD_STORAGE_KEY = "virelai.focus.idleThresholdMs";
 
 export const FOCUS_IDLE_THRESHOLD_PRESETS_MS = [
   60_000, 120_000, 300_000, 600_000,

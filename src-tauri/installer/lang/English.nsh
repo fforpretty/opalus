@@ -1,7 +1,7 @@
 ; Full Tauri NSIS English strings + Virelai uninstall confirm.
 ; customLanguageFiles replaces the bundled language file entirely — keep every
 ; Tauri LangString here, or finish-page labels (e.g. createDesktop) render blank.
-; Data path remains com.opalus.app for upgrade compatibility.
+; Data path is com.virelai.app (ADR-049).
 
 LangString addOrReinstall ${LANG_ENGLISH} "Add/Reinstall components"
 LangString alreadyInstalled ${LANG_ENGLISH} "Already Installed"
@@ -31,4 +31,4 @@ LangString webview2Downloading ${LANG_ENGLISH} "Downloading WebView2 bootstrappe
 LangString webview2InstallError ${LANG_ENGLISH} "Error: Installing WebView2 failed with exit code $Webview2InstallExitCode"
 LangString webview2InstallSuccess ${LANG_ENGLISH} "WebView2 installed successfully"
 LangString deleteAppData ${LANG_ENGLISH} "Delete application data (projects, knowledge, database — permanent)"
-LangString deleteAppDataConfirm ${LANG_ENGLISH} "You chose to delete Virelai application data.$\r$\n$\r$\nThis permanently removes local projects, chapters, knowledge, and the database under %APPDATA%\com.opalus.app (and related LocalAppData).$\r$\n$\r$\nAPI keys in Windows Credential Manager are not removed by uninstall.$\r$\n$\r$\nContinue and delete all local Virelai data?"
+LangString deleteAppDataConfirm ${LANG_ENGLISH} "You chose to delete Virelai application data.$\r$\n$\r$\nThis permanently removes local projects, chapters, knowledge, and the database under %APPDATA%\com.virelai.app (and related LocalAppData).$\r$\n$\r$\nAPI keys in Windows Credential Manager are not removed by uninstall.$\r$\n$\r$\nContinue and delete all local Virelai data?"

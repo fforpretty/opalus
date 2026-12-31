@@ -10,13 +10,13 @@ import {
 } from "./settingsDataOps";
 
 const SENSITIVE_MESSAGE =
-  'VACUUM INTO failed: C:\\Users\\Writer\\AppData\\Local\\com.opalus.app\\' +
-  ".opalus-restore-safety-123.tmp (os error 5) near \"UNIQUE\": syntax error";
+  'VACUUM INTO failed: C:\\Users\\Writer\\AppData\\Local\\com.virelai.app\\' +
+  ".virelai-restore-safety-123.tmp (os error 5) near \"UNIQUE\": syntax error";
 
 const SENSITIVE_FRAGMENTS = [
   "C:\\Users\\Writer",
   "AppData",
-  ".opalus-restore-safety",
+  ".virelai-restore-safety",
   "VACUUM",
   "UNIQUE",
   "os error 5",
@@ -35,10 +35,10 @@ beforeEach(() => {
 });
 
 describe("defaultBackupFileName", () => {
-  it("formats opalus-backup-YYYYMMDD-HHmmss.sqlite", () => {
+  it("formats virelai-backup-YYYYMMDD-HHmmss.sqlite", () => {
     const date = new Date(2026, 2, 11, 14, 7, 9);
     expect(defaultBackupFileName(date)).toBe(
-      "opalus-backup-20260311-140709.sqlite",
+      "virelai-backup-20260311-140709.sqlite",
     );
   });
 });

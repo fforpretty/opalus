@@ -13,10 +13,9 @@ Virelai **application source** is licensed under **GPL-3.0-only** (see repositor
 
 | File | Role |
 |------|------|
-| `opalus-mark.png` | Primary mark (app chrome, README, site). Filename kept for packaging compatibility after OPALUS→Virelai rename. |
-| `opalus-lockup-ref.jpg` | Lockup reference (layout / marketing comps) |
+| `virelai-mark.png` | Canonical mark (README, NSIS bitmap generation). Canonical product mark filename. |
 
-Additional derived marks used by the app live under [`src/assets/brand/`](../../src/assets/brand/) (`opalus-mark-512.png`, transparent variants, lockup JPG). Keep those in sync when the mark changes.
+Runtime / UI copies live under [`src/assets/brand/`](../../src/assets/brand/) (`virelai-mark.png`, `virelai-mark-512.png`, transparent variants, lockup JPG). Keep those in sync when the mark changes.
 
 - **Product brand:** Virelai
 - **Brand asset rights holder:** 深圳市盐田区蛋白石软件开发工作室

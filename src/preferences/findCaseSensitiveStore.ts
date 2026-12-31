@@ -1,5 +1,5 @@
 export const FIND_CASE_SENSITIVE_STORAGE_KEY =
-  "opalus.editor.findCaseSensitive";
+  "virelai.editor.findCaseSensitive";
 
 let findCaseSensitive = false;
 const listeners = new Set<(enabled: boolean) => void>();

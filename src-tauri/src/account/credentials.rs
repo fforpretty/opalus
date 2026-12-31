@@ -6,22 +6,22 @@ use keyring::Entry;
 
 use crate::services::credential_store::{CredentialError, CredentialPort};
 
-/// Windows Credential Manager / OS keyring service for OPALUS account sessions.
-pub const ACCOUNT_CREDENTIAL_SERVICE: &str = "com.opalus.app.account";
+/// Windows Credential Manager / OS keyring service for Virelai account sessions.
+pub const ACCOUNT_CREDENTIAL_SERVICE: &str = "com.virelai.app.account";
 
 /// Single credential id for the persisted auth session blob.
 pub const ACCOUNT_SESSION_CREDENTIAL_ID: &str = "supabase-session";
 
 /// Written when delete fails during sign-out so bootstrap will not restore a live session.
 /// Must not parse as a valid [`PersistedSession`].
-pub const ACCOUNT_SESSION_TOMBSTONE: &str = "{\"opalus_session\":\"revoked\"}";
+pub const ACCOUNT_SESSION_TOMBSTONE: &str = "{\"virelai_session\":\"revoked\"}";
 
 /// AI provider service name — must remain distinct (ADR-024).
-pub const AI_PROVIDER_CREDENTIAL_SERVICE: &str = "com.opalus.app.ai-provider";
+pub const AI_PROVIDER_CREDENTIAL_SERVICE: &str = "com.virelai.app.ai-provider";
 
 pub fn is_session_tombstone(raw: &str) -> bool {
     let trimmed = raw.trim();
-    trimmed == ACCOUNT_SESSION_TOMBSTONE || trimmed.contains("\"opalus_session\":\"revoked\"")
+    trimmed == ACCOUNT_SESSION_TOMBSTONE || trimmed.contains("\"virelai_session\":\"revoked\"")
 }
 
 /// Account-scoped credential store. Uses `ACCOUNT_CREDENTIAL_SERVICE` only.
@@ -257,9 +257,9 @@ mod tests {
 
     #[test]
     fn account_service_name_differs_from_ai() {
-        assert_eq!(ACCOUNT_CREDENTIAL_SERVICE, "com.opalus.app.account");
-        assert_eq!(AI_PROVIDER_CREDENTIAL_SERVICE, "com.opalus.app.ai-provider");
-        assert_eq!(AI_SERVICE, "com.opalus.app.ai-provider");
+        assert_eq!(ACCOUNT_CREDENTIAL_SERVICE, "com.virelai.app.account");
+        assert_eq!(AI_PROVIDER_CREDENTIAL_SERVICE, "com.virelai.app.ai-provider");
+        assert_eq!(AI_SERVICE, "com.virelai.app.ai-provider");
         assert_ne!(ACCOUNT_CREDENTIAL_SERVICE, AI_SERVICE);
         assert_ne!(ACCOUNT_CREDENTIAL_SERVICE, AI_PROVIDER_CREDENTIAL_SERVICE);
     }

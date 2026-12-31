@@ -152,8 +152,8 @@ mod tests {
         let versions = known();
         assert!(!versions.is_empty(), "known migrations must not be empty");
         assert_eq!(versions[0], "0001_init");
-        assert_eq!(*versions.last().expect("last"), "0010_agent_chat_sessions");
-        assert_eq!(versions.len(), 10);
+        assert_eq!(*versions.last().expect("last"), "0036_media_assets");
+        assert_eq!(versions.len(), 36);
         // Strictly increasing versions, no duplicates.
         for pair in versions.windows(2) {
             assert!(pair[0] < pair[1], "versions must be ordered: {pair:?}");
@@ -246,7 +246,7 @@ mod tests {
             .map(|d| d.as_nanos())
             .unwrap_or(0);
         std::env::temp_dir().join(format!(
-            "opalus-mig-hist-{}-{}-{}.sqlite",
+            "virelai-mig-hist-{}-{}-{}.sqlite",
             label,
             std::process::id(),
             nanos

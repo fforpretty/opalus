@@ -96,7 +96,7 @@ export function revokeMediaBlobCacheForProject(projectId: string): void {
   }
 }
 
-export function createOpalusUploader(projectId: string): Uploader {
+export function createVirelaiUploader(projectId: string): Uploader {
   return async (
     files: FileList,
     schema: Schema,

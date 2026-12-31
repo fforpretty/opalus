@@ -379,10 +379,10 @@ export function SettingsPage({
     };
   }
 
-  function opbackupFilter() {
+  function vlbackupFilter() {
     return {
       name: t("settings.data.encrypted.filter"),
-      extensions: ["opbackup"],
+      extensions: ["vlbackup"],
     };
   }
 
@@ -472,7 +472,7 @@ export function SettingsPage({
     try {
       const path = await save({
         title: t("settings.data.encrypted.exportDialogTitle"),
-        filters: [opbackupFilter()],
+        filters: [vlbackupFilter()],
         defaultPath: defaultEncryptedBackupFileName(),
       });
       if (path === null) {
@@ -494,7 +494,7 @@ export function SettingsPage({
         title: t("settings.data.encrypted.importDialogTitle"),
         multiple: false,
         directory: false,
-        filters: [opbackupFilter()],
+        filters: [vlbackupFilter()],
       });
       if (selected === null) {
         return;

@@ -15,7 +15,7 @@ import { $prose } from "@milkdown/kit/utils";
  */
 export const imageBlockCaretPlugin = $prose(() => {
   return new Plugin({
-    key: new PluginKey("opalus-image-block-caret"),
+    key: new PluginKey("virelai-image-block-caret"),
     appendTransaction(transactions, oldState, newState) {
       if (!transactions.some((tr) => tr.docChanged)) {
         return null;
