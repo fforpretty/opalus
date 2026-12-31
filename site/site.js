@@ -1,5 +1,5 @@
 (function () {
-  var nav = document.getElementById("top");
+  var nav = document.querySelector(".nav");
   if (nav) {
     var onScroll = function () {
       nav.classList.toggle("is-scrolled", window.scrollY > 8);
@@ -43,7 +43,7 @@
         }
       });
     },
-    { rootMargin: "0px 0px -8% 0px", threshold: 0.12 }
+    { rootMargin: "0px 0px -8% 0px", threshold: 0.08 }
   );
   nodes.forEach(function (el) {
     io.observe(el);

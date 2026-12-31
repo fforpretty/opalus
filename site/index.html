@@ -6,7 +6,7 @@
     <title>Virelai · 长篇写作与知识工作台</title>
     <meta
       name="description"
-      content="Virelai：把长篇写作、世界观知识管理与 AI 故事演绎放在同一张 Windows 工作台上。本地优先；可选加密备份——不做实时云同步。"
+      content="Virelai：本地优先的 Windows 写作工作台——长篇正文、世界观、文稿阶段与可选 AI 协助同桌。备份归你，不做实时云同步。"
     />
     <link rel="alternate" hreflang="zh-Hans" href="index.html" />
     <link rel="alternate" hreflang="en" href="en/index.html" />
@@ -25,6 +25,7 @@
         </a>
         <div class="nav__end">
           <nav class="nav__links" aria-label="主导航">
+            <a href="#pillars">原则</a>
             <a href="#collections">功能</a>
             <a href="#exhibition">界面</a>
             <a href="#path">流程</a>
@@ -44,122 +45,239 @@
     <main id="main">
       <section class="hero" aria-label="开幕">
         <div class="hero__plane hero__plane--wash" aria-hidden="true"></div>
-        <div class="hero__content">
-          <p class="plaque">Virelai · Early Access</p>
-          <h1>Virelai</h1>
-          <p class="hero__lead">
-            写长文，管设定，一个<span class="nowrap">工作台。</span>
-            面向小说与长文作者的 Windows 桌面应用——内容是展品，工具只作展签。
-          </p>
-          <div class="actions">
-            <a
-              class="btn btn--ink"
-              href="https://github.com/fforpretty/virelai/releases/latest"
-              rel="noopener noreferrer"
-              >下载最新版</a
-            >
-            <a class="btn btn--line" href="#exhibition">查看界面</a>
+        <div class="wrap hero__grid">
+          <div class="hero__copy reveal">
+            <p class="plaque">Virelai · Early Access · v0.8.4</p>
+            <h1>Virelai</h1>
+            <p class="hero__lead">
+              写长文，管设定，留阶段，一个<span class="nowrap">工作台。</span>
+              面向小说与长文作者的 Windows 桌面应用——稿件是展品，工具只作展签。
+            </p>
+            <ul class="hero__chips" aria-label="核心卖点">
+              <li>本地优先 · 可离线</li>
+              <li>文稿阶段 · 分叉回档</li>
+              <li>AI 可替换</li>
+              <li>备份 ≠ 同步</li>
+            </ul>
+            <div class="actions">
+              <a
+                class="btn btn--ink"
+                href="https://github.com/fforpretty/virelai/releases/latest"
+                rel="noopener noreferrer"
+                >下载最新版</a
+              >
+              <a class="btn btn--line" href="#collections">浏览功能</a>
+            </div>
           </div>
+
+          <aside class="desk reveal" aria-hidden="true">
+            <div class="desk__chrome">
+              <span class="desk__dot"></span>
+              <span class="desk__dot"></span>
+              <span class="desk__dot"></span>
+              <span>Project · 长篇草稿</span>
+            </div>
+            <div class="desk__body">
+              <div class="desk__rail">
+                <div class="desk__tab">
+                  <span class="is-on">大纲</span>
+                  <span>阶段</span>
+                </div>
+                <ul class="desk__outline">
+                  <li>卷一</li>
+                  <li class="is-active">· 第三章</li>
+                  <li>· 第四章</li>
+                  <li>卷二</li>
+                </ul>
+              </div>
+              <div class="desk__editor">
+                <div class="line"></div>
+                <div class="line"></div>
+                <div class="line"></div>
+                <div class="line"></div>
+                <div class="line"></div>
+                <div class="line"></div>
+              </div>
+              <div class="desk__rail desk__rail--stages">
+                <div class="desk__tab">
+                  <span>大纲</span>
+                  <span class="is-on">阶段</span>
+                </div>
+                <ul class="desk__stages">
+                  <li>
+                    <span class="lane lane--fork"></span>
+                    <span>试写 · 暗线结局</span>
+                  </li>
+                  <li>
+                    <span class="lane lane--main"></span>
+                    <span>Main · 第三章定稿</span>
+                  </li>
+                  <li>
+                    <span class="lane lane--alt"></span>
+                    <span>备选开场</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+            <div class="desk__caption">大纲 | 阶段 · 整稿快照可分叉、切换与按章并入</div>
+          </aside>
         </div>
       </section>
 
-      <section class="section" id="manifesto" aria-labelledby="manifesto-title">
-        <div class="wrap manifesto reveal">
-          <div>
-            <hr class="rule" />
-            <h2 class="visually-hidden" id="manifesto-title">产品定位</h2>
-            <p class="manifesto__quote">
-              它不只是 Markdown 编辑器，而是把长篇写作、世界观与 AI
-              演绎放在同一面墙上的工作室。
-            </p>
-          </div>
-          <div class="manifesto__body">
+      <section class="section section--tight" id="pillars" aria-labelledby="pillars-title">
+        <div class="wrap">
+          <header class="section__head section__head--split reveal">
+            <div>
+              <hr class="rule" />
+              <p class="plaque">Principles</p>
+              <h2 id="pillars-title">产品原则</h2>
+            </div>
             <p>
-              数据默认留在你的电脑上。写作与知识库可离线使用；需要时再接入你自己的模型服务。
+              不只是 Markdown 编辑器——长篇正文、世界观、阶段回档与可选 AI
+              协助，钉在同一面墙上。
             </p>
-            <p>
-              <strong>Virelai 不提供实时云同步。</strong>
-              你可以选择将加密备份包保存到自己的 Google Drive，并在需要时恢复。
-            </p>
+          </header>
+          <div class="pillars">
+            <article class="pillar reveal">
+              <p class="pillar__index">01 · Local</p>
+              <h3>本地优先</h3>
+              <p>写作与知识库可离线；数据在本机 SQLite，开写不必登录。</p>
+            </article>
+            <article class="pillar reveal">
+              <p class="pillar__index">02 · Stages</p>
+              <h3>一文多阶段</h3>
+              <p>整稿快照可分叉试写法、切换回档、对比与按章并入——阶段是存档，不是云同步。</p>
+            </article>
+            <article class="pillar reveal">
+              <p class="pillar__index">03 · AI</p>
+              <h3>模型可替换</h3>
+              <p>自备 OpenAI 兼容服务与 Key；写入须确认，WRITE 可撤销。</p>
+            </article>
+            <article class="pillar reveal">
+              <p class="pillar__index">04 · Backup</p>
+              <h3>备份 ≠ 同步</h3>
+              <p>
+                不提供实时云同步。加密备份可选手动存到你自己的 Google Drive。
+              </p>
+            </article>
           </div>
         </div>
       </section>
 
       <section class="section section--rail" id="collections" aria-labelledby="collections-title">
         <div class="wrap">
-          <header class="section__head reveal">
-            <hr class="rule" />
-            <p class="plaque">Features</p>
-            <h2 id="collections-title">核心功能</h2>
-            <p>v0.8.4 Early Access 已可用。写作、知识库与随记/简纲可离线；Agent 与演绎需配置你自己的 AI 服务。</p>
+          <header class="section__head section__head--split reveal">
+            <div>
+              <hr class="rule" />
+              <p class="plaque">Features</p>
+              <h2 id="collections-title">能力一览</h2>
+            </div>
+            <p>
+              v0.8.4 Early Access。写作、知识库、随记/简纲可离线；Agent 与演绎需你自备模型服务。
+            </p>
           </header>
-          <div class="collections">
-            <article class="collection reveal">
-              <div class="collection__index">01 · Writing</div>
-              <div>
-                <h3>写作</h3>
-                <p>
-                  大纲（前置 / 正文 / 后置）、独立章节或分卷、嵌套章节与 Markdown 编辑器；正文字体与导入、自动保存、查找替换、拖拽搬迁，以及
-                  txt / md / docx / pdf 导入与 PDF 导出。
-                </p>
+          <div class="bento">
+            <article class="bento__cell reveal">
+              <div class="bento__meta">
+                <span class="bento__index">01 · Writing</span>
+                <svg class="bento__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                  <path d="M4 19.5V6.5A2.5 2.5 0 0 1 6.5 4H14l6 6v9.5A2.5 2.5 0 0 1 17.5 22h-11A2.5 2.5 0 0 1 4 19.5Z" />
+                  <path d="M14 4v5h5" />
+                </svg>
+              </div>
+              <h3>写作与阶段</h3>
+              <p>
+                成书或网络连载格式；大纲（卷 / 章 / 嵌套 Markdown）；侧栏「大纲 |
+                阶段」。整稿快照可分叉试写法、切换回档、对比，并按章并入。
+              </p>
+              <div class="bento__tags">
+                <span>卷 / 章</span>
+                <span>阶段树</span>
+                <span>按章并入</span>
               </div>
             </article>
-            <article class="collection reveal">
-              <div class="collection__index">02 · Knowledge</div>
-              <div>
-                <h3>知识库</h3>
-                <p>
-                  人物、地点、设定与自定义类型；条目、标签、关系图，以及章节关联——跨项目亦可引用。
-                </p>
+            <article class="bento__cell reveal">
+              <div class="bento__meta">
+                <span class="bento__index">02 · Knowledge</span>
+                <svg class="bento__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                  <circle cx="8" cy="9" r="2.5" />
+                  <circle cx="16" cy="7" r="2.5" />
+                  <circle cx="14" cy="16" r="2.5" />
+                  <path d="M10 10.5 14 8.5M10 11l3.2 3.5" />
+                </svg>
+              </div>
+              <h3>知识库</h3>
+              <p>
+                人物、地点、设定与自定义类型；条目、标签、关系图，以及章节关联——跨项目亦可引用。
+              </p>
+              <div class="bento__tags">
+                <span>关系图</span>
+                <span>章节关联</span>
               </div>
             </article>
-            <article class="collection reveal">
-              <div class="collection__index">03 · Scratch &amp; brief</div>
-              <div>
-                <h3>随记与简纲</h3>
-                <p>
-                  工作区级记事本与四核故事骨架（欲望、迫使事件、中点翻转、带代价结局）；可一键总结成随记，并纳入数据库备份。
-                </p>
+            <article class="bento__cell reveal">
+              <div class="bento__meta">
+                <span class="bento__index">03 · Scratch</span>
+                <svg class="bento__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                  <path d="M5 5h14v14H5z" />
+                  <path d="M8 9h8M8 12h8M8 15h5" />
+                </svg>
               </div>
+              <h3>随记与简纲</h3>
+              <p>
+                工作区记事本与四核故事骨架（欲望、迫使事件、中点翻转、带代价结局）；可总结成随记，并纳入数据库备份。
+              </p>
             </article>
-            <article class="collection reveal">
-              <div class="collection__index">04 · Agent</div>
-              <div>
-                <h3>AI 助手</h3>
-                <p>
-                  侧栏多会话；检索已保存内容并提问。可在写作、知识库或随记/简纲处挂上引用。写入需你确认；危险操作需强确认，WRITE
-                  可撤销。
-                </p>
+            <article class="bento__cell reveal">
+              <div class="bento__meta">
+                <span class="bento__index">04 · Agent</span>
+                <svg class="bento__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                  <path d="M12 4v3M8 8h8v9H8z" />
+                  <path d="M10 20h4M9 12h6" />
+                </svg>
               </div>
+              <h3>AI 助手</h3>
+              <p>
+                侧栏多会话；基于<strong>已保存</strong>内容检索。写入须确认；WRITE
+                可撤销。模型与 Key 由你配置。
+              </p>
             </article>
-            <article class="collection reveal">
-              <div class="collection__index">05 · Simulation</div>
-              <div>
-                <h3>故事演绎</h3>
-                <p>
-                  Beta：基于知识库选角的角色扮演与多角色互动；会话记忆、重新生成 / 续写 /
-                  编辑并重发。
-                </p>
+            <article class="bento__cell reveal">
+              <div class="bento__meta">
+                <span class="bento__index">05 · Simulation</span>
+                <svg class="bento__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                  <path d="M7 8h10v6H7z" />
+                  <path d="M9 17h6M12 14v3" />
+                  <circle cx="10" cy="11" r="0.8" fill="currentColor" />
+                  <circle cx="14" cy="11" r="0.8" fill="currentColor" />
+                </svg>
               </div>
+              <h3>故事演绎</h3>
+              <p>
+                Beta：知识库选角的角色扮演与多角色互动；会话记忆、重新生成 / 续写 /
+                编辑并重发。
+              </p>
             </article>
-            <article class="collection reveal">
-              <div class="collection__index">06 · Backup</div>
-              <div>
-                <h3>备份</h3>
-                <p>
-                  本机备份与恢复；密码保护的加密
-                  <code>.vlbackup</code>；可选上传到你自己的 Google Drive——不是实时同步。
-                </p>
+            <article class="bento__cell reveal">
+              <div class="bento__meta">
+                <span class="bento__index">06 · Data</span>
+                <svg class="bento__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                  <ellipse cx="12" cy="6" rx="7" ry="2.5" />
+                  <path d="M5 6v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6" />
+                  <path d="M5 12v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-6" />
+                </svg>
               </div>
-            </article>
-            <article class="collection reveal">
-              <div class="collection__index">07 · Updates</div>
-              <div>
-                <h3>应用内更新</h3>
-                <p>
-                  可在启动或设置中检查更新；下载前确认；安装包经 ed25519 签名校验（
-                  <code>latest.json</code>）。
-                </p>
+              <h3>数据与备份</h3>
+              <p>
+                设置里合一的「备份 / 恢复」；导出可选加密
+                <code>.vlbackup</code>；可选上传到你自己的 Google
+                Drive——仍是备份，不是实时多端同步。应用内更新经
+                <code>latest.json</code> + ed25519 校验。
+              </p>
+              <div class="bento__tags">
+                <span>加密备份</span>
+                <span>自有 Drive</span>
+                <span>签名更新</span>
               </div>
             </article>
           </div>
@@ -168,16 +286,18 @@
 
       <section class="section" id="exhibition" aria-labelledby="exhibition-title">
         <div class="wrap">
-          <header class="section__head reveal">
-            <hr class="rule" />
-            <p class="plaque">Screenshots</p>
-            <h2 id="exhibition-title">界面一览</h2>
+          <header class="section__head section__head--split reveal">
+            <div>
+              <hr class="rule" />
+              <p class="plaque">Screenshots</p>
+              <h2 id="exhibition-title">界面一览</h2>
+            </div>
             <p>
-              以下为应用内实机截图位。截图说明见
+              应用内实机截图位。说明见
               <code>media/screenshots/README.md</code>。
             </p>
           </header>
-          <div class="exhibit exhibit--hero">
+          <div class="exhibit exhibit--gallery">
             <figure class="exhibit__piece exhibit__piece--hero reveal">
               <div class="shot">
                 <span class="shot__ph">待截图 · 01-writing.png<br />写作：卷章节 + 正文</span>
@@ -226,8 +346,6 @@
                 <span>确认后写入</span>
               </figcaption>
             </figure>
-          </div>
-          <div class="exhibit exhibit--row exhibit--pair">
             <figure class="exhibit__piece reveal">
               <div class="shot">
                 <span class="shot__ph">待截图 · 04-simulation.png<br />角色扮演</span>
@@ -265,56 +383,56 @@
       </section>
 
       <section class="section section--rail" id="audience" aria-labelledby="audience-title">
-        <div class="wrap">
-          <header class="section__head reveal">
-            <hr class="rule" />
-            <p class="plaque">For writers</p>
-            <h2 id="audience-title">为谁而设</h2>
-            <p>为认真写长篇与维护设定的作者准备。</p>
-          </header>
-          <div class="profiles reveal">
-            <article class="profile">
-              <h3>长篇小说作者</h3>
-              <p>需要卷章节结构、字数与本地进度，而不是又一个便签工具。</p>
-            </article>
-            <article class="profile">
-              <h3>世界观搭建者</h3>
-              <p>人物、地点与设定要能关联章节，并能在 Agent 里被检索到。</p>
-            </article>
-            <article class="profile">
-              <h3>用 AI 的谨慎作者</h3>
-              <p>自己的模型、自己的 Key；写入必须可见、可确认、可撤销。</p>
-            </article>
+        <div class="wrap dual">
+          <div>
+            <header class="section__head reveal">
+              <hr class="rule" />
+              <p class="plaque">For writers</p>
+              <h2 id="audience-title">为谁而设</h2>
+              <p>为认真写长篇与维护设定的作者准备。</p>
+            </header>
+            <div class="profiles reveal">
+              <article class="profile">
+                <h3>长篇小说作者</h3>
+                <p>需要卷章节结构、字数与本地进度，而不是又一个便签工具。</p>
+              </article>
+              <article class="profile">
+                <h3>世界观搭建者</h3>
+                <p>人物、地点与设定要能关联章节，并能在 Agent 里被检索到。</p>
+              </article>
+              <article class="profile">
+                <h3>用 AI 的谨慎作者</h3>
+                <p>自己的模型、自己的 Key；写入必须可见、可确认、可撤销。</p>
+              </article>
+            </div>
           </div>
-        </div>
-      </section>
 
-      <section class="section" id="path" aria-labelledby="path-title">
-        <div class="wrap">
-          <header class="section__head reveal">
-            <hr class="rule" />
-            <p class="plaque">Workflow</p>
-            <h2 id="path-title">典型流程</h2>
-            <p>从空白项目到可维护的长篇与设定库。</p>
-          </header>
-          <ol class="path reveal">
-            <li>
-              <strong>创建项目</strong>
-              <span>搭卷与章节大纲，开始 Markdown 正文。</span>
-            </li>
-            <li>
-              <strong>沉淀设定</strong>
-              <span>在知识库建立人物与地点，并关联章节；用随记/简纲记下骨架。</span>
-            </li>
-            <li>
-              <strong>问 Agent</strong>
-              <span>挂上章节、知识或随记引用；确认后再应用写入建议。</span>
-            </li>
-            <li>
-              <strong>演绎与备份</strong>
-              <span>角色扮演互动；定期本地或加密 Drive 备份。</span>
-            </li>
-          </ol>
+          <div id="path">
+            <header class="section__head reveal">
+              <hr class="rule" />
+              <p class="plaque">Workflow</p>
+              <h2 id="path-title">典型流程</h2>
+              <p>从空白项目到可维护的长篇与设定库。</p>
+            </header>
+            <ol class="path reveal">
+              <li>
+                <strong>创建项目</strong>
+                <span>选成书或连载格式，搭大纲，开始 Markdown 正文。</span>
+              </li>
+              <li>
+                <strong>沉淀设定</strong>
+                <span>在知识库建立人物与地点并关联章节；用随记/简纲记下骨架。</span>
+              </li>
+              <li>
+                <strong>保存阶段</strong>
+                <span>写到关键节点就存整稿快照；需要时分叉试结局，或切换回旧档。</span>
+              </li>
+              <li>
+                <strong>问 Agent · 演绎 · 备份</strong>
+                <span>确认后再写入；角色扮演互动；定期本机或加密 Drive 备份。</span>
+              </li>
+            </ol>
+          </div>
         </div>
       </section>
 
@@ -369,59 +487,68 @@
 
       <section class="section" id="faq" aria-labelledby="faq-title">
         <div class="wrap faq">
-          <header class="section__head reveal">
-            <hr class="rule" />
-            <p class="plaque">FAQ</p>
-            <h2 id="faq-title">常见问题</h2>
-            <p>十几秒读完也能抓住重点。</p>
+          <header class="section__head section__head--split reveal">
+            <div>
+              <hr class="rule" />
+              <p class="plaque">FAQ</p>
+              <h2 id="faq-title">常见问题</h2>
+            </div>
           </header>
 
-          <details class="reveal">
-            <summary>数据存在哪里？会不会上传稿件？</summary>
-            <p>
-              写作与知识库默认保存在本机 SQLite（例如
-              <code>%APPDATA%\com.virelai.app\virelai.sqlite</code>）。Virelai
-              不会自动把正文上传到运营方服务器。
-            </p>
-          </details>
-          <details class="reveal">
-            <summary>有没有云同步？Google Drive 是做什么的？</summary>
-            <p>
-              <strong>Virelai 不提供实时云同步。</strong>你可以选择将加密备份包（
-              <code>.vlbackup</code>）保存到自己的 Google Drive，并在需要时恢复。这不会在多台设备之间自动同步。
-            </p>
-          </details>
-          <details class="reveal">
-            <summary>AI 用谁的模型？要不要账号？</summary>
-            <p>
-              Agent / 演绎使用<strong>你在设置里配置的</strong> OpenAI
-              兼容服务与 API Key。账号身份可选。密钥存放在 Windows 凭据管理器。
-            </p>
-          </details>
-          <details class="reveal">
-            <summary>怎么更新？</summary>
-            <p>
-              支持应用内检查更新（可确认后再下载），安装包经 ed25519
-              校验。也可随时从 GitHub Releases 手动安装。
-            </p>
-          </details>
-          <details class="reveal">
-            <summary>SmartScreen 提示「Windows 已保护你的电脑」？</summary>
-            <p>
-              Early Access 安装包尚未 Authenticode 签名，属预期现象。仅在确认文件来自
-              <a
-                href="https://github.com/fforpretty/virelai/releases"
-                rel="noopener noreferrer"
-                >GitHub Releases</a
-              >
-              时，选择「更多信息 → 仍要运行」。
-            </p>
-          </details>
+          <div class="faq__grid">
+            <details class="reveal">
+              <summary>数据存在哪里？会不会上传稿件？</summary>
+              <p>
+                写作与知识库默认保存在本机 SQLite（例如
+                <code>%APPDATA%\com.virelai.app\virelai.sqlite</code>）。Virelai
+                不会自动把正文上传到运营方服务器。
+              </p>
+            </details>
+            <details class="reveal">
+              <summary>有没有云同步？Google Drive 是做什么的？</summary>
+              <p>
+                <strong>Virelai 不提供实时云同步。</strong>你可以选择将加密备份包（
+                <code>.vlbackup</code>）保存到自己的 Google Drive，并在需要时恢复。这不会在多台设备之间自动同步。
+              </p>
+            </details>
+            <details class="reveal">
+              <summary>「阶段」是什么？和备份有什么区别？</summary>
+              <p>
+                阶段是<strong>当前项目整稿</strong>的手动快照：可分叉试写法、切换回档、对比与按章并入。它保存在本地数据库里，不是多设备同步。备份则是整库（含知识库等）的导出/恢复。
+              </p>
+            </details>
+            <details class="reveal">
+              <summary>AI 用谁的模型？要不要账号？</summary>
+              <p>
+                Agent / 演绎使用<strong>你在设置里配置的</strong> OpenAI
+                兼容服务与 API Key。账号身份可选。密钥存放在 Windows 凭据管理器。
+              </p>
+            </details>
+            <details class="reveal">
+              <summary>怎么更新？</summary>
+              <p>
+                支持应用内检查更新（可确认后再下载），安装包经 ed25519
+                校验。也可随时从 GitHub Releases 手动安装。
+              </p>
+            </details>
+            <details class="reveal">
+              <summary>SmartScreen 提示「Windows 已保护你的电脑」？</summary>
+              <p>
+                Early Access 安装包尚未 Authenticode 签名，属预期现象。仅在确认文件来自
+                <a
+                  href="https://github.com/fforpretty/virelai/releases"
+                  rel="noopener noreferrer"
+                  >GitHub Releases</a
+                >
+                时，选择「更多信息 → 仍要运行」。
+              </p>
+            </details>
+          </div>
         </div>
       </section>
 
-      <section class="section section--rail" id="feedback" aria-labelledby="feedback-title">
-        <div class="wrap reveal">
+      <section class="section section--rail section--tight" id="feedback" aria-labelledby="feedback-title">
+        <div class="wrap feedback reveal">
           <header class="section__head">
             <hr class="rule" />
             <p class="plaque">Feedback</p>
@@ -457,19 +584,6 @@
       </span>
     </footer>
 
-    <style>
-      .visually-hidden {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        padding: 0;
-        margin: -1px;
-        overflow: hidden;
-        clip: rect(0, 0, 0, 0);
-        white-space: nowrap;
-        border: 0;
-      }
-    </style>
     <script src="site.js" defer></script>
   </body>
 </html>

@@ -1,7 +1,7 @@
-# Virelai v0.8.0 — 推广文案草稿
+# Virelai 推广文案草稿（随 v0.8.4 能力整理）
 
-证据来源：README / RELEASE_NOTES / 产品能力（写作 · 知识库 · Agent · 演绎 · 备份）。  
-定位：Windows 开源桌面写作工作台，Early Access，非实时云同步。
+证据来源：README / RELEASE_NOTES / 官网 / 产品能力（写作 · 阶段 · 知识库 · Agent · 演绎 · 备份）。  
+定位：Windows 开源桌面写作工作台，Early Access，本地优先，非实时云同步。
 
 下载：https://github.com/fforpretty/virelai/releases/latest  
 官网：https://opalus.ink  
@@ -11,7 +11,7 @@
 
 ## 一句话（通用）
 
-Virelai：给小说与长文作者的开源 Windows 写作台——章节、世界观、AI 助手与故事演绎在同一处，稿件默认留在你电脑上。
+Virelai：给小说与长文作者的开源 Windows 写作台——正文、世界观、阶段回档与可选 AI 在同一处，稿件默认留在你电脑上。
 
 ---
 
@@ -28,15 +28,15 @@ Virelai：给小说与长文作者的开源 Windows 写作台——章节、世�
 
 Virelai（开源，GPL-3.0）把这些放在同一张 Windows 工作台上：
 
-- 写作：项目 / 卷 / 嵌套章节，Markdown，自动保存  
+- 写作：成书 / 连载；卷章节；Markdown；**阶段**（整稿快照、分叉、回档）  
 - 知识库：人物、地点、设定、关系，还能挂到章节  
 - Agent：侧栏助手，基于你已保存的内容提问与协助  
 - 故事演绎（Beta）：用知识库选角做角色扮演  
-- 备份：本机备份 + 加密包；可选传到你自己的 Google Drive（不是实时同步）
+- 备份：本机备份 / 恢复（可选加密）；可选传到你自己的 Google Drive（不是实时同步）
 
 核心写作和知识库可以离线。AI 功能需要你自己配置模型服务。
 
-现在是 v0.8.0 Early Access，安装包在 GitHub Releases。未做商店上架与代码签名，首次可能遇到 SmartScreen——请只从官方 Release 下载。
+现在是 v0.8.4 Early Access，安装包在 GitHub Releases。未做商店上架与代码签名，首次可能遇到 SmartScreen——请只从官方 Release 下载。
 
 官网 opalus.ink · 源码 fforpretty/virelai
 

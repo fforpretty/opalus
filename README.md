@@ -2,9 +2,9 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-**v0.8.4 Early Access** — an **open-source** (GPL-3.0) desktop writing and knowledge workspace for novelists and long-form writers.
+**v0.8.4 Early Access** — an **open-source** (GPL-3.0) Windows workbench for novelists and long-form writers.
 
-Virelai is **not just a Markdown editor**. It brings **long-form writing**, **worldbuilding knowledge**, and **AI-assisted story play** into one Windows workbench—with your data local by default.
+Virelai is **not just a Markdown editor**. One desk for **manuscript**, **worldbuilding**, **stages**, and **optional AI**—your files stay local by default.
 
 <p align="center">
   <img src="assets/brand/virelai-mark.png" alt="Virelai mark" width="128" />
@@ -12,18 +12,27 @@ Virelai is **not just a Markdown editor**. It brings **long-form writing**, **wo
 
 **Site:** [opalus.ink](https://opalus.ink) · **Source:** [fforpretty/virelai](https://github.com/fforpretty/virelai) · **Downloads:** [GitHub Releases](https://github.com/fforpretty/virelai/releases/latest)
 
-## What you get (v0.8.4)
+## Why Virelai
 
-| Area | What it does |
-|------|----------------|
-| **Writing** | Projects, volumes, nested chapters, Markdown editor, autosave, import/export |
-| **Knowledge** | Characters, places, lore types, tags, relationships, chapter links, cross-project picks |
-| **Agent** | Docked multi-chat rail over your saved project content; proposes writes you confirm |
+| Pillar | What it means |
+|--------|----------------|
+| **Local-first** | Writing and Knowledge work offline. Your SQLite file is the system of record—no account required to write. |
+| **One desk for story + lore** | Chapters and worldbuilding live together; link characters and places back to the manuscript. |
+| **Stages, not cloud sync** | Save whole-manuscript snapshots, branch endings, switch, compare, and merge by chapter—without real-time multi-device sync. |
+| **Replaceable AI** | Agent / Simulation use **your** provider. Writes are visible, confirmed, and WRITE changes are undoable. |
+| **Backups you own** | One Backup / Restore flow (optional encryption). Drive upload is *your* encrypted package—**not** live sync. |
+| **Open desktop** | GPL-3.0 source; Windows x64 via direct download (not app stores). |
+
+## Modules (v0.8.4)
+
+| Area | What you can do |
+|------|-----------------|
+| **Writing** | Book or web-serial format; volumes & nested chapters; Markdown; **stages** (branch / switch / compare / chapter-pick merge); import/export |
+| **Knowledge** | Types, entries, tags, relationship graph, chapter links, cross-project picks |
 | **Scratch & brief** | Workspace notepad + four-kernel story brief; attach to Agent; included in DB backup |
-| **Simulation** | Beta Roleplay with Knowledge cast (single / multi-character interaction) |
-| **Backup** | Local backup/restore, encrypted `.vlbackup`, optional upload to **your** Google Drive |
-
-**Cloud sync:** Virelai does **not** provide real-time cloud sync. You may save encrypted backup packages to your own Google Drive and restore them when you need to. Devices do **not** stay in sync automatically.
+| **Agent** | Docked multi-chat over **saved** project content; proposes writes you confirm |
+| **Simulation** | Beta Roleplay with Knowledge cast (single / multi-character) |
+| **Data** | Local backup/restore (optional `.vlbackup` encryption); optional upload to **your** Google Drive |
 
 ## Product previews
 
@@ -56,46 +65,44 @@ Known gaps: [`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md).
 
 ### Writing
 
-- Outline (front / body / back), independent or volume-grouped chapters, nested Markdown editing, autosave
-- Chapter body fonts (presets + import), size, and line spacing in Settings
-- Character counts in the chapter editor; saved counts feed the Statistics page
-- Find & replace (**Ctrl+F** / **Ctrl+H**), undo/redo, and in-app context menus
-- Outline rail with drag-and-drop reorder and relocate (across volumes or to independent roots)
-- Import from **.txt**, **.md**, **.docx**, **.pdf**, or paste (Word/PDF → plain text)
-- Export project / section / chapter to **PDF** (plain-text oriented; system CJK fonts when available)
+- New projects choose **Book** (front / body / back) or **Web serial** (body only); format is fixed after create
+- Outline rail: **Outline | Stages**; volumes, independent chapters, nesting, drag reorder/relocate
+- Markdown editor with autosave; body fonts (presets + import), size, line spacing
+- **Manuscript stages:** save a whole-manuscript snapshot; branch; switch back; compare; merge by picking chapters (up to 100 stages per project)
+- Character counts in the editor; saved counts feed Statistics
+- Find & replace (**Ctrl+F** / **Ctrl+H**), undo/redo, in-app context menus
+- Import **.txt** / **.md** / **.docx** / **.pdf** or paste; export project / section / chapter to **PDF**
 
 ### Knowledge
 
-- Built-in and custom knowledge types, entries, tags, and relationships
-- Seeded structured fields on built-in types; collapsible entry detail sections
-- Project **relationship graph**; chapter ↔ knowledge links from the writing workspace
-- Destructive deletes confirm in the app UI before running
+- Built-in and custom types, entries, tags, and relationships
+- Seeded fields on built-in types; collapsible entry detail
+- Project **relationship graph**; chapter ↔ knowledge links from Writing
+- Destructive deletes confirm in the app UI
 
-### Statistics
+### Scratch, brief & Statistics
 
-- Local progress board: workspace totals, writing activity, per-project breakdowns, recent edits
-- Counts from the local database only (no cloud analytics)
-
-### Story Simulation (Beta)
-
-- **Roleplay** sessions with Knowledge cast, director notes, and archive/unarchive
-- Regenerate / Continue / Edit & Resend on the latest turn, with recoverable reply versions
-- Session memory (manual or Auto/Hybrid extraction)
-- Optional Roleplay **My identity** card; Stop aborts the in-flight model request
+- Workspace notepad + four-kernel story brief; attach to Agent; included in DB backup
+- Local progress board (totals, activity, per-project, recent edits)—no cloud analytics
 
 ### Agent (docked rail)
 
-- Multi-chat sessions in local SQLite (create / switch / delete)
-- Ask about any project by name; search saved chapters and knowledge
-- Can **open** a project, chapter, or knowledge entry in the matching workspace
-- Attach a file or paste a long block; Agent can propose imports and other writes
-- **WRITE** applies with an undo review strip; **DANGER** still requires strong confirmation
+- Multi-chat in local SQLite; ask/search **saved** chapters and knowledge
+- Open a project, chapter, or entry in the matching workspace
+- Attach files or long pastes; propose imports and other writes
+- **WRITE** applies with an undo strip; **DANGER** needs strong confirmation
+
+### Story Simulation (Beta)
+
+- Roleplay with Knowledge cast, director notes, archive/unarchive
+- Regenerate / Continue / Edit & Resend; recoverable reply versions
+- Session memory (manual or Auto/Hybrid); optional **My identity**; Stop aborts in-flight requests
 
 ### Data
 
-- Manual **backup / restore** of the local database from Settings
-- Password-protected **encrypted `.vlbackup`** export/import
-- Optional **Google Drive** upload of those encrypted packages when signed in — **not** real-time sync
+- Settings → **Backup / Restore** (optional password encryption on export)
+- Restore accepts plain SQLite or encrypted `.vlbackup`
+- Optional **Google Drive** upload of encrypted packages when signed in — **not** sync
 - API keys in **Windows Credential Manager** (not plaintext in SQLite)
 
 ## Install (Windows x64)

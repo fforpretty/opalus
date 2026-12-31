@@ -10,19 +10,29 @@ This guide describes **behavior that exists in Virelai v0.8.4 Early Access**. Se
 
 ## 1. What is Virelai?
 
-Virelai helps you:
+**Characteristics**
 
-- Manage **projects**, **volumes**, and hierarchical **chapters** with a Markdown editor (find/replace, undo/redo, and in-app context menus).
-- Maintain **knowledge entries** (characters, places, and more), **tags**, **relationships**, and a project **relationship graph** column.
-- Use the docked **Agent** rail to search saved content, ask questions, open locations in the UI, and (with confirmation) propose writes.
-- Run **Story Simulation** (Beta) for Roleplay and Scene sessions grounded in Knowledge cast.
-- Toggle the **navigation** and **Agent** rails from the page header or Writing/Knowledge toolbars (same icon-button pattern as outline/properties).
-- Toggle **随记 / 简纲** from the title bar (same pattern as nav / Agent) for a docked workspace-wide notepad and a four-point story brief (desire, forcing event, midpoint reversal, ending with cost). Summarize a filled brief into a scratch note in one click. Attach the selected note or brief to Agent as context chips (same idea as chapters/knowledge); Agent can also list and read them, but not edit them. Autosaved content is included in database backup/restore.
-- **Back up and restore** your local database from Settings (restore asks for confirmation in the app UI).
+| Trait | Meaning |
+|-------|---------|
+| **Local-first** | Writing and Knowledge work offline; local SQLite is the system of record; no account required to write. |
+| **One workbench** | Manuscript, lore, scratch/brief, Agent, and Simulation share one Windows app. |
+| **Stages ≠ sync** | Whole-manuscript snapshots (branch / switch / compare / chapter-pick merge)—not real-time multi-device sync. |
+| **Replaceable AI** | You configure the provider; WRITE is visible and undoable; DANGER needs confirmation. |
+| **Backup you own** | One Backup / Restore entry (optional encryption); Drive is optional encrypted backup only. |
 
-Your writing and knowledge live in a **local SQLite database** on your machine. An **optional Virelai account** (Settings → Account) is available for identity and optional Drive backup; it is **not required** for writing, knowledge, or Agent. **Virelai does not provide real-time cloud sync**—you may save encrypted backups to your own Google Drive and restore them when needed.
+**What you can do**
 
-Virelai is **not** an AI novel generator and **not** a cloud collaboration product. There is **no** separate Ask AI header dialog; Q&A and search live in the **Agent** panel.
+- Manage **projects** (Book or Web serial), **volumes**, and hierarchical **chapters** with Markdown (find/replace, undo/redo, in-app menus).
+- Use the writing rail **Outline | Stages**: save snapshots, branch, switch, compare, merge by chapter.
+- Maintain **knowledge** (types, entries, tags, relationships, graph) and link entries to chapters.
+- Use **Scratch / Brief** (notepad + four-kernel story brief); attach to Agent; included in DB backup.
+- Use the docked **Agent** over **saved** content; propose writes only after you confirm.
+- Run **Story Simulation** (Beta) Roleplay with Knowledge cast.
+- **Back up / restore** from Settings (plain or encrypted `.vlbackup`); optional Drive upload of encrypted packages.
+
+Your writing and knowledge live in a **local SQLite database**. An **optional** account enables Drive backup identity; it is **not required** for writing or knowledge. **Virelai does not provide real-time cloud sync.**
+
+Virelai is **not** an AI novel mill and **not** a collaboration cloud. Q&A lives in the **Agent** rail.
 
 Release notes: [`RELEASE_NOTES.md`](./RELEASE_NOTES.md). Virelai application source is GPL-3.0-only (see [`LICENSE`](../../LICENSE)); third-party OSS attribution for builds lives in [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md).
 
