@@ -143,9 +143,9 @@ export const enUS = {
   "settings.data.backupSuccess": "Backup succeeded.",
   "settings.data.title": "Data",
   "settings.data.description": "Back up writing and knowledge data on this computer.",
-  "settings.data.local.title": "Local backup",
+  "settings.data.local.title": "Backup / Restore",
   "settings.data.local.hint":
-    "Save a copy to a file, or restore from a previous copy. Theme and language settings are not included.",
+    "Save your data as a file, or restore from a backup. Encryption is optional when backing up. Theme and language settings are not included.",
   "settings.data.files.title": "Data folder",
   "settings.data.files.hint": "Open the folder where Virelai stores your local data.",
   "settings.data.backup": "Backup",
@@ -156,6 +156,14 @@ export const enUS = {
   "settings.data.backupDialogTitle": "Backup database",
   "settings.data.restoreDialogTitle": "Restore database",
   "settings.data.sqliteFilter": "SQLite database",
+  "settings.data.backupFilterAll": "Backup files",
+  "settings.data.backupOptionsTitle": "Backup options",
+  "settings.data.backupOptionsNote":
+    "Choose how to save. A plain backup is a SQLite file; an encrypted backup requires a password and cannot be recovered if that password is lost.",
+  "settings.data.backupOptionsContinue": "Continue",
+  "settings.data.encryptOption": "Encrypt backup (set a password)",
+  "settings.data.encryptOptionHint":
+    "Encrypted backups are better for sharing or cloud storage. Remember the password—Virelai does not keep a copy.",
   "settings.data.openFolder": "Open folder",
   "settings.data.openFolderBusy": "Opening…",
   "settings.data.openFolderError": "Could not open the data folder.",
@@ -211,7 +219,7 @@ export const enUS = {
   "errors.cloudBackup.notFound":
     "That cloud backup was not found. It may have been deleted outside Virelai.",
   "errors.cloudBackup.network":
-    "Could not reach Google Drive. Check your network and try again.",
+    "Could not reach the Google Drive API. If the browser can open Google, enable system proxy or TUN so Virelai can reach googleapis.com.",
   "errors.cloudBackup.uploadFailed":
     "Cloud backup upload failed. Your local data was not changed.",
   "errors.cloudBackup.downloadFailed":
@@ -944,7 +952,7 @@ export const enUS = {
   "home.loading": "Loading…",
   "home.empty.title": "No projects yet",
   "home.empty.description":
-    "Head to Writing and create your first project — everything stays on your own computer.",
+    "Head to Writing and create your first project.",
   "home.recentlyEdited": "Recently edited",
   "home.recentlyEdited.description":
     "Chapters and notes you've worked on lately show up here.",
@@ -979,6 +987,8 @@ export const enUS = {
   "project.status.on_hold": "On hold",
   "project.status.completed": "Completed",
   "project.status.archived": "Archived",
+  "project.writingFormat.book": "Book",
+  "project.writingFormat.webSerial": "Web serial",
 
   "chapter.status.draft": "Draft",
   "chapter.status.in_progress": "In progress",
@@ -1013,6 +1023,14 @@ export const enUS = {
   "writing.projects.create": "Create project",
   "writing.projects.edit": "Edit project",
   "writing.projects.nameRequired": "Project name is required.",
+  "writing.projects.format": "Writing format",
+  "writing.projects.formatHint": "Choose once at create time. This cannot be changed later.",
+  "writing.projects.formatRequired": "Choose a writing format.",
+  "writing.projects.formatBookHelp":
+    "Book outline includes front matter, body, and back matter (title page, copyright, TOC, and similar).",
+  "writing.projects.formatWebSerialHelp":
+    "Web serial outline keeps only the body (volumes and chapters). No front or back matter.",
+  "writing.projects.formatImmutable": "Writing format is set when the project is created.",
 
   "writing.workspace.back": "Back to projects",
   "writing.workspace.chapterNotFound": "Chapter not found in this project.",
@@ -1029,6 +1047,68 @@ export const enUS = {
   "writing.workspace.defaultDocument": "Untitled",
   "writing.workspace.startWritingFailed":
     "Could not start a draft. Try again.",
+
+  "writing.outline.tabs": "Outline views",
+  "writing.stages.tab": "Stages",
+  "writing.stages.loading": "Loading stages…",
+  "writing.stages.save": "Save stage",
+  "writing.stages.saved": "Stage saved.",
+  "writing.stages.saveFailed": "Could not save this stage.",
+  "writing.stages.empty": "No stages yet",
+  "writing.stages.emptyHint":
+    "Save a stage to keep a snapshot of the whole manuscript. You can branch and switch later. Stages cover writing only—not knowledge.",
+  "writing.stages.count": "{count} / {limit}",
+  "writing.stages.limitReached":
+    "Stage limit reached ({limit}). Delete older stages to free space.",
+  "writing.stages.stats": "{chapters} ch · {words} chars",
+  "writing.stages.current": "Current",
+  "writing.stages.branches": "Branches",
+  "writing.stages.mergeBadge": "Merge",
+  "writing.stages.switch": "Switch to this stage",
+  "writing.stages.switchTitle": "Switch manuscript stage",
+  "writing.stages.switchConfirm":
+    "Replace the current manuscript with this stage? Unsaved editor changes will be discarded.",
+  "writing.stages.switched": "Switched to the selected stage.",
+  "writing.stages.switchFailed": "Could not switch to that stage.",
+  "writing.stages.fork": "Branch from here",
+  "writing.stages.forkTitle": "New branch",
+  "writing.stages.forkHint":
+    "Creates a named storyline from this stage. New saves go on the new branch.",
+  "writing.stages.branchName": "Branch name",
+  "writing.stages.forked":
+    "Switched to branch “{name}”. Save a stage to show it on the timeline.",
+  "writing.stages.forkFailed": "Could not create the branch.",
+  "writing.stages.activeBranch": "Current",
+  "writing.stages.pendingBranchHint":
+    "You are on branch “{name}”, which has no stages yet. Save a stage to fork the timeline onto this line.",
+  "writing.stages.pendingBranchTitle": "Not saved yet",
+  "writing.stages.pendingBranchMeta": "Will save on “{name}”",
+  "writing.stages.compare": "Compare",
+  "writing.stages.compareTitle": "Compare with working copy",
+  "writing.stages.compareHint": "Against stage “{title}”. Open a row to read both sides.",
+  "writing.stages.compareFailed": "Could not compare stages.",
+  "writing.stages.compare.same": "Same",
+  "writing.stages.compare.different": "Different",
+  "writing.stages.compare.onlyWorking": "Only working",
+  "writing.stages.compare.onlyStage": "Only in stage",
+  "writing.stages.merge": "Merge into working",
+  "writing.stages.mergeTitle": "Merge stage",
+  "writing.stages.merged": "Merged and saved a merge stage.",
+  "writing.stages.mergeFailed": "Could not merge that stage.",
+  "writing.stages.merge.keepWorking": "Keep working",
+  "writing.stages.merge.takeSource": "Use stage",
+  "writing.stages.merge.keepBoth": "Keep both",
+  "writing.stages.merge.append": "Append to working",
+  "writing.stages.workingCopy": "Working copy",
+  "writing.stages.stageCopy": "Stage",
+  "writing.stages.renameTitle": "Rename stage",
+  "writing.stages.renameFailed": "Could not rename the stage.",
+  "writing.stages.deleteTitle": "Delete stage",
+  "writing.stages.deleteConfirm": "Delete this stage snapshot?",
+  "writing.stages.deleteSubtreeConfirm":
+    "This stage has later stages. Delete it and all stages that descend from it?",
+  "writing.stages.deleted": "Stage deleted.",
+  "writing.stages.deleteFailed": "Could not delete that stage.",
 
   "writing.tree.title": "Outline",
   "writing.tree.aria": "Writing outline",

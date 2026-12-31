@@ -3,7 +3,7 @@
 (Product brand **Virelai**; technical id `com.virelai.app` — ADR-049.)
 
 **Version:** 0.4  
-**Status:** Through Phase 5.4 (AI MVP Q&A); Phase 7 Agent ADRs (028–031); ADR-028/029 revised 7-C-B4 (Global Agent); UI contract ADR-027; ADR-033 chapter attach; open-source GPL-3.0 ADR-047 (supersedes proprietary ADR-040); auto-update ADR-044; chapter body illustrations ADR-046
+**Status:** Through Phase 5.4 (AI MVP Q&A); Phase 7 Agent ADRs (028–031); ADR-028/029 revised 7-C-B4 (Global Agent); UI contract ADR-027; ADR-033 chapter attach; open-source GPL-3.0 ADR-047 (supersedes proprietary ADR-040); auto-update ADR-044; chapter body illustrations ADR-046; manuscript stages ADR-050
 
 This file records choices that other documents depend on. Update it when a decision changes. Do not treat it as a backlog of features.
 
@@ -1104,4 +1104,23 @@ A Proposal is a **user-visible intent to mutate**, not a mutation — used for D
 4. Docs, ADR-048 narrative, and `project.mdc` describe the new identity; uninstall and delete old `%APPDATA%\com.opalus.app` / keyring leftovers before verifying 0.8.0.
 
 **Why:** Zero-user window allows a clean identity aligned with the Virelai brand; retaining `com.opalus.app` was only justified by upgrade safety.
+
+---
+
+## ADR-050 — Manuscript stages (project snapshot DAG + branches)
+
+**Status:** Accepted (2026-12-31).
+
+**Decision:**
+
+1. Writers may save **project-scoped manuscript stages**: full snapshots of volumes + chapters (titles, structure, Markdown bodies). Knowledge entries, tags, and relationships are **not** included. UI copy uses **阶段 / 稿本**, not git jargon.
+2. Stages form a **DAG**: each stage has optional `parent_id`; merge stages may also set `merge_parent_id` (second parent). Named **branches** point at a head stage (`manuscript_branches`). Per-project working-copy pointers live in `manuscript_project_state` (`active_branch_id`, `based_on_stage_id`) — not on the `projects` row — to avoid churning the Project DTO.
+3. **Save stage** copies the current working volumes/chapters into snapshot tables (chapter/volume ids preserved as keys). Soft cap **100 stages per project** (validation error beyond that; user deletes to free slots). First save ensures a primary branch named for the locale-neutral default `Main`.
+4. **Switch to stage** replaces working volumes/chapters with the snapshot (delete project chapters then volumes, then re-insert). Confirm in UI when the editor is dirty. Chapter–entry relationships for replaced chapters are cleared for the project’s chapter entities as part of switch. Media BLOBs stay in `media_assets`; Markdown may keep `virelai-media://` refs.
+5. **Fork** creates a new branch whose head is an existing stage; optionally makes it the active branch. Working text is unchanged until the user edits or switches.
+6. **Merge** is **chapter-select only** (keep working / take source / keep both as a renamed copy; append source-only chapters). After apply, auto-save a merge stage with both parents. No character-level three-way merge in this ADR.
+7. Agent WRITE tools for stages are out of scope for the first slice; backup/restore includes stage tables via the SQLite file.
+8. Schema: migration `0038_manuscript_stages`.
+
+**Why:** Writers need named manuscript milestones and alternate plot lines without a full VCS. Chapter-pick merge matches author mental models better than git conflict markers.
 

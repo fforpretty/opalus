@@ -2071,6 +2071,7 @@ mod tests {
                 name: "Sim Novel".to_string(),
                 description: None,
                 status: Some(ProjectStatus::Active),
+                writing_format: None,
             },
         )
         .expect("project");

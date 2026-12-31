@@ -157,6 +157,20 @@ pub fn delete_for_project(connection: &Connection, project_id: &str) -> Result<i
     Ok(deleted as i64)
 }
 
+/// Delete relationships that touch any chapter endpoint in a project (entry–entry links kept).
+pub fn delete_chapter_links_for_project(
+    connection: &Connection,
+    project_id: &str,
+) -> Result<i64, AppError> {
+    let deleted = connection.execute(
+        "DELETE FROM relationships
+         WHERE project_id = ?1
+           AND (source_type = ?2 OR target_type = ?2)",
+        params![project_id, ENTITY_TYPE_CHAPTER],
+    )?;
+    Ok(deleted as i64)
+}
+
 pub fn list_for_chapter(
     connection: &Connection,
     project_id: &str,

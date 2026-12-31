@@ -20,6 +20,7 @@ fn seed_project(connection: &Connection) -> String {
             name: "Novel".to_string(),
             description: None,
             status: Some(ProjectStatus::Active),
+            writing_format: None,
         },
     )
     .expect("project")
@@ -45,6 +46,7 @@ fn composite_fk_rejects_chapter_on_wrong_project_volume() {
             name: "Other".to_string(),
             description: None,
             status: Some(ProjectStatus::Active),
+            writing_format: None,
         },
     )
     .expect("project b")
@@ -722,6 +724,7 @@ fn archived_project_rejects_writes_but_allows_reads() {
             name: "Archive me".to_string(),
             description: None,
             status: Some(ProjectStatus::Active),
+            writing_format: None,
         },
     )
     .expect("project");
@@ -840,6 +843,7 @@ fn save_chapter_content_rejects_missing_and_archived() {
             name: "Write".to_string(),
             description: None,
             status: Some(ProjectStatus::Active),
+            writing_format: None,
         },
     )
     .expect("project");

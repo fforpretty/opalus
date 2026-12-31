@@ -7,11 +7,21 @@ use uuid::Uuid;
 use crate::error::AppError;
 use crate::models::{
     Chapter, ChapterRole, ChapterStatus, ChapterSummary, CreateMatterChapterInput, Volume,
-    VolumeMatter,
+    VolumeMatter, WritingFormat,
 };
 use crate::repositories::{chapter_repository, volume_repository};
-use crate::services::project_guard;
+use crate::services::{project_guard, project_service};
 use crate::time_util::utc_now_iso;
+
+fn require_book_writing_format(connection: &Connection, project_id: &str) -> Result<(), AppError> {
+    let project = project_service::get_project(connection, project_id)?;
+    if project.writing_format != WritingFormat::Book {
+        return Err(AppError::Validation(
+            "front/back matter is only available for book projects".to_string(),
+        ));
+    }
+    Ok(())
+}
 
 #[derive(Debug, Clone, Serialize)]
 pub struct BookSections {
@@ -30,6 +40,7 @@ pub fn ensure_book_sections(
     project_id: &str,
 ) -> Result<BookSections, AppError> {
     project_guard::require_writable_project(connection, project_id)?;
+    require_book_writing_format(connection, project_id)?;
 
     let tx = connection.unchecked_transaction()?;
     let front = ensure_section_volume(&tx, project_id, VolumeMatter::Front, "Front Matter")?;
@@ -48,6 +59,7 @@ pub fn create_matter_chapter(
     input: CreateMatterChapterInput,
 ) -> Result<ChapterSummary, AppError> {
     project_guard::require_writable_project(connection, &input.project_id)?;
+    require_book_writing_format(connection, &input.project_id)?;
     let matter = input.role.allowed_matter();
     let sections = ensure_book_sections(connection, &input.project_id)?;
     let volume = match matter {
@@ -106,6 +118,7 @@ pub fn regenerate_toc(
     project_id: &str,
 ) -> Result<ChapterSummary, AppError> {
     project_guard::require_writable_project(connection, project_id)?;
+    require_book_writing_format(connection, project_id)?;
     ensure_book_sections(connection, project_id)?;
 
     let toc = chapter_repository::find_by_role(connection, project_id, ChapterRole::Toc)?
@@ -278,10 +291,46 @@ mod tests {
                 name: "Skybridge".to_string(),
                 description: None,
                 status: Some(ProjectStatus::Active),
+                writing_format: None,
             },
         )
         .expect("project")
         .id
+    }
+
+    #[test]
+    fn web_serial_rejects_ensure_and_matter_chapter() {
+        let conn = setup();
+        let project_id = project_service::create_project(
+            &conn,
+            CreateProjectInput {
+                name: "Serial Only".to_string(),
+                description: None,
+                status: Some(ProjectStatus::Active),
+                writing_format: Some(crate::models::WritingFormat::WebSerial),
+            },
+        )
+        .expect("project")
+        .id;
+
+        let ensure_err = ensure_book_sections(&conn, &project_id).expect_err("ensure");
+        assert!(matches!(ensure_err, AppError::Validation(_)));
+
+        let matter_err = create_matter_chapter(
+            &conn,
+            CreateMatterChapterInput {
+                project_id: project_id.clone(),
+                role: ChapterRole::TitlePage,
+                title: None,
+            },
+        )
+        .expect_err("matter");
+        assert!(matches!(matter_err, AppError::Validation(_)));
+
+        let volumes = volume_repository::list_by_project(&conn, &project_id).expect("volumes");
+        assert!(volumes.is_empty() || volumes.iter().all(|v| v.matter == VolumeMatter::Body));
+        assert!(!volumes.iter().any(|v| v.matter == VolumeMatter::Front));
+        assert!(!volumes.iter().any(|v| v.matter == VolumeMatter::Back));
     }
 
     #[test]

@@ -290,16 +290,9 @@ export const SETTINGS_SEARCH_CATALOG: readonly SettingsSearchEntry[] = [
       "settings.data.local.hint",
       "settings.data.backup",
       "settings.data.restore",
-    ],
-  },
-  {
-    id: "encrypted-backup",
-    section: "data",
-    labelKey: "settings.data.encrypted.sectionTitle",
-    termKeys: [
+      "settings.data.encryptOption",
+      "settings.data.encrypted.sectionTitle",
       "settings.data.encrypted.sectionNote",
-      "settings.data.encrypted.export",
-      "settings.data.encrypted.import",
     ],
   },
   {

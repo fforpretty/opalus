@@ -36,7 +36,10 @@ export type IconName =
   | "upload"
   | "user"
   | "notebook"
-  | "refresh";
+  | "refresh"
+  | "branch"
+  | "save"
+  | "compare";
 
 type IconProps = {
   name: IconName;
@@ -230,6 +233,30 @@ const PATHS: Record<IconName, ReactElement> = {
       <path d="M17.2 4.5v3.8h-3.8" />
       <path d="M19.5 12a7.5 7.5 0 0 1-12.7 5.4" />
       <path d="M6.8 19.5v-3.8h3.8" />
+    </>
+  ),
+  branch: (
+    <>
+      <circle cx="6" cy="6" r="2" />
+      <circle cx="6" cy="18" r="2" />
+      <circle cx="18" cy="12" r="2" />
+      <path d="M6 8v8" />
+      <path d="M6 12h8" />
+    </>
+  ),
+  save: (
+    <>
+      <path d="M5 4.5h11.5L19 7v12.5H5z" />
+      <path d="M8 4.5v5h7v-5" />
+      <path d="M8 19.5v-6h8v6" />
+    </>
+  ),
+  compare: (
+    <>
+      <path d="M7 5v14" />
+      <path d="M17 5v14" />
+      <path d="M4 9h6" />
+      <path d="M14 15h6" />
     </>
   ),
 };

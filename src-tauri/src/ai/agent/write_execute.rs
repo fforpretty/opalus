@@ -795,6 +795,18 @@ pub fn prepare_proposal(
 fn prepare_create_project_proposal(call: &ToolCall, task_id: &str) -> Result<Proposal, ToolError> {
     let name = req_str_arg(call, "name")?;
     let description = opt_str_arg(call, "description").unwrap_or("").to_string();
+    let writing_format = match opt_str_arg(call, "writing_format") {
+        None => None,
+        Some("book") => Some("book".to_string()),
+        Some("web_serial") => Some("web_serial".to_string()),
+        Some(other) => {
+            return Err(ToolError::new(
+                &call.call_id,
+                error_codes::INVALID_ARGUMENTS,
+                format!("writing_format must be book or web_serial, got '{other}'"),
+            ));
+        }
+    };
     let volume_title = opt_str_arg(call, "volume_title").map(str::to_string);
     let chapter_title = opt_str_arg(call, "chapter_title").map(str::to_string);
     let chapter_content = opt_str_arg(call, "chapter_content").map(str::to_string);
@@ -885,6 +897,7 @@ fn prepare_create_project_proposal(call: &ToolCall, task_id: &str) -> Result<Pro
             "action": "create_project",
             "name": name,
             "description": description,
+            "writing_format": writing_format.clone().unwrap_or_else(|| "book".to_string()),
             "seed": seed_volume,
             "seed_chapter": seed_chapter,
             "seed_import": seed_import,
@@ -1654,6 +1667,21 @@ fn execute_create_relationship(
 fn execute_create_project(connection: &Connection, proposal: &Proposal) -> MutationExecution {
     let name = str_arg(&proposal.arguments, "name");
     let description = opt_str(&proposal.arguments, "description");
+    let writing_format = match proposal
+        .arguments
+        .get("writing_format")
+        .and_then(|v| v.as_str())
+    {
+        None => None,
+        Some("book") => Some(crate::models::WritingFormat::Book),
+        Some("web_serial") => Some(crate::models::WritingFormat::WebSerial),
+        Some(_) => {
+            return MutationExecution::failed(
+                error_codes::INVALID_ARGUMENTS,
+                "writing_format must be book or web_serial",
+            );
+        }
+    };
     let volume_title = opt_str(&proposal.arguments, "volume_title");
     let chapter_title = opt_str(&proposal.arguments, "chapter_title");
     let chapter_content = opt_str(&proposal.arguments, "chapter_content");
@@ -1673,6 +1701,7 @@ fn execute_create_project(connection: &Connection, proposal: &Proposal) -> Mutat
             name,
             description,
             status: Some(ProjectStatus::Active),
+            writing_format,
         },
     ) {
         Ok(project) => project,
@@ -2280,6 +2309,7 @@ mod tests {
                 name: "P".into(),
                 description: None,
                 status: Some(ProjectStatus::Active),
+                writing_format: None,
             },
         )
         .unwrap();

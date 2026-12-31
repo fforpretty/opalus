@@ -1,4 +1,7 @@
 //! Google Drive API v3 provider (`drive.file` scope only).
+//!
+//! JSON metadata calls use `ureq` (same TLS/proxy path as Google OAuth token
+//! exchange). Binary upload/download keep `reqwest` for resumable streaming.
 
 use std::fs::File;
 use std::io::{Read, Write};
@@ -18,6 +21,7 @@ const APP_PROP_MARKER: &str = "virelai_backup";
 const MIME_FOLDER: &str = "application/vnd.google-apps.folder";
 const MIME_BACKUP: &str = "application/octet-stream";
 const UPLOAD_CHUNK: usize = 256 * 1024;
+const META_TIMEOUT: Duration = Duration::from_secs(60);
 
 #[derive(Debug, Clone, serde::Serialize, Deserialize)]
 pub struct DriveBackupItem {
@@ -29,7 +33,9 @@ pub struct DriveBackupItem {
 }
 
 pub struct GoogleDriveClient {
+    /// Used only for resumable upload / media download.
     http: reqwest::blocking::Client,
+    agent: ureq::Agent,
 }
 
 impl GoogleDriveClient {
@@ -46,22 +52,31 @@ impl GoogleDriveClient {
         let http = builder
             .build()
             .map_err(|_| CloudBackupError::Internal("failed to build Drive HTTP client".into()))?;
-        Ok(Self { http })
+
+        let mut agent_builder = ureq::AgentBuilder::new()
+            .timeout(META_TIMEOUT)
+            .timeout_connect(META_TIMEOUT)
+            .redirects(5);
+        if let Some(proxy) = super::system_proxy::ureq_proxy() {
+            agent_builder = agent_builder.proxy(proxy);
+        }
+        Ok(Self {
+            http,
+            agent: agent_builder.build(),
+        })
     }
 
     pub fn fetch_user_email(&self, access_token: &str) -> Result<Option<String>, CloudBackupError> {
-        let response = self
-            .http
-            .get("https://www.googleapis.com/oauth2/v3/userinfo")
-            .bearer_auth(access_token)
-            .send()
-            .map_err(|_| CloudBackupError::GoogleDriveNetworkError)?;
-        if !response.status().is_success() {
+        let (status, value) = self.meta_json(
+            "GET",
+            "https://www.googleapis.com/oauth2/v3/userinfo",
+            access_token,
+            None,
+            None,
+        )?;
+        if !(200..300).contains(&status) {
             return Ok(None);
         }
-        let value: serde_json::Value = response
-            .json()
-            .map_err(|_| CloudBackupError::GoogleDriveNetworkError)?;
         Ok(value
             .get("email")
             .and_then(|v| v.as_str())
@@ -77,18 +92,13 @@ impl GoogleDriveClient {
             "mimeType": MIME_FOLDER,
             "appProperties": { APP_PROP_MARKER: "1" }
         });
-        let response = self
-            .http
-            .post(format!("{DRIVE_API}/files"))
-            .bearer_auth(access_token)
-            .query(&[("fields", "id")])
-            .json(&body)
-            .send()
-            .map_err(|_| CloudBackupError::GoogleDriveNetworkError)?;
-        let status = response.status().as_u16();
-        let value: serde_json::Value = response
-            .json()
-            .map_err(|_| CloudBackupError::GoogleDriveUploadFailed)?;
+        let (status, value) = self.meta_json(
+            "POST",
+            &format!("{DRIVE_API}/files?fields=id"),
+            access_token,
+            Some(&body),
+            None,
+        )?;
         if !(200..300).contains(&status) {
             return Err(map_drive_error(status, &value, "upload"));
         }
@@ -103,22 +113,11 @@ impl GoogleDriveClient {
         let q = format!(
             "mimeType = '{MIME_FOLDER}' and name = '{FOLDER_NAME}' and trashed = false and appProperties has {{ key='{APP_PROP_MARKER}' and value='1' }}"
         );
-        let response = self
-            .http
-            .get(format!("{DRIVE_API}/files"))
-            .bearer_auth(access_token)
-            .query(&[
-                ("q", q.as_str()),
-                ("spaces", "drive"),
-                ("fields", "files(id,name)"),
-                ("pageSize", "10"),
-            ])
-            .send()
-            .map_err(|_| CloudBackupError::GoogleDriveNetworkError)?;
-        let status = response.status().as_u16();
-        let value: serde_json::Value = response
-            .json()
-            .map_err(|_| CloudBackupError::GoogleDriveNetworkError)?;
+        let url = format!(
+            "{DRIVE_API}/files?q={}&spaces=drive&fields=files(id,name)&pageSize=10",
+            encode_query_component(&q)
+        );
+        let (status, value) = self.meta_json("GET", &url, access_token, None, None)?;
         if !(200..300).contains(&status) {
             return Err(map_drive_error(status, &value, "list"));
         }
@@ -136,26 +135,11 @@ impl GoogleDriveClient {
         let q = format!(
             "trashed = false and appProperties has {{ key='{APP_PROP_MARKER}' and value='1' }} and mimeType != '{MIME_FOLDER}'"
         );
-        let response = self
-            .http
-            .get(format!("{DRIVE_API}/files"))
-            .bearer_auth(access_token)
-            .query(&[
-                ("q", q.as_str()),
-                ("spaces", "drive"),
-                (
-                    "fields",
-                    "files(id,name,size,createdTime,appProperties)",
-                ),
-                ("orderBy", "createdTime desc"),
-                ("pageSize", "100"),
-            ])
-            .send()
-            .map_err(|_| CloudBackupError::GoogleDriveNetworkError)?;
-        let status = response.status().as_u16();
-        let value: serde_json::Value = response
-            .json()
-            .map_err(|_| CloudBackupError::GoogleDriveNetworkError)?;
+        let url = format!(
+            "{DRIVE_API}/files?q={}&spaces=drive&fields=files(id,name,size,createdTime,appProperties)&orderBy=createdTime%20desc&pageSize=100",
+            encode_query_component(&q)
+        );
+        let (status, value) = self.meta_json("GET", &url, access_token, None, None)?;
         if !(200..300).contains(&status) {
             return Err(map_drive_error(status, &value, "list"));
         }
@@ -213,17 +197,10 @@ impl GoogleDriveClient {
         file_id: &str,
     ) -> Result<DriveBackupItem, CloudBackupError> {
         validate_file_id(file_id)?;
-        let response = self
-            .http
-            .get(format!("{DRIVE_API}/files/{file_id}"))
-            .bearer_auth(access_token)
-            .query(&[("fields", "id,name,size,createdTime,appProperties,trashed")])
-            .send()
-            .map_err(|_| CloudBackupError::GoogleDriveNetworkError)?;
-        let status = response.status().as_u16();
-        let value: serde_json::Value = response
-            .json()
-            .map_err(|_| CloudBackupError::GoogleDriveNetworkError)?;
+        let url = format!(
+            "{DRIVE_API}/files/{file_id}?fields=id,name,size,createdTime,appProperties,trashed"
+        );
+        let (status, value) = self.meta_json("GET", &url, access_token, None, None)?;
         if status == 404 {
             return Err(CloudBackupError::GoogleDriveNotFound);
         }
@@ -458,21 +435,101 @@ impl GoogleDriveClient {
     pub fn delete_backup(&self, access_token: &str, file_id: &str) -> Result<(), CloudBackupError> {
         // Enforce managed-only delete.
         let _ = self.get_managed_backup(access_token, file_id)?;
-        let response = self
-            .http
-            .delete(format!("{DRIVE_API}/files/{file_id}"))
-            .bearer_auth(access_token)
-            .send()
-            .map_err(|_| CloudBackupError::GoogleDriveNetworkError)?;
-        let status = response.status().as_u16();
+        let (status, value) = self.meta_json(
+            "DELETE",
+            &format!("{DRIVE_API}/files/{file_id}"),
+            access_token,
+            None,
+            None,
+        )?;
         if status == 404 {
             return Err(CloudBackupError::GoogleDriveNotFound);
         }
         if !(200..300).contains(&status) {
-            return Err(map_google_http_status(status, "delete"));
+            if value.is_null() {
+                return Err(map_google_http_status(status, "delete"));
+            }
+            return Err(map_drive_error(status, &value, "delete"));
         }
         Ok(())
     }
+
+    /// JSON metadata request via ureq (matches OAuth TLS/proxy behavior).
+    fn meta_json(
+        &self,
+        method: &str,
+        url: &str,
+        access_token: &str,
+        json_body: Option<&serde_json::Value>,
+        extra_headers: Option<&[(&str, &str)]>,
+    ) -> Result<(u16, serde_json::Value), CloudBackupError> {
+        let mut request = match method {
+            "GET" => self.agent.get(url),
+            "POST" => self.agent.post(url),
+            "DELETE" => self.agent.request("DELETE", url),
+            other => {
+                return Err(CloudBackupError::Internal(format!(
+                    "unsupported Drive metadata method: {other}"
+                )));
+            }
+        };
+        request = request
+            .set("Authorization", &format!("Bearer {access_token}"))
+            .set("Accept", "application/json");
+        if let Some(headers) = extra_headers {
+            for (k, v) in headers {
+                request = request.set(k, v);
+            }
+        }
+        let result = if let Some(body) = json_body {
+            let bytes = serde_json::to_vec(body).map_err(|_| {
+                CloudBackupError::Internal("failed to encode Drive JSON body".into())
+            })?;
+            request
+                .set("Content-Type", "application/json; charset=UTF-8")
+                .send_bytes(&bytes)
+        } else {
+            request.call()
+        };
+        match result {
+            Ok(response) => {
+                let status = response.status();
+                let value = read_json_body(response)?;
+                Ok((status, value))
+            }
+            Err(ureq::Error::Status(status, response)) => {
+                let value = read_json_body(response).unwrap_or(json!({}));
+                Ok((status, value))
+            }
+            Err(ureq::Error::Transport(_)) => Err(CloudBackupError::GoogleDriveNetworkError),
+        }
+    }
+}
+
+fn read_json_body(response: ureq::Response) -> Result<serde_json::Value, CloudBackupError> {
+    let mut body = Vec::new();
+    response
+        .into_reader()
+        .take(1024 * 1024)
+        .read_to_end(&mut body)
+        .map_err(|_| CloudBackupError::GoogleDriveNetworkError)?;
+    if body.is_empty() {
+        return Ok(json!({}));
+    }
+    serde_json::from_slice(&body).map_err(|_| CloudBackupError::GoogleDriveNetworkError)
+}
+
+fn encode_query_component(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    for b in value.bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                out.push(b as char);
+            }
+            _ => out.push_str(&format!("%{b:02X}")),
+        }
+    }
+    out
 }
 
 fn validate_file_id(file_id: &str) -> Result<(), CloudBackupError> {

@@ -4,11 +4,14 @@ export type EditableProjectStatus = "active" | "on_hold" | "completed";
 
 export type ProjectStatus = EditableProjectStatus | "archived";
 
+export type WritingFormat = "book" | "web_serial";
+
 export type Project = {
   id: string;
   name: string;
   description: string;
   status: ProjectStatus;
+  writing_format: WritingFormat;
   created_at: string;
   updated_at: string;
 };
@@ -17,6 +20,7 @@ export type CreateProjectPayload = {
   name: string;
   description?: string;
   status?: EditableProjectStatus;
+  writing_format: WritingFormat;
 };
 
 export type UpdateProjectPayload = {
@@ -32,6 +36,8 @@ export const EDITABLE_PROJECT_STATUSES: readonly EditableProjectStatus[] = [
   "completed",
 ] as const;
 
+export const WRITING_FORMATS: readonly WritingFormat[] = ["book", "web_serial"] as const;
+
 export function formatProjectStatus(
   status: ProjectStatus,
   locale: Locale = getLocale(),
@@ -45,5 +51,17 @@ export function formatProjectStatus(
       return t("project.status.completed", locale);
     case "archived":
       return t("project.status.archived", locale);
+  }
+}
+
+export function formatWritingFormat(
+  format: WritingFormat,
+  locale: Locale = getLocale(),
+): string {
+  switch (format) {
+    case "book":
+      return t("project.writingFormat.book", locale);
+    case "web_serial":
+      return t("project.writingFormat.webSerial", locale);
   }
 }

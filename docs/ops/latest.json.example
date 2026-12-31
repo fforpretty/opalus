@@ -1,11 +1,11 @@
 {
-  "version": "0.8.0",
-  "notes": "Breaking technical identity com.virelai.app / virelai.sqlite / virelai-media:// / .vlbackup (ADR-049); no migration from com.opalus.app.\n\n破坏性技术身份更名 com.virelai.app；不从 com.opalus.app 迁移。",
+  "version": "0.8.4",
+  "notes": "Manuscript stages (branch / switch / compare / chapter-pick merge), writing format book|web_serial, unified backup/restore with optional encryption.\n\n文稿阶段（分叉/切换/对比/按章并入）、成书|连载格式、备份/恢复合并入口（可选加密）。",
   "pub_date": "2026-12-31T00:00:00Z",
   "platforms": {
     "windows-x86_64": {
-      "url": "https://github.com/fforpretty/virelai/releases/download/v0.8.0/Virelai_0.8.0_x64-setup.exe",
-      "signature": "<paste full contents of Virelai_0.8.0_x64-setup.exe.sig here>"
+      "url": "https://github.com/fforpretty/virelai/releases/download/v0.8.4/Virelai_0.8.4_x64-setup.exe",
+      "signature": "<paste full contents of Virelai_0.8.4_x64-setup.exe.sig here>"
     }
   }
 }

@@ -31,7 +31,7 @@ import {
   subscribeEditorFrozen,
 } from "./editorSession";
 import { FocusScoreRing } from "./FocusScoreRing";
-import { VolumeChapterTree } from "./VolumeChapterTree";
+import { WritingOutlineRail } from "./WritingOutlineRail";
 import { WritingSplitLayout } from "./WritingSplitLayout";
 import { chapterStatusLabel } from "./writingLabels";
 
@@ -447,9 +447,10 @@ export function ProjectWorkspace({
         resizeLeftLabel={translate("writing.split.resizeVolumes")}
         resizeRightLabel={translate("writing.split.resizeProperties")}
         left={
-          <VolumeChapterTree
-            key={`outline-${project.id}-${outlineTick}`}
+          <WritingOutlineRail
+            key={`outline-${project.id}`}
             projectId={project.id}
+            writingFormat={project.writing_format}
             projectWritable={projectWritable}
             selectedChapterId={selectedChapter?.id ?? null}
             reloadToken={outlineTick}
@@ -460,6 +461,24 @@ export function ProjectWorkspace({
               setSelectedChapter(null);
             }}
             onChapterDeleted={handleChapterDeleted}
+            onStagesChangedWorkingCopy={() => {
+              // Keep stages tab; restore the same chapter if it still exists
+              // after switch/merge (IDs are stable across snapshots).
+              const keepId = selectedChapterIdRef.current;
+              editorRef.current?.discardAndClear();
+              setOutlineTick((n) => n + 1);
+              void listChapters(project.id)
+                .then((chapters) => {
+                  const kept = keepId
+                    ? (chapters.find((chapter) => chapter.id === keepId) ??
+                      null)
+                    : null;
+                  setSelectedChapter(kept ?? pickDefaultChapter(chapters));
+                })
+                .catch(() => {
+                  setSelectedChapter(null);
+                });
+            }}
           />
         }
         center={

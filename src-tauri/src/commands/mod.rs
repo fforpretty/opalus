@@ -17,6 +17,7 @@ pub mod import;
 pub mod knowledge_entries;
 pub mod knowledge_types;
 pub mod media_asset;
+pub mod manuscript_stages;
 pub mod projects;
 pub mod recent_edits;
 pub mod relationships;

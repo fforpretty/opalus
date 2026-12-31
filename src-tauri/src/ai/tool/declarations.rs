@@ -542,7 +542,7 @@ pub fn default_mutating_declarations() -> Vec<ToolDeclaration> {
         ToolDeclaration {
             id: ToolId::new("create_project"),
             name: "create_project".into(),
-            description: "Create a new writing project (global WRITE; works without a bound project). When the user wants a first chapter in the same request, finish it in THIS call: pass chapter_title + chapter_content (seeds an independent body chapter unless volume_title is also set), or staged_import_id for attached/pasted drafts (always creates a body volume). Do not create an empty project and wait for a follow-up tool. volume_title alone does not invent an empty chapter.".into(),
+            description: "Create a new writing project (global WRITE; works without a bound project). Optional writing_format: book (default; front/body/back) or web_serial (body-only outline). Format cannot be changed later. When the user wants a first chapter in the same request, finish it in THIS call: pass chapter_title + chapter_content (seeds an independent body chapter unless volume_title is also set), or staged_import_id for attached/pasted drafts (always creates a body volume). Do not create an empty project and wait for a follow-up tool. volume_title alone does not invent an empty chapter.".into(),
             parameters: json!({
                 "type": "object",
                 "properties": {
@@ -556,6 +556,11 @@ pub fn default_mutating_declarations() -> Vec<ToolDeclaration> {
                         "type": "string",
                         "maxLength": 4000,
                         "description": "Optional project synopsis / description."
+                    },
+                    "writing_format": {
+                        "type": "string",
+                        "enum": ["book", "web_serial"],
+                        "description": "Writing format set at create time and immutable afterward. book = front/body/back outline (default). web_serial = body-only outline (no front/back matter)."
                     },
                     "volume_title": {
                         "type": "string",
@@ -617,7 +622,7 @@ pub fn default_mutating_declarations() -> Vec<ToolDeclaration> {
         ToolDeclaration {
             id: ToolId::new("create_chapter"),
             name: "create_chapter".into(),
-            description: "Create a chapter. Omit volume_id for an independent body chapter (matches the writing outline). Pass a body volume_id to place it in a volume, or a front/back volume_id for publishing pages. Optional role for front/back (title_page, copyright, dedication, toc, preface, afterword, acknowledgments, appendix, author_bio); omit role for a custom front/back page. Optional initial Markdown body with blank lines between paragraphs (max 32000 chars). For large drafts, stage via import and use apply_staged_import instead.".into(),
+            description: "Create a chapter. Omit volume_id for an independent body chapter (matches the writing outline). Pass a body volume_id to place it in a volume. For book projects only, a front/back volume_id may be used for publishing pages with optional role (title_page, copyright, dedication, toc, preface, afterword, acknowledgments, appendix, author_bio); omit role for a custom front/back page. Web serial projects reject front/back matter. Optional initial Markdown body with blank lines between paragraphs (max 32000 chars). For large drafts, stage via import and use apply_staged_import instead.".into(),
             parameters: project_scoped_params(
                 json!({
                     "volume_id": {
@@ -717,7 +722,7 @@ pub fn default_mutating_declarations() -> Vec<ToolDeclaration> {
         ToolDeclaration {
             id: ToolId::new("regenerate_toc"),
             name: "regenerate_toc".into(),
-            description: "Rebuild the table-of-contents chapter body from the current body outline. Requires an existing toc role chapter in front matter.".into(),
+            description: "Rebuild the table-of-contents chapter body from the current body outline. Book projects only (not web_serial). Requires an existing toc role chapter in front matter.".into(),
             parameters: project_scoped_params(json!({}), &[]),
             risk_tier: RiskTier::Write,
             scope_class: ScopeClass::ProjectContent,

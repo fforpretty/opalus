@@ -10,7 +10,7 @@ use printpdf::{
 use rusqlite::Connection;
 
 use crate::error::AppError;
-use crate::models::{ChapterSummary, Volume, VolumeMatter};
+use crate::models::{ChapterSummary, Volume, VolumeMatter, WritingFormat};
 use crate::services::media_asset_service::{self, parse_media_uri};
 use crate::services::{chapter_service, project_guard, project_service, volume_service};
 
@@ -38,6 +38,10 @@ pub fn export_project_to_path(
 ) -> Result<(), AppError> {
     project_guard::require_existing_project(connection, project_id)?;
     let project = project_service::get_project(connection, project_id)?;
+    // Web serial projects have no front/back publishing sections — project PDF is body-only.
+    if project.writing_format == WritingFormat::WebSerial {
+        return export_body_to_path(connection, project_id, destination);
+    }
     let volumes = volume_service::list_volumes(connection, project_id)?;
     let chapters = chapter_service::list_chapters(connection, project_id)?;
     let sections = collect_sections_for_volumes(connection, &volumes, &chapters, true)?;
@@ -554,6 +558,7 @@ mod tests {
                 name: "Media PDF".into(),
                 description: None,
                 status: Some(ProjectStatus::Active),
+                writing_format: None,
             },
         )
         .unwrap();
@@ -628,6 +633,7 @@ mod tests {
                 name: "Order Demo".into(),
                 description: None,
                 status: Some(ProjectStatus::Active),
+                writing_format: None,
             },
         )
         .unwrap();
@@ -675,6 +681,7 @@ mod tests {
                 name: "PDF Demo".into(),
                 description: None,
                 status: Some(ProjectStatus::Active),
+                writing_format: None,
             },
         )
         .unwrap();
@@ -716,6 +723,52 @@ mod tests {
     }
 
     #[test]
+    fn export_project_for_web_serial_is_body_only() {
+        use crate::models::WritingFormat;
+        use crate::services::book_structure_service;
+
+        let conn = open_memory_migrated().unwrap();
+        let project = project_service::create_project(
+            &conn,
+            CreateProjectInput {
+                name: "Serial Export".into(),
+                description: None,
+                status: Some(ProjectStatus::Active),
+                writing_format: Some(WritingFormat::WebSerial),
+            },
+        )
+        .unwrap();
+        assert!(book_structure_service::ensure_book_sections(&conn, &project.id).is_err());
+
+        let volume = volume_service::create_volume(
+            &conn,
+            CreateVolumeInput {
+                project_id: project.id.clone(),
+                title: "Arc 1".into(),
+                description: None,
+            },
+        )
+        .unwrap();
+        chapter_service::create_chapter(
+            &conn,
+            CreateChapterInput {
+                project_id: project.id.clone(),
+                volume_id: Some(volume.id),
+                parent_id: None,
+                title: "Episode 1".into(),
+                role: None,
+            },
+        )
+        .unwrap();
+
+        let dir = std::env::temp_dir().join(format!("virelai-serial-export-{}.pdf", Uuid::new_v4()));
+        export_project_to_path(&conn, &project.id, dir.to_str().unwrap()).expect("export");
+        let bytes = std::fs::read(&dir).expect("read pdf");
+        let _ = std::fs::remove_file(&dir);
+        assert!(bytes.starts_with(b"%PDF"));
+    }
+
+    #[test]
     fn export_project_orders_front_body_back() {
         use crate::models::{ChapterRole, VolumeMatter};
         use crate::services::book_structure_service;
@@ -727,6 +780,7 @@ mod tests {
                 name: "Order Demo".into(),
                 description: None,
                 status: Some(ProjectStatus::Active),
+                writing_format: None,
             },
         )
         .unwrap();

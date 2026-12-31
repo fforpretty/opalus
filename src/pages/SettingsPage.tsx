@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { open, save } from "@tauri-apps/plugin-dialog";
+import { BackupOptionsDialog } from "../components/BackupOptionsDialog";
 import { BackupPasswordDialog } from "../components/BackupPasswordDialog";
 import { CloudBackupSection } from "../components/CloudBackupSection";
 import { ConfirmDialog } from "../components/ConfirmDialog";
@@ -287,6 +288,7 @@ export function SettingsPage({
     path: string;
     password: string;
   } | null>(null);
+  const [backupOptionsOpen, setBackupOptionsOpen] = useState(false);
   const [openFolderBusy, setOpenFolderBusy] = useState(false);
   const [openFolderError, setOpenFolderError] = useState(false);
   const [feedbackBusy, setFeedbackBusy] = useState(false);
@@ -386,36 +388,65 @@ export function SettingsPage({
     };
   }
 
+  function isEncryptedBackupPath(path: string): boolean {
+    return path.toLowerCase().endsWith(".vlbackup");
+  }
+
   const dataBusy = dataOp.kind === "loading";
   const dialogBusy =
     dataBusy ||
     cloudBusy ||
+    backupOptionsOpen ||
     encryptedPasswordPrompt != null ||
     encryptedRestoreConfirm != null ||
     restoreConfirmPath != null;
 
-  async function runBackup() {
+  function openBackupOptions() {
     if (dataBusyRef.current || dialogBusy) {
       return;
     }
-    dataBusyRef.current = true;
-    setDataOp({ kind: "loading", action: "backup" });
+    setBackupOptionsOpen(true);
+  }
+
+  async function proceedBackup(encrypt: boolean) {
+    if (dataBusyRef.current) {
+      return;
+    }
+    setBackupOptionsOpen(false);
     try {
       const path = await save({
-        title: t("settings.data.backupDialogTitle"),
-        filters: [sqliteFilter()],
-        defaultPath: defaultBackupFileName(),
+        title: encrypt
+          ? t("settings.data.encrypted.exportDialogTitle")
+          : t("settings.data.backupDialogTitle"),
+        filters: [encrypt ? vlbackupFilter() : sqliteFilter()],
+        defaultPath: encrypt
+          ? defaultEncryptedBackupFileName()
+          : defaultBackupFileName(),
       });
       if (path === null) {
-        setDataOp({ kind: "idle" });
         return;
       }
-      await backupDatabase(path);
-      setDataOp({ kind: "ok", action: "backup" });
+      if (encrypt) {
+        setEncryptedPasswordError(null);
+        setEncryptedPasswordPrompt({ mode: "export", path });
+        return;
+      }
+      dataBusyRef.current = true;
+      setDataOp({ kind: "loading", action: "backup" });
+      try {
+        await backupDatabase(path);
+        setDataOp({ kind: "ok", action: "backup" });
+      } catch (error) {
+        setDataOp({ kind: "error", op: "backup", error });
+      } finally {
+        dataBusyRef.current = false;
+      }
     } catch (error) {
-      setDataOp({ kind: "error", op: "backup", error });
-    } finally {
-      dataBusyRef.current = false;
+      setDataOp({
+        kind: "error",
+        op: encrypt ? "encryptedBackup" : "backup",
+        error,
+      });
     }
   }
 
@@ -428,7 +459,14 @@ export function SettingsPage({
         title: t("settings.data.restoreDialogTitle"),
         multiple: false,
         directory: false,
-        filters: [sqliteFilter()],
+        filters: [
+          {
+            name: t("settings.data.backupFilterAll"),
+            extensions: ["sqlite", "db", "vlbackup"],
+          },
+          sqliteFilter(),
+          vlbackupFilter(),
+        ],
       });
       if (selected === null) {
         return;
@@ -436,6 +474,11 @@ export function SettingsPage({
       const path =
         typeof selected === "string" ? selected : (selected[0] ?? null);
       if (path === null) {
+        return;
+      }
+      if (isEncryptedBackupPath(path)) {
+        setEncryptedPasswordError(null);
+        setEncryptedPasswordPrompt({ mode: "import", path });
         return;
       }
       setRestoreConfirmPath(path);
@@ -462,52 +505,6 @@ export function SettingsPage({
     } finally {
       dataBusyRef.current = false;
       onRestoreBusyChange(false);
-    }
-  }
-
-  async function runEncryptedExport() {
-    if (dataBusyRef.current || dialogBusy) {
-      return;
-    }
-    try {
-      const path = await save({
-        title: t("settings.data.encrypted.exportDialogTitle"),
-        filters: [vlbackupFilter()],
-        defaultPath: defaultEncryptedBackupFileName(),
-      });
-      if (path === null) {
-        return;
-      }
-      setEncryptedPasswordError(null);
-      setEncryptedPasswordPrompt({ mode: "export", path });
-    } catch (error) {
-      setDataOp({ kind: "error", op: "encryptedBackup", error });
-    }
-  }
-
-  async function runEncryptedImport() {
-    if (dataBusyRef.current || dialogBusy) {
-      return;
-    }
-    try {
-      const selected = await open({
-        title: t("settings.data.encrypted.importDialogTitle"),
-        multiple: false,
-        directory: false,
-        filters: [vlbackupFilter()],
-      });
-      if (selected === null) {
-        return;
-      }
-      const path =
-        typeof selected === "string" ? selected : (selected[0] ?? null);
-      if (path === null) {
-        return;
-      }
-      setEncryptedPasswordError(null);
-      setEncryptedPasswordPrompt({ mode: "import", path });
-    } catch (error) {
-      setDataOp({ kind: "error", op: "encryptedRestore", error });
     }
   }
 
@@ -1330,7 +1327,7 @@ export function SettingsPage({
                       type="button"
                       className="button--secondary button--sm"
                       disabled={dialogBusy}
-                      onClick={() => void runBackup()}
+                      onClick={openBackupOptions}
                     >
                       {t("settings.data.backup")}
                     </button>
@@ -1341,34 +1338,6 @@ export function SettingsPage({
                       onClick={() => void runRestore()}
                     >
                       {t("settings.data.restore")}
-                    </button>
-                  </div>
-                </div>
-                <div className="settings-row">
-                  <div className="settings-row__copy">
-                    <p className="settings-row__label">
-                      {t("settings.data.encrypted.sectionTitle")}
-                    </p>
-                    <p className="settings-row__hint">
-                      {t("settings.data.encrypted.sectionNote")}
-                    </p>
-                  </div>
-                  <div className="settings-row__control settings-row__control--actions">
-                    <button
-                      type="button"
-                      className="button--secondary button--sm"
-                      disabled={dialogBusy}
-                      onClick={() => void runEncryptedExport()}
-                    >
-                      {t("settings.data.encrypted.export")}
-                    </button>
-                    <button
-                      type="button"
-                      className="button--secondary button--sm"
-                      disabled={dialogBusy}
-                      onClick={() => void runEncryptedImport()}
-                    >
-                      {t("settings.data.encrypted.import")}
                     </button>
                   </div>
                 </div>
@@ -1527,6 +1496,13 @@ export function SettingsPage({
             }
           }}
           onConfirm={() => void confirmRestore()}
+        />
+      ) : null}
+
+      {backupOptionsOpen ? (
+        <BackupOptionsDialog
+          onCancel={() => setBackupOptionsOpen(false)}
+          onContinue={(encrypt) => void proceedBackup(encrypt)}
         />
       ) : null}
 

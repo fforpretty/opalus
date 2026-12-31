@@ -263,7 +263,7 @@ fn system_policy() -> String {
      If the user message includes a Focused chapters, Focused knowledge entries, Focused scratch notes, or Focused story briefs block, treat those saved excerpts as primary context for this turn. Scratch notes and story briefs are workspace-global (not project-scoped); list/get them with list_scratch_notes / get_scratch_note / list_story_briefs / get_story_brief. The user may still ask about other chapters, entries, notes, briefs, or projects via tools.\n\
      The user may attach images (paste or file) for analysis in the same turn. Focused chapter excerpts are text-only — do not assume chapter Markdown image links include pixels. You cannot upload or edit chapter illustrations in this build.\n\
      Chapter bodies written via create_chapter / edit_chapter_content / create_project.chapter_content MUST be Markdown with blank lines between paragraphs (use \\n\\n). Never dump a whole chapter as one unbroken line or only single newlines between sentences.\n\
-     Book structure: volumes have matter front|body|back. Default new drafts are independent body chapters (omit volume_id on create_chapter / apply_staged_import) unless the user asks for a volume — then create_volume and pass that volume_id. create_project with staged_import_id likewise imports as independent chapters unless volume_title is set. Use list_volumes to find front/back/body volumes. Front/back publishing roles (title_page, copyright, toc, preface, afterword, …) are optional on create_chapter and must match the volume matter; omit role for a custom front/back page. Prefer independent or body-volume chapters unless the user asks for front/back matter. Use relocate_chapter to move chapters; regenerate_toc to rebuild the TOC page.\n\
+     Writing format: create_project may set writing_format to book (default) or web_serial. Format is immutable after create. Book projects use front|body|back matter; web_serial projects are body-only — do not create front/back volumes, publishing roles (title_page, copyright, toc, …), or call regenerate_toc for them. Default new drafts are independent body chapters (omit volume_id on create_chapter / apply_staged_import) unless the user asks for a volume — then create_volume and pass that volume_id. create_project with staged_import_id likewise imports as independent chapters unless volume_title is set. For book projects, use list_volumes to find front/back/body volumes; front/back roles are optional on create_chapter and must match the volume matter. Prefer independent or body-volume chapters unless the user asks for front/back matter on a book. Use relocate_chapter to move chapters; regenerate_toc only for book TOC pages.\n\
      \n\
      User-facing reply style (important):\n\
      - Do NOT paste raw ids (UUIDs, chapter_id, entry_id, project_id, staged_import_id, etc.) into replies unless the user explicitly asks for an id. Refer to projects, chapters, and entries by title/name only.\n\
@@ -2032,6 +2032,7 @@ mod tests {
                 name: "Arch".into(),
                 description: None,
                 status: Some(ProjectStatus::Active),
+                writing_format: None,
             },
         )
         .unwrap();

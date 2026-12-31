@@ -137,6 +137,7 @@ mod tests {
                 name: name.to_string(),
                 description: None,
                 status: Some(ProjectStatus::Active),
+                writing_format: None,
             },
         )
         .expect("project")

@@ -2,7 +2,9 @@ use rusqlite::Connection;
 use uuid::Uuid;
 
 use crate::error::AppError;
-use crate::models::{CreateProjectInput, Project, ProjectStatus, UpdateProjectInput};
+use crate::models::{
+    CreateProjectInput, Project, ProjectStatus, UpdateProjectInput, WritingFormat,
+};
 use crate::repositories::{
     project_repository, relationship_repository, relationship_suggestion_repository,
 };
@@ -38,6 +40,7 @@ pub fn create_project(
         }
         other => other,
     };
+    let writing_format = input.writing_format.unwrap_or(WritingFormat::Book);
 
     let now = utc_now_iso();
     let project = Project {
@@ -45,6 +48,7 @@ pub fn create_project(
         name,
         description,
         status,
+        writing_format,
         created_at: now.clone(),
         updated_at: now,
     };
@@ -77,6 +81,7 @@ pub fn update_project(
         name: normalize_name(&input.name)?,
         description: normalize_description(input.description),
         status: input.status,
+        writing_format: existing.writing_format,
         created_at: existing.created_at,
         updated_at: utc_now_iso(),
     };
@@ -173,6 +178,7 @@ mod tests {
                 name: "  Winter Road  ".to_string(),
                 description: Some("  first draft  ".to_string()),
                 status: Some(ProjectStatus::Active),
+                writing_format: None,
             },
         )
         .expect("create");
@@ -180,6 +186,7 @@ mod tests {
         assert_eq!(created.name, "Winter Road");
         assert_eq!(created.description, "first draft");
         assert_eq!(created.status, ProjectStatus::Active);
+        assert_eq!(created.writing_format, WritingFormat::Book);
 
         let listed = list_projects(&connection, false).expect("list");
         assert_eq!(listed.len(), 1);
@@ -200,6 +207,7 @@ mod tests {
 
         assert_eq!(updated.name, "Winter Road Revised");
         assert_eq!(updated.status, ProjectStatus::OnHold);
+        assert_eq!(updated.writing_format, WritingFormat::Book);
         assert_ne!(updated.updated_at, created.updated_at);
 
         let archived = archive_project(&connection, &created.id).expect("archive");
@@ -216,6 +224,52 @@ mod tests {
     }
 
     #[test]
+    fn writing_format_column_defaults_to_book_on_legacy_insert() {
+        let connection = open_test_db();
+        connection
+            .execute(
+                "INSERT INTO projects (id, name, description, status, created_at, updated_at)
+                 VALUES ('legacy-format', 'Legacy', '', 'active', '2024-01-01T00:00:00Z', '2024-01-01T00:00:00Z')",
+                [],
+            )
+            .expect("legacy insert without writing_format");
+        let stored = get_project(&connection, "legacy-format").expect("get");
+        assert_eq!(stored.writing_format, WritingFormat::Book);
+    }
+
+    #[test]
+    fn create_project_persists_writing_format() {
+        let connection = open_test_db();
+
+        let book = create_project(
+            &connection,
+            CreateProjectInput {
+                name: "Bound Book".to_string(),
+                description: None,
+                status: None,
+                writing_format: Some(WritingFormat::Book),
+            },
+        )
+        .expect("create book");
+        assert_eq!(book.writing_format, WritingFormat::Book);
+
+        let serial = create_project(
+            &connection,
+            CreateProjectInput {
+                name: "Web Serial".to_string(),
+                description: None,
+                status: None,
+                writing_format: Some(WritingFormat::WebSerial),
+            },
+        )
+        .expect("create serial");
+        assert_eq!(serial.writing_format, WritingFormat::WebSerial);
+
+        let stored = get_project(&connection, &serial.id).expect("get serial");
+        assert_eq!(stored.writing_format, WritingFormat::WebSerial);
+    }
+
+    #[test]
     fn rejects_empty_name() {
         let connection = open_test_db();
         let error = create_project(
@@ -224,6 +278,7 @@ mod tests {
                 name: "   ".to_string(),
                 description: None,
                 status: None,
+                writing_format: None,
             },
         )
         .expect_err("empty name");
@@ -239,6 +294,7 @@ mod tests {
                 name: "To Delete".to_string(),
                 description: None,
                 status: None,
+                writing_format: None,
             },
         )
         .expect("create");
@@ -263,6 +319,7 @@ mod tests {
                 name: "Has Suggestions".to_string(),
                 description: None,
                 status: None,
+                writing_format: None,
             },
         )
         .expect("create");

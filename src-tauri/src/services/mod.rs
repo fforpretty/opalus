@@ -16,6 +16,7 @@ pub mod knowledge_entry_service;
 pub mod knowledge_field_json;
 pub mod knowledge_type_service;
 pub mod media_asset_service;
+pub mod manuscript_stage_service;
 pub mod migration_history;
 pub mod project_guard;
 pub mod project_service;

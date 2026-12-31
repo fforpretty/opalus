@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-**v0.8.0 Early Access** — an **open-source** (GPL-3.0) desktop writing and knowledge workspace for novelists and long-form writers.
+**v0.8.4 Early Access** — an **open-source** (GPL-3.0) desktop writing and knowledge workspace for novelists and long-form writers.
 
 Virelai is **not just a Markdown editor**. It brings **long-form writing**, **worldbuilding knowledge**, and **AI-assisted story play** into one Windows workbench—with your data local by default.
 
@@ -12,7 +12,7 @@ Virelai is **not just a Markdown editor**. It brings **long-form writing**, **wo
 
 **Site:** [opalus.ink](https://opalus.ink) · **Source:** [fforpretty/virelai](https://github.com/fforpretty/virelai) · **Downloads:** [GitHub Releases](https://github.com/fforpretty/virelai/releases/latest)
 
-## What you get (v0.8.0)
+## What you get (v0.8.4)
 
 | Area | What it does |
 |------|----------------|
@@ -41,8 +41,8 @@ Illustrative UI layouts (Cream Gallery). Real window chrome may differ slightly.
 
 ## Status (Early Access)
 
-- **Virelai v0.8.0 Early Access** for **Windows x64**
-- Installer: **`Virelai_0.8.0_x64-setup.exe`** from **[GitHub Releases](https://github.com/fforpretty/virelai/releases)** (also linked from [opalus.ink](https://opalus.ink))
+- **Virelai v0.8.4 Early Access** for **Windows x64**
+- Installer: **`Virelai_0.8.4_x64-setup.exe`** from **[GitHub Releases](https://github.com/fforpretty/virelai/releases)** (also linked from [opalus.ink](https://opalus.ink))
 - **Direct distribution only** — not listed on Microsoft Store or other app stores
 - **No Authenticode code signing** yet — Windows SmartScreen may warn on first run
 - **In-app updates** via GitHub Releases (`latest.json`, ed25519-verified)
@@ -100,8 +100,8 @@ Known gaps: [`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md).
 
 ## Install (Windows x64)
 
-1. Open **[GitHub Releases latest](https://github.com/fforpretty/virelai/releases/latest)** (or the **v0.8.0** Release).
-2. Download **`Virelai_0.8.0_x64-setup.exe`**.
+1. Open **[GitHub Releases latest](https://github.com/fforpretty/virelai/releases/latest)** (or the **v0.8.4** Release).
+2. Download **`Virelai_0.8.4_x64-setup.exe`**.
 3. Run the installer. If **SmartScreen** appears, choose **More info** → **Run anyway** only if you trust this official Release.
 4. First launch creates the local database under `%APPDATA%\com.virelai.app\`.
 
@@ -141,9 +141,9 @@ Privacy policy (site): [opalus.ink/privacy.html](https://opalus.ink/privacy.html
 
 Full list: [`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md).
 
-## What's new in v0.8.0
+## What's new in v0.8.4
 
-**Breaking technical identity** (`com.virelai.app`, `virelai.sqlite`, `virelai-media://`, `.vlbackup`) with no migration from OPALUS paths (ADR-049). Full notes: [`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md).
+Manuscript **stages** (branch / switch / compare / chapter-pick merge), **Book | Web serial** writing format, and a unified **Backup / Restore** entry with optional encryption. Full notes: [`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md).
 
 ## Product manifesto
 
@@ -179,7 +179,7 @@ npm run tauri build
 Typical artifacts:
 
 - `src-tauri/target/release/virelai.exe`
-- `src-tauri/target/release/bundle/nsis/Virelai_0.8.0_x64-setup.exe`
+- `src-tauri/target/release/bundle/nsis/Virelai_0.8.4_x64-setup.exe`
 
 | Command | Purpose |
 |---------|---------|

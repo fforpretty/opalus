@@ -2,6 +2,54 @@
 
 > Brand note: the product is **Virelai** (formerly OPALUS). From **v0.8.0**, technical identity is `com.virelai.app` (ADR-049, breaking; no migration). Historical installer filenames below keep their original `OPALUS_*` / early `Virelai_*` names.
 
+## v0.8.4 Early Access (Windows x64)
+
+**Installer:** `Virelai_0.8.4_x64-setup.exe`  
+**Compared to:** v0.8.0
+
+### Highlights
+
+- **Manuscript stages** — Save whole-manuscript snapshots; branch, switch, compare, and chapter-pick merge (ADR-050). Writing rail: Outline | Stages.
+- **Writing format** — New projects choose **Book** or **Web serial** (immutable afterward).
+- **Backup / Restore** — One Settings → Data row; optional encryption on export; restore accepts `.sqlite` / `.db` / `.vlbackup`.
+- **Stage UX** — Git-style timeline (newest on top), distinct branch colors, pending-branch hint before first save, keep Stages tab and chapter selection across switch.
+
+### Install
+
+1. Download **`Virelai_0.8.4_x64-setup.exe`** from this Release.
+2. Run the installer. Unsigned Authenticode: if SmartScreen appears, use **More info → Run anyway** only if you trust this official Release.
+
+### Notes
+
+- Still Early Access: no Authenticode code signing (SmartScreen may warn).
+- Technical identity remains `com.virelai.app` (same as v0.8.0).
+
+---
+
+## v0.8.4 Early Access（简体中文）
+
+**安装包：** `Virelai_0.8.4_x64-setup.exe`  
+**相对版本：** v0.8.0
+
+### 主要更新
+
+- **文稿阶段** — 整稿快照；分叉、切换、对比、按章并入（ADR-050）。写作侧栏：大纲 | 阶段。
+- **写作格式** — 新建项目可选 **成书** 或 **网络连载**（创建后不可改）。
+- **备份 / 恢复** — 设置 → 数据合并为一行；导出可选加密；恢复支持 `.sqlite` / `.db` / `.vlbackup`。
+- **阶段体验** — 类 git 时间线（新在上）、分支配色、未保存分叉提示；切换阶段保留「阶段」页签与章节选中。
+
+### 安装
+
+1. 从本 Release 下载 **`Virelai_0.8.4_x64-setup.exe`**。
+2. 运行安装程序。未做 Authenticode 签名：若出现 SmartScreen，确认来自此官方 Release 后可选 **更多信息 → 仍要运行**。
+
+### 说明
+
+- 仍为 Early Access：无 Authenticode 签名（可能触发 SmartScreen）。
+- 技术身份仍为 `com.virelai.app`（与 v0.8.0 相同）。
+
+---
+
 ## v0.8.0 Early Access (Windows x64)
 
 **Installer:** `Virelai_0.8.0_x64-setup.exe`  

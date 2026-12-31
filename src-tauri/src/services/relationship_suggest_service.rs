@@ -774,6 +774,7 @@ mod tests {
                 name: "P".into(),
                 description: None,
                 status: Some(ProjectStatus::Active),
+                writing_format: None,
             },
         )
         .unwrap();

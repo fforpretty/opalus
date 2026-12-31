@@ -32,10 +32,28 @@ Fields:
 | name | TEXT | Project name |
 | description | TEXT | Project description |
 | status | TEXT | Project status |
+| writing_format | TEXT | `book` or `web_serial` (migration `0037_project_writing_format`; immutable after create; existing rows default to `book`) |
 | created_at | DATETIME | Creation time |
 | updated_at | DATETIME | Last modification time |
 
 A project can contain multiple volumes and knowledge entries.
+
+**Writing format:** `book` keeps the front / body / back outline (`ensure_book_sections` may create system front/back volumes). `web_serial` is body-only: the writing outline does not show or create front/back matter, and `ensure_book_sections` / matter-chapter APIs reject the project.
+
+### 2.1.1 Manuscript stages (ADR-050)
+
+**Status:** Migration `0038_manuscript_stages`.
+
+Project-scoped **whole-manuscript snapshots** with a DAG of stages and named branches. Knowledge / tags / relationships are not snapshotted. Soft cap **100 stages per project**.
+
+| Table | Role |
+|---|---|
+| `manuscript_branches` | Named pointers (`Main` primary + forks); `head_stage_id` |
+| `manuscript_stages` | Snapshot nodes: `parent_id`, optional `merge_parent_id`, `branch_id`, title, chapter/word counts |
+| `manuscript_stage_volumes` / `manuscript_stage_chapters` | Copied volume + chapter rows (ids preserved; full Markdown bodies) |
+| `manuscript_project_state` | `active_branch_id`, `based_on_stage_id` for the working copy |
+
+Switching a stage replaces working `volumes` / `chapters` and clears chapter-linked relationships. Merge is chapter-select only, then auto-saves a merge stage. Media BLOBs stay in `media_assets`; Markdown may keep `virelai-media://` refs.
 
 ### 2.2 Volume
 
@@ -54,7 +72,7 @@ Fields:
 | created_at | DATETIME | Creation time |
 | updated_at | DATETIME | Last modification time |
 
-A volume belongs to one project and contains multiple chapters. Listing and PDF export order volumes as front → body → back. User-created volumes are always `body`. Each project has at most one system front volume and one system back volume (created by `ensure_book_sections`); those cannot be deleted. Front/back **pages** (title page, copyright, TOC, …) are **not** auto-seeded — add them from the outline when needed.
+A volume belongs to one project and contains multiple chapters. Listing and PDF export order volumes as front → body → back for `book` projects. User-created volumes are always `body`. Each **book** project has at most one system front volume and one system back volume (created by `ensure_book_sections`); those cannot be deleted. Front/back **pages** (title page, copyright, TOC, …) are **not** auto-seeded — add them from the outline when needed. **Web serial** projects never create those system volumes; project PDF export is body-only.
 
 ### 2.3 Chapter
 

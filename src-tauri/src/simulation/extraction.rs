@@ -1065,6 +1065,7 @@ mod tests {
                 name: "Extract".to_string(),
                 description: None,
                 status: Some(ProjectStatus::Active),
+                writing_format: None,
             },
         )
         .expect("project")
@@ -1113,6 +1114,7 @@ mod tests {
                 name: "RP".to_string(),
                 description: None,
                 status: Some(ProjectStatus::Active),
+                writing_format: None,
             },
         )
         .expect("project")

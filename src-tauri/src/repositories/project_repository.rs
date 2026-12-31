@@ -1,11 +1,11 @@
 use rusqlite::{params, Connection, OptionalExtension};
 
 use crate::error::AppError;
-use crate::models::{Project, ProjectStatus};
+use crate::models::{Project, ProjectStatus, WritingFormat};
 
 pub fn list_active(connection: &Connection) -> Result<Vec<Project>, AppError> {
     let mut statement = connection.prepare(
-        "SELECT id, name, description, status, created_at, updated_at
+        "SELECT id, name, description, status, writing_format, created_at, updated_at
          FROM projects
          WHERE status != 'archived'
          ORDER BY updated_at DESC, name ASC",
@@ -21,7 +21,7 @@ pub fn list_active(connection: &Connection) -> Result<Vec<Project>, AppError> {
 
 pub fn list_all(connection: &Connection) -> Result<Vec<Project>, AppError> {
     let mut statement = connection.prepare(
-        "SELECT id, name, description, status, created_at, updated_at
+        "SELECT id, name, description, status, writing_format, created_at, updated_at
          FROM projects
          ORDER BY
            CASE status WHEN 'archived' THEN 1 ELSE 0 END ASC,
@@ -40,7 +40,7 @@ pub fn list_all(connection: &Connection) -> Result<Vec<Project>, AppError> {
 pub fn get_by_id(connection: &Connection, id: &str) -> Result<Option<Project>, AppError> {
     connection
         .query_row(
-            "SELECT id, name, description, status, created_at, updated_at
+            "SELECT id, name, description, status, writing_format, created_at, updated_at
              FROM projects
              WHERE id = ?1",
             [id],
@@ -52,13 +52,14 @@ pub fn get_by_id(connection: &Connection, id: &str) -> Result<Option<Project>, A
 
 pub fn insert(connection: &Connection, project: &Project) -> Result<(), AppError> {
     connection.execute(
-        "INSERT INTO projects (id, name, description, status, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        "INSERT INTO projects (id, name, description, status, writing_format, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
         params![
             project.id,
             project.name,
             project.description,
             project.status.as_str(),
+            project.writing_format.as_str(),
             project.created_at,
             project.updated_at
         ],
@@ -122,12 +123,22 @@ fn map_project(row: &rusqlite::Row<'_>) -> rusqlite::Result<Project> {
         )
     })?;
 
+    let format_raw: String = row.get(4)?;
+    let writing_format = WritingFormat::parse(&format_raw).map_err(|msg| {
+        rusqlite::Error::FromSqlConversionFailure(
+            4,
+            rusqlite::types::Type::Text,
+            Box::new(std::io::Error::new(std::io::ErrorKind::InvalidData, msg)),
+        )
+    })?;
+
     Ok(Project {
         id: row.get(0)?,
         name: row.get(1)?,
         description: row.get(2)?,
         status,
-        created_at: row.get(4)?,
-        updated_at: row.get(5)?,
+        writing_format,
+        created_at: row.get(5)?,
+        updated_at: row.get(6)?,
     })
 }

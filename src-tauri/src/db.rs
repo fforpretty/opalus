@@ -156,6 +156,14 @@ const MIGRATIONS: &[(&str, &str)] = &[
         "0036_media_assets",
         include_str!("../migrations/0036_media_assets.sql"),
     ),
+    (
+        "0037_project_writing_format",
+        include_str!("../migrations/0037_project_writing_format.sql"),
+    ),
+    (
+        "0038_manuscript_stages",
+        include_str!("../migrations/0038_manuscript_stages.sql"),
+    ),
 ];
 
 /// Known migration version ids in apply order (derived from [`MIGRATIONS`], not a second list).

@@ -1647,6 +1647,7 @@ mod tests {
                 name: "A".into(),
                 description: None,
                 status: None,
+                writing_format: None,
             },
         )
         .unwrap();
@@ -1656,6 +1657,7 @@ mod tests {
                 name: "B".into(),
                 description: None,
                 status: None,
+                writing_format: None,
             },
         )
         .unwrap();
@@ -1698,6 +1700,7 @@ mod tests {
                 name: "Sim".into(),
                 description: None,
                 status: None,
+                writing_format: None,
             },
         )
         .unwrap();

@@ -4,11 +4,28 @@ use uuid::Uuid;
 use crate::error::AppError;
 use crate::models::{
     Chapter, ChapterRole, ChapterStatus, ChapterSummary, CreateChapterInput, DeletePreview,
-    MoveDirection, SaveChapterContentInput, UpdateChapterInput, VolumeMatter,
+    MoveDirection, SaveChapterContentInput, UpdateChapterInput, VolumeMatter, WritingFormat,
 };
 use crate::repositories::{chapter_repository, relationship_repository, volume_repository};
-use crate::services::project_guard;
+use crate::services::{project_guard, project_service};
 use crate::time_util::utc_now_iso;
+
+fn reject_non_body_for_web_serial(
+    connection: &Connection,
+    project_id: &str,
+    matter: VolumeMatter,
+) -> Result<(), AppError> {
+    if matter == VolumeMatter::Body {
+        return Ok(());
+    }
+    let project = project_service::get_project(connection, project_id)?;
+    if project.writing_format == WritingFormat::WebSerial {
+        return Err(AppError::Validation(
+            "front/back matter is only available for book projects".to_string(),
+        ));
+    }
+    Ok(())
+}
 
 pub fn list_chapters(
     connection: &Connection,
@@ -48,6 +65,7 @@ pub fn create_chapter(
         // Independent chapters live in the body section.
         VolumeMatter::Body
     };
+    reject_non_body_for_web_serial(&tx, &input.project_id, matter)?;
 
     validate_role_for_matter(input.role, matter)?;
     if let Some(role) = input.role {

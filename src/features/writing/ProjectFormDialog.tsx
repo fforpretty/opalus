@@ -4,14 +4,18 @@ import { useT } from "../../i18n";
 import {
   EDITABLE_PROJECT_STATUSES,
   formatProjectStatus,
+  formatWritingFormat,
+  WRITING_FORMATS,
   type EditableProjectStatus,
   type Project,
+  type WritingFormat,
 } from "../../types/project";
 
 export type ProjectFormValues = {
   name: string;
   description: string;
   status: EditableProjectStatus;
+  writing_format: WritingFormat;
 };
 
 type ProjectFormDialogProps = {
@@ -38,12 +42,16 @@ export function ProjectFormDialog({
   const [status, setStatus] = useState<EditableProjectStatus>(
     initial && initial.status !== "archived" ? initial.status : "active",
   );
+  const [writingFormat, setWritingFormat] = useState<WritingFormat>(
+    initial?.writing_format ?? "book",
+  );
   const [localError, setLocalError] = useState<string | null>(null);
 
   useEffect(() => {
     setName(initial?.name ?? "");
     setDescription(initial?.description ?? "");
     setStatus(initial && initial.status !== "archived" ? initial.status : "active");
+    setWritingFormat(initial?.writing_format ?? "book");
     setLocalError(null);
   }, [initial, mode]);
 
@@ -54,11 +62,16 @@ export function ProjectFormDialog({
       setLocalError(t("writing.projects.nameRequired"));
       return;
     }
+    if (mode === "create" && !WRITING_FORMATS.includes(writingFormat)) {
+      setLocalError(t("writing.projects.formatRequired"));
+      return;
+    }
     setLocalError(null);
     await onSubmit({
       name: trimmedName,
       description: description.trim(),
       status,
+      writing_format: writingFormat,
     });
   }
 
@@ -86,6 +99,43 @@ export function ProjectFormDialog({
               required
             />
           </label>
+          {mode === "create" ? (
+            <label className="settings-field">
+              <span>{t("writing.projects.format")}</span>
+              <select
+                value={writingFormat}
+                onChange={(event) =>
+                  setWritingFormat(event.target.value as WritingFormat)
+                }
+                disabled={busy}
+                required
+              >
+                {WRITING_FORMATS.map((format) => (
+                  <option key={format} value={format}>
+                    {formatWritingFormat(format)}
+                  </option>
+                ))}
+              </select>
+              <span className="settings-field__hint">
+                {writingFormat === "book"
+                  ? t("writing.projects.formatBookHelp")
+                  : t("writing.projects.formatWebSerialHelp")}{" "}
+                {t("writing.projects.formatHint")}
+              </span>
+            </label>
+          ) : (
+            <div className="settings-field">
+              <span>{t("writing.projects.format")}</span>
+              <input
+                value={formatWritingFormat(initial?.writing_format ?? "book")}
+                disabled
+                readOnly
+              />
+              <span className="settings-field__hint">
+                {t("writing.projects.formatImmutable")}
+              </span>
+            </div>
+          )}
           <label className="settings-field">
             <span>{t("common.description")}</span>
             <textarea

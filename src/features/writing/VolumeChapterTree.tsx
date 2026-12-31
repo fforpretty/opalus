@@ -8,7 +8,6 @@ import {
 } from "react";
 import { save } from "@tauri-apps/plugin-dialog";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
-import { EmptyState } from "../../components/EmptyState";
 import { Icon } from "../../components/Icon";
 import {
   notifyAgentDataChanged,
@@ -45,6 +44,7 @@ import {
   updateVolume,
 } from "../../services/volumes";
 import type { ChapterRole, ChapterSummary } from "../../types/chapter";
+import type { WritingFormat } from "../../types/project";
 import type { Volume } from "../../types/volume";
 import { matterChapterDisplayTitle } from "./writingLabels";
 import {
@@ -64,6 +64,8 @@ import {
 
 type VolumeChapterTreeProps = {
   projectId: string;
+  /** Defaults to book (front/body/back). Web serial is body-only. */
+  writingFormat?: WritingFormat;
   projectWritable?: boolean;
   selectedChapterId: string | null;
   /** Bump to force a structure reload (e.g. after external draft create). */
@@ -142,6 +144,7 @@ const ROW_DRAG_THRESHOLD_PX = 4;
 
 export function VolumeChapterTree({
   projectId,
+  writingFormat = "book",
   projectWritable = true,
   selectedChapterId,
   reloadToken = 0,
@@ -151,6 +154,7 @@ export function VolumeChapterTree({
   onChapterDeleted,
 }: VolumeChapterTreeProps) {
   const translate = useT();
+  const isBookFormat = writingFormat === "book";
   const [volumes, setVolumes] = useState<Volume[]>([]);
   const [chapters, setChapters] = useState<ChapterSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -229,7 +233,7 @@ export function VolumeChapterTree({
     setLoading(true);
     setError(null);
     try {
-      if (projectWritable) {
+      if (projectWritable && isBookFormat) {
         await ensureBookSections(projectId);
       }
       const [nextVolumes, nextChapters] = await Promise.all([
@@ -251,7 +255,7 @@ export function VolumeChapterTree({
         setLoading(false);
       }
     }
-  }, [projectId, projectWritable]);
+  }, [projectId, projectWritable, isBookFormat]);
 
   useEffect(() => {
     void refresh();
@@ -1158,19 +1162,8 @@ export function VolumeChapterTree({
       ) : null}
       {error ? <p className="status status--error">{error}</p> : null}
 
-      {!loading &&
-      bodyVolumes.length === 0 &&
-      independentRootChapters.length === 0 &&
-      !frontVolume &&
-      !backVolume ? (
-        <EmptyState
-          title={translate("writing.tree.empty.title")}
-          description={translate("writing.tree.empty.description")}
-        />
-      ) : null}
-
       <div className="tree-list">
-        {frontVolume ? (
+        {isBookFormat && frontVolume ? (
           <section className="tree-section" aria-label={translate("writing.tree.section.front")}>
             <header className="tree-section__head">
               <button
@@ -1358,6 +1351,18 @@ export function VolumeChapterTree({
           {!collapsedSections.body ? (
             <>
               <div className="tree-section__body">
+        {!loading &&
+        bodyVolumes.length === 0 &&
+        independentRootChapters.length === 0 ? (
+          <div className="tree-empty tree-empty--hint">
+            <p className="tree-empty__lead">
+              {translate("writing.tree.empty.title")}
+            </p>
+            <p className="tree-empty__detail">
+              {translate("writing.tree.empty.description")}
+            </p>
+          </div>
+        ) : null}
         {independentRootChapters.length > 0 ? (
           <div className="tree-children tree-children--independent">
             {renderChapterNodes(null, null, 0)}
@@ -1551,15 +1556,12 @@ export function VolumeChapterTree({
             </div>
           );
         })}
-            {bodyVolumes.length === 0 && independentRootChapters.length === 0 ? (
-              <p className="tree-empty">{translate("writing.tree.noChapters")}</p>
-            ) : null}
               </div>
             </>
           ) : null}
         </section>
 
-        {backVolume ? (
+        {isBookFormat && backVolume ? (
           <section className="tree-section" aria-label={translate("writing.tree.section.back")}>
             <header className="tree-section__head">
               <button

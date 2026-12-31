@@ -244,6 +244,7 @@ mod tests {
                 name: "Backup Probe".to_string(),
                 description: Some("from-source".to_string()),
                 status: Some(ProjectStatus::Active),
+                writing_format: None,
             },
         )
         .expect("project");
@@ -271,6 +272,7 @@ mod tests {
                 name: "After Backup".to_string(),
                 description: None,
                 status: Some(ProjectStatus::Active),
+                writing_format: None,
             },
         )
         .expect("source write after backup");

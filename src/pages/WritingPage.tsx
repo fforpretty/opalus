@@ -230,7 +230,9 @@ export function WritingPage({
       } else if (dialog.kind === "edit") {
         await updateProject({
           id: dialog.project.id,
-          ...values,
+          name: values.name,
+          description: values.description,
+          status: values.status,
         });
       }
       setDialog({ kind: "closed" });

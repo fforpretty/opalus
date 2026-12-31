@@ -1184,6 +1184,7 @@ mod tests {
                 name: "P".into(),
                 description: None,
                 status: Some(ProjectStatus::Active),
+                writing_format: None,
             },
         )
         .unwrap();
@@ -1289,6 +1290,7 @@ mod tests {
                 name: "Types".into(),
                 description: None,
                 status: Some(ProjectStatus::Active),
+                writing_format: None,
             },
         )
         .unwrap();
@@ -1336,6 +1338,7 @@ mod tests {
                 name: "Keep".into(),
                 description: None,
                 status: Some(ProjectStatus::Active),
+                writing_format: None,
             },
         )
         .unwrap();

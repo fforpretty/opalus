@@ -18,6 +18,7 @@ export function createProject(payload: CreateProjectPayload): Promise<Project> {
     name: payload.name,
     description: payload.description ?? null,
     status: payload.status ?? null,
+    writingFormat: payload.writing_format,
   });
 }
 

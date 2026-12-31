@@ -132,6 +132,7 @@ mod tests {
                 name: "Ask Cmd".to_string(),
                 description: None,
                 status: Some(ProjectStatus::Active),
+                writing_format: None,
             },
         )
         .expect("project");

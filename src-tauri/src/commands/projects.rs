@@ -3,7 +3,9 @@ use tauri::State;
 use crate::commands::db_lock::lock_db;
 use crate::db::Db;
 use crate::error::CommandError;
-use crate::models::{CreateProjectInput, Project, ProjectStatus, UpdateProjectInput};
+use crate::models::{
+    CreateProjectInput, Project, ProjectStatus, UpdateProjectInput, WritingFormat,
+};
 use crate::services::project_service;
 
 #[tauri::command]
@@ -30,6 +32,7 @@ pub fn create_project(
     name: String,
     description: Option<String>,
     status: Option<ProjectStatus>,
+    writing_format: Option<WritingFormat>,
 ) -> Result<Project, CommandError> {
     let connection = lock_db(&db)?;
     Ok(project_service::create_project(
@@ -38,6 +41,7 @@ pub fn create_project(
             name,
             description,
             status,
+            writing_format,
         },
     )?)
 }

@@ -4,7 +4,7 @@
 
 Virelai is a **desktop writing and project knowledge application**. You organize novels (or other long-form work) with volumes and chapters, keep worldbuilding in a project knowledge base, and optionally use the docked **Agent** rail with materials grounded in **saved** project content.
 
-This guide describes **behavior that exists in Virelai v0.8.0 Early Access**. See [`LIMITATIONS.md`](./LIMITATIONS.md) for what is out of scope.
+This guide describes **behavior that exists in Virelai v0.8.4 Early Access**. See [`LIMITATIONS.md`](./LIMITATIONS.md) for what is out of scope.
 
 ---
 
@@ -34,10 +34,10 @@ Release notes: [`RELEASE_NOTES.md`](./RELEASE_NOTES.md). Virelai application sou
 
 Virelai is distributed **directly** via [GitHub Releases](https://github.com/fforpretty/virelai/releases) and [opalus.ink](https://opalus.ink). It is **not** listed on Microsoft Store or other app stores.
 
-When a **v0.8.0** Release is published on [GitHub Releases](https://github.com/fforpretty/virelai/releases):
+When a **v0.8.4** Release is published on [GitHub Releases](https://github.com/fforpretty/virelai/releases):
 
 1. Open the **[GitHub Releases](https://github.com/fforpretty/virelai/releases)** page.
-2. Download **`Virelai_0.8.0_x64-setup.exe`** (Windows x64).
+2. Download **`Virelai_0.8.4_x64-setup.exe`** (Windows x64).
 3. Run the installer.
 
 **SmartScreen (unsigned installer):** Virelai Early Access builds are **not code-signed**. Windows may show **“Windows protected your PC—*. If you downloaded the file from the official [GitHub Releases](https://github.com/fforpretty/virelai/releases) page, you can choose **More info** →**Run anyway**. Do not run installers from unknown mirrors.
@@ -78,7 +78,10 @@ Logs (when file logging starts) usually go under:
 ### Projects, outline, volumes, and chapters
 
 - **Projects** hold one body of work. You can create, rename, and archive projects (archived projects limit writes). The project list toggles between **Active** and **Archived** views (they are not mixed).
-- The writing rail is the **outline** (大纲). It has three sections: **Front** (前置), **Body** (正文), and **Back** (后置).
+- When you **create** a project, choose a **writing format** (immutable afterward): **Book** (成书) or **Web serial** (网络连载). Existing projects are books.
+- The writing rail has two views: **Outline** (大纲) and **Stages** (阶段).
+- **Outline:** **Book** projects have **Front** (前置), **Body** (正文), and **Back** (后置). **Web serial** projects show only **Body** (volumes and chapters); front/back matter and related export are not available. Project PDF for a web serial exports the body.
+- **Stages:** Manually save a **snapshot of the whole manuscript** (writing only—not knowledge). You can **branch** from a stage, **switch** the working copy back to a stage (confirm if the editor is dirty), **compare** chapters, and **merge** by choosing keep working / use stage / keep both (or append stage-only chapters). Each project holds up to **100** stages; delete old ones to free slots. Stages travel with normal database backups.
 - **Body volumes** group chapters inside the body section. You can also create **independent body chapters** with no volume (they appear as roots in Body). New drafts often start as independent chapters.
 - **Front / Back** hold publishing pages: add built-in roles (title page, TOC, preface, afterword, appendix, …) or a **custom page** with your own title.
 - **Chapters** can be nested. The editor stores Markdown in the chapter’s saved `content`.
@@ -272,7 +275,7 @@ Sections:
 - **Workspace** — default Writing/Knowledge/Simulation panes; focus ring / idle; **Reset workspace layout**
 - **AI & Agent** — expand Agent rail by default; allow relationship writes; simulation memory default; AI provider configs
 - **Account** — optional sign-in (not required for core writing/knowledge)
-- **Data** — local backup/restore, encrypted `.vlbackup`, optional Google Drive backup; **Open data folder**
+- **Data** — backup/restore (optional encryption to `.vlbackup`), optional Google Drive backup; **Open data folder**
 - **About** — version, check for updates, feedback link
 
 ### Configure a provider (required for model features)
@@ -314,27 +317,25 @@ Attached chapters appear as chips above the input. Click a chip title to open it
 
 Open **Settings → Data**.
 
-### Local SQLite backup
+### Backup
 
 1. Choose **Backup**.
-2. Pick a destination file path that **does not already exist**.
-3. If the file already exists, backup **fails without overwriting** it.
+2. Optionally enable **Encrypt backup** (creates a password-protected `.vlbackup`; if you lose the password, the file cannot be recovered).
+3. Pick a destination file path that **does not already exist**.
+4. If the file already exists, backup **fails without overwriting** it.
+5. For encrypted backups, set a password (at least 8 characters) when prompted.
 
-Backup creates a consistent copy of the live database, including chapter illustrations stored in SQLite. Prefer keeping backups outside the install folder, on a volume that supports normal file linking (some FAT/network locations may fail the backup publish step).
+A plain backup is a consistent SQLite snapshot of the live database, including chapter illustrations. Prefer keeping backups outside the install folder, on a volume that supports normal file linking (some FAT/network locations may fail the backup publish step).
 
-### Local SQLite restore
+### Restore
 
-1. Choose **Restore** and select a backup file.
-2. Confirm the in-app warning: restore **replaces your current local database**.
-3. Stay on Settings while restore runs. Navigation away is blocked during an in-flight restore.
-4. On **success**, you remain on **Settings**, the workspace **project selection is cleared**, and Agent in-flight project-scoped work is invalidated. Pick a project again before continuing to write.
+1. Choose **Restore** and select a backup file (`.sqlite` / `.db`, or encrypted `.vlbackup`).
+2. For `.vlbackup`, enter the password used when the backup was created.
+3. Confirm the in-app warning: restore **replaces your current local database**.
+4. Stay on Settings while restore runs. Navigation away is blocked during an in-flight restore.
+5. On **success**, you remain on **Settings**, the workspace **project selection is cleared**, and Agent in-flight project-scoped work is invalidated. Pick a project again before continuing to write.
 
 If restore validation fails, or the app reports that the database could not be recovered, follow the on-screen message. Do not assume the database was restored safely when the UI says otherwise.
-
-### Encrypted backup (`.vlbackup`)
-
-1. Under **Encrypted backup**, choose **Export**, pick a new path, and set a password (you will need it to restore).
-2. To restore, choose **Restore**, select the `.vlbackup` file, enter the password, and confirm. This also replaces the live database.
 
 ### Google Drive (optional)
 

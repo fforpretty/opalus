@@ -298,6 +298,7 @@ mod tests {
                 name: "Media".into(),
                 description: None,
                 status: Some(ProjectStatus::Active),
+                writing_format: None,
             },
         )
         .unwrap();
@@ -322,6 +323,7 @@ mod tests {
                 name: "Media".into(),
                 description: None,
                 status: Some(ProjectStatus::Active),
+                writing_format: None,
             },
         )
         .unwrap();
@@ -344,6 +346,7 @@ mod tests {
                 name: "Media".into(),
                 description: None,
                 status: Some(ProjectStatus::Active),
+                writing_format: None,
             },
         )
         .unwrap();
@@ -366,6 +369,7 @@ mod tests {
                 name: "A".into(),
                 description: None,
                 status: Some(ProjectStatus::Active),
+                writing_format: None,
             },
         )
         .unwrap();
@@ -375,6 +379,7 @@ mod tests {
                 name: "B".into(),
                 description: None,
                 status: Some(ProjectStatus::Active),
+                writing_format: None,
             },
         )
         .unwrap();
@@ -393,6 +398,7 @@ mod tests {
                 name: "Media".into(),
                 description: None,
                 status: Some(ProjectStatus::Active),
+                writing_format: None,
             },
         )
         .unwrap();

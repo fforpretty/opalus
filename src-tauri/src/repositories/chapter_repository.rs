@@ -44,6 +44,26 @@ pub fn get_by_id(connection: &Connection, id: &str) -> Result<Option<Chapter>, A
         .map_err(AppError::from)
 }
 
+/// Full chapter rows for a project (includes Markdown bodies). Used by manuscript stages.
+pub fn list_full_by_project(
+    connection: &Connection,
+    project_id: &str,
+) -> Result<Vec<Chapter>, AppError> {
+    let mut statement = connection.prepare(
+        "SELECT id, project_id, volume_id, parent_id, title, content, sort_order, status,
+                role, word_count, created_at, updated_at
+         FROM chapters
+         WHERE project_id = ?1
+         ORDER BY sort_order ASC, title ASC",
+    )?;
+    let rows = statement.query_map([project_id], map_chapter)?;
+    let mut chapters = Vec::new();
+    for row in rows {
+        chapters.push(row?);
+    }
+    Ok(chapters)
+}
+
 pub fn get_matter_for_chapter(
     connection: &Connection,
     chapter_id: &str,

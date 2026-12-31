@@ -3,6 +3,7 @@ pub mod chapter;
 pub mod import;
 pub mod knowledge_entry;
 pub mod knowledge_type;
+pub mod manuscript_stage;
 pub mod project;
 pub mod recent_edit;
 pub mod relationship;
@@ -33,7 +34,16 @@ pub use knowledge_type::{
     CreateCustomKnowledgeTypeInput, KnowledgeType, KnowledgeTypeDeletePreview,
     UpdateCustomKnowledgeTypeInput,
 };
-pub use project::{CreateProjectInput, Project, ProjectStatus, UpdateProjectInput};
+pub use manuscript_stage::{
+    DeleteManuscriptStageInput, ForkManuscriptBranchInput, MergeManuscriptStageInput,
+    ManuscriptBranch, ManuscriptProjectState, ManuscriptStageSummary, ManuscriptTreeView,
+    RenameManuscriptStageInput, SaveManuscriptStageInput, StageChapterCompareRow,
+    StageChapterContentView, StageCompareResult, StageCompareStatus, StageMergeAction,
+    StageMergeDecision, SwitchManuscriptStageInput,
+};
+pub use project::{
+    CreateProjectInput, Project, ProjectStatus, UpdateProjectInput, WritingFormat,
+};
 pub use recent_edit::RecentlyEditedItem;
 pub use relationship::{
     ChapterEntryRelationshipView, CreateChapterEntryRelationshipInput,
