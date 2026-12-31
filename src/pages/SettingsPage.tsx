@@ -1414,7 +1414,7 @@ export function SettingsPage({
               <div className="settings-about">
                 <div className="settings-about__identity">
                   <div className="settings-about__brand">
-                    <p className="settings-about__name">OPALUS</p>
+                    <p className="settings-about__name">Virelai</p>
                     <span
                       className="settings-about__version"
                       title={t("settings.about.version")}

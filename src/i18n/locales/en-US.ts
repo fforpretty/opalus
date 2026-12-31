@@ -9,20 +9,20 @@ export const enUS = {
   "errors.backup.database":
     "Backup failed while copying your data. Your current workspace was not changed. Try again, or save somewhere else.",
   "errors.backup.databaseUnavailable":
-    "Backup is unavailable because the local database is not ready. Restart OPALUS and try again.",
+    "Backup is unavailable because the local database is not ready. Restart Virelai and try again.",
 
   "errors.restore.validation":
-    "Restore could not start. The selected file is not a valid or compatible OPALUS backup.",
+    "Restore could not start. The selected file is not a valid or compatible Virelai backup.",
   "errors.restore.aborted":
     "Restore did not finish. Your original database was not replaced and should still be usable.",
   "errors.restore.rolledBack":
-    "Restore failed partway, but OPALUS rolled back to your original database. You should be able to keep working, and your workspace should be usable again.",
+    "Restore failed partway, but Virelai rolled back to your original database. You should be able to keep working, and your workspace should be usable again.",
   "errors.restore.databaseUnavailable":
-    "Restore failed and the database could not be recovered automatically. Do not close or repeatedly retry OPALUS. Keep your backup files and contact support for help. Do not assume your data was restored safely.",
+    "Restore failed and the database could not be recovered automatically. Do not close or repeatedly retry Virelai. Keep your backup files and contact support for help. Do not assume your data was restored safely.",
   "errors.restore.io":
-    "Restore failed because of a file system error. If OPALUS still opens normally, your original data was likely kept; otherwise keep your backups and contact support.",
+    "Restore failed because of a file system error. If Virelai still opens normally, your original data was likely kept; otherwise keep your backups and contact support.",
   "errors.restore.database":
-    "Restore failed because of a database error. If OPALUS still opens normally, your original data was likely kept; otherwise keep your backups and contact support.",
+    "Restore failed because of a database error. If Virelai still opens normally, your original data was likely kept; otherwise keep your backups and contact support.",
 
   "errors.encryptedBackup.validation":
     "Encrypted backup could not start. Choose a new .opbackup file name that does not already exist, and use a password of at least 8 characters.",
@@ -31,9 +31,9 @@ export const enUS = {
   "errors.encryptedBackup.database":
     "Encrypted backup failed while copying your data. Your current workspace was not changed. Try again, or save somewhere else.",
   "errors.encryptedBackup.databaseUnavailable":
-    "Encrypted backup is unavailable because the local database is not ready. Restart OPALUS and try again.",
+    "Encrypted backup is unavailable because the local database is not ready. Restart Virelai and try again.",
   "errors.encryptedBackup.packageInvalid":
-    "That file is not a valid or supported OPALUS encrypted backup. Your current data was not changed.",
+    "That file is not a valid or supported Virelai encrypted backup. Your current data was not changed.",
   "errors.encryptedBackup.decryptFailed":
     "The backup password is incorrect or the file is damaged. Your current data was not changed.",
 
@@ -138,7 +138,7 @@ export const enUS = {
     "That verification code is invalid or expired. Request a new one and try again.",
 
   "settings.data.restoreConfirm":
-    "Restore will replace your current local database with the selected backup. OPALUS creates a safety copy of the current database before switching. Back up your current data first if you are unsure. Continue?",
+    "Restore will replace your current local database with the selected backup. Virelai creates a safety copy of the current database before switching. Back up your current data first if you are unsure. Continue?",
   "settings.data.restoreSuccess": "Restore succeeded.",
   "settings.data.backupSuccess": "Backup succeeded.",
   "settings.data.title": "Data",
@@ -147,7 +147,7 @@ export const enUS = {
   "settings.data.local.hint":
     "Save a copy to a file, or restore from a previous copy. Theme and language settings are not included.",
   "settings.data.files.title": "Data folder",
-  "settings.data.files.hint": "Open the folder where OPALUS stores your local data.",
+  "settings.data.files.hint": "Open the folder where Virelai stores your local data.",
   "settings.data.backup": "Backup",
   "settings.data.restore": "Restore",
   "settings.data.idle": "No backup or restore yet.",
@@ -164,7 +164,7 @@ export const enUS = {
     "Password-protected backup file. If you lose the password, the backup cannot be recovered.",
   "settings.data.encrypted.export": "Export",
   "settings.data.encrypted.import": "Restore",
-  "settings.data.encrypted.filter": "OPALUS encrypted backup",
+  "settings.data.encrypted.filter": "Virelai encrypted backup",
   "settings.data.encrypted.exportDialogTitle": "Export encrypted backup",
   "settings.data.encrypted.importDialogTitle": "Restore encrypted backup",
   "settings.data.encrypted.exportPasswordTitle": "Set backup password",
@@ -174,7 +174,7 @@ export const enUS = {
   "settings.data.encrypted.importPasswordNote":
     "Enter the password used when this encrypted backup was created.",
   "settings.data.encrypted.passwordLossWarning":
-    "If you lose this password, the encrypted backup cannot be recovered. OPALUS does not keep a copy of the password.",
+    "If you lose this password, the encrypted backup cannot be recovered. Virelai does not keep a copy of the password.",
   "settings.data.encrypted.password": "Backup password",
   "settings.data.encrypted.passwordConfirm": "Confirm password",
   "settings.data.encrypted.passwordTooShort":
@@ -190,10 +190,10 @@ export const enUS = {
   "settings.data.encrypted.exportSuccess":
     "Encrypted backup saved ({sizeMb} MB).",
   "settings.data.encrypted.restoreConfirm":
-    "Restore will decrypt the selected .opbackup and replace your current local database. OPALUS creates a safety copy before switching. Back up your current data first if you are unsure. Continue?",
+    "Restore will decrypt the selected .opbackup and replace your current local database. Virelai creates a safety copy before switching. Back up your current data first if you are unsure. Continue?",
 
   "errors.cloudBackup.accountRequired":
-    "Sign in to your OPALUS account to use cloud backup. Local backups still work without signing in.",
+    "Sign in to your Virelai account to use cloud backup. Local backups still work without signing in.",
   "errors.cloudBackup.googleNotConfigured":
     "Google Drive cloud backup is not available in this build.",
   "errors.cloudBackup.googleAuthRequired":
@@ -209,7 +209,7 @@ export const enUS = {
   "errors.cloudBackup.quotaExceeded":
     "Google Drive storage quota was exceeded.",
   "errors.cloudBackup.notFound":
-    "That cloud backup was not found. It may have been deleted outside OPALUS.",
+    "That cloud backup was not found. It may have been deleted outside Virelai.",
   "errors.cloudBackup.network":
     "Could not reach Google Drive. Check your network and try again.",
   "errors.cloudBackup.uploadFailed":
@@ -226,7 +226,7 @@ export const enUS = {
   "settings.data.cloud.sectionTitle": "Cloud backup",
   "settings.data.cloud.rowLabel": "Google Drive",
   "settings.data.cloud.sectionNote":
-    "Upload encrypted backups to your own Drive. Requires an OPALUS account and Google authorization.",
+    "Upload encrypted backups to your own Drive. Requires an Virelai account and Google authorization.",
   "settings.data.cloud.loading": "Loading cloud backup status…",
   "settings.data.cloud.signInRequired":
     "Sign in under Settings → Account first. Local backups still work without signing in.",
@@ -251,11 +251,11 @@ export const enUS = {
   "settings.data.cloud.emptyList": "No cloud backups yet.",
   "settings.data.cloud.restore": "Restore",
   "settings.data.cloud.restoreConfirm":
-    "Download and restore this encrypted cloud backup? It will replace your current local database. OPALUS creates a safety copy before switching.",
+    "Download and restore this encrypted cloud backup? It will replace your current local database. Virelai creates a safety copy before switching.",
   "settings.data.cloud.delete": "Delete",
   "settings.data.cloud.deleteTitle": "Delete cloud backup",
   "settings.data.cloud.deleteConfirm":
-    "Delete this backup from Google Drive? This cannot be undone from OPALUS.",
+    "Delete this backup from Google Drive? This cannot be undone from Virelai.",
   "settings.data.cloud.deleteSuccess": "Cloud backup deleted.",
 
   "settings.appearance.title": "Appearance",
@@ -341,7 +341,7 @@ export const enUS = {
   "settings.account.working": "Working…",
   "settings.account.notConfigured":
     "Account sign-in is unavailable in this build. Local writing still works as usual.",
-  "settings.account.access.label": "OPALUS account",
+  "settings.account.access.label": "Virelai account",
   "settings.account.signedOut.note":
     "Sign in to use optional features such as cloud backup. Projects and knowledge stay on this computer.",
   "settings.account.profile.label": "Profile",
@@ -381,7 +381,7 @@ export const enUS = {
   "settings.account.signUp.successSignedIn": "Account created and signed in.",
   "settings.account.pending.title": "Verify your email",
   "settings.account.pending.body":
-    "We sent a confirmation link to {email}. Open it in your browser to finish. When you return to OPALUS, you can sign in.",
+    "We sent a confirmation link to {email}. Open it in your browser to finish. When you return to Virelai, you can sign in.",
   "settings.account.pending.smtpNote":
     "If the email does not arrive, try resending.",
   "settings.account.pending.resend": "Resend email",
@@ -393,7 +393,7 @@ export const enUS = {
   "settings.account.forgot.action": "Forgot password?",
   "settings.account.forgot.title": "Reset password",
   "settings.account.forgot.body":
-    "Enter your email. We will send a verification code you can enter in OPALUS.",
+    "Enter your email. We will send a verification code you can enter in Virelai.",
   "settings.account.forgot.submit": "Send code",
   "settings.account.forgot.sent":
     "If that address can receive mail, a reset code was sent. Enter it in the verification code field.",
@@ -446,9 +446,9 @@ export const enUS = {
     "Theme, interface text size, language, and window behavior.",
   "settings.window.minimizeOnClose": "Close to system tray",
   "settings.window.minimizeOnCloseHint":
-    "When on, × hides OPALUS to the tray. To quit: turn this off and close again, or use Exit in the tray menu.",
-  "tray.menu.show": "Show OPALUS",
-  "tray.menu.quit": "Exit OPALUS",
+    "When on, × hides Virelai to the tray. To quit: turn this off and close again, or use Exit in the tray menu.",
+  "tray.menu.show": "Show Virelai",
+  "tray.menu.quit": "Exit Virelai",
 
   "settings.workspace.title": "Workspace",
   "settings.workspace.description":
@@ -546,7 +546,7 @@ export const enUS = {
   "settings.ai.enabled": "Enabled",
   "settings.ai.disabled": "Disabled",
   "settings.ai.deleteProviderConfirm":
-    "Delete this AI provider configuration? OPALUS will also try to remove its API key from the system credential store. This cannot be undone.",
+    "Delete this AI provider configuration? Virelai will also try to remove its API key from the system credential store. This cannot be undone.",
   "settings.ai.clearApiKeyConfirm":
     "Clear the saved API key for this provider? The configuration will remain, but AI requests will fail until you set a new key.",
 
@@ -559,10 +559,10 @@ export const enUS = {
     "Novel writing and knowledge workspace",
   "settings.about.legal.title": "License",
   "settings.about.legal.body":
-    "OPALUS application source is licensed under GPL-3.0-only. © 2026 深圳市盐田区蛋白石软件开发工作室. Official Early Access builds remain free of charge. Optional third-party AI or cloud fees are separate. Product name and marks are studio-reserved and not licensed for trademark-style use on non-official products. See LICENSE and THIRD_PARTY_NOTICES.md in the source repository.",
+    "Virelai application source is licensed under GPL-3.0-only. © 2026 深圳市盐田区蛋白石软件开发工作室. Official Early Access builds remain free of charge. Optional third-party AI or cloud fees are separate. Product name and marks are studio-reserved and not licensed for trademark-style use on non-official products. See LICENSE and THIRD_PARTY_NOTICES.md in the source repository.",
   "settings.about.update.checkOnStartup": "Check for updates on startup",
   "settings.about.update.checkOnStartupHint":
-    "When on, OPALUS quietly checks OPALUS-Releases a few seconds after launch. You still confirm before any download.",
+    "When on, Virelai quietly checks GitHub Releases a few seconds after launch. You still confirm before any download.",
   "settings.about.update.title": "Updates",
   "settings.about.update.hint":
     "Downloads are signed and verified. Installers are not Authenticode-signed; SmartScreen may still appear.",
@@ -574,12 +574,12 @@ export const enUS = {
   "settings.about.update.failed": "Could not check for updates. Try again when online.",
   "settings.about.feedback.title": "Feedback",
   "settings.about.feedback.hint":
-    "Report Early Access bugs via OPALUS-Releases. Do not paste API keys or private manuscript text.",
+    "Report Early Access bugs via GitHub Issues. Do not paste API keys or private manuscript text.",
   "settings.about.feedback.action": "Open feedback",
   "settings.about.feedback.error":
-    "Could not open the browser. Visit github.com/fforpretty/OPALUS-Releases/issues manually.",
+    "Could not open the browser. Visit github.com/fforpretty/virelai/issues manually.",
   "update.dialog.title": "Update available",
-  "update.dialog.message": "OPALUS {version} is ready to download and install.",
+  "update.dialog.message": "Virelai {version} is ready to download and install.",
   "update.dialog.noNotes": "No release notes were provided.",
   "update.dialog.later": "Later",
   "update.dialog.updateNow": "Update now",
@@ -1056,7 +1056,7 @@ export const enUS = {
   "writing.export.chapter": "Export chapter as PDF",
   "writing.export.dialogTitle": "Export PDF",
   "writing.export.fileFilter": "PDF",
-  "writing.export.defaultName": "opalus-export",
+  "writing.export.defaultName": "virelai-export",
   "writing.export.failed":
     "Could not export PDF. Check the destination path and try again.",
   "writing.import.chooseFile": "Choose files…",

@@ -1,6 +1,6 @@
-# OPALUS — Third-party notices
+# Virelai — Third-party notices
 
-OPALUS application code is licensed under the **GNU GPL v3** (see [`LICENSE`](./LICENSE)).
+Virelai application code is licensed under the **GNU GPL v3** (see [`LICENSE`](./LICENSE)).
 Brand assets under [`assets/brand/`](./assets/brand/) remain proprietary identity marks (not GPL).
 This file lists **third-party open-source components** that may be included in builds.
 
@@ -17,7 +17,7 @@ Dual-licensed packages may be used under either listed option unless noted.
 - Prefer MIT / Apache-2.0 when choosing new dependencies.
 - Avoid GPL / AGPL dependencies in the distributed desktop binary.
 - MPL-2.0 components (if any) must remain available in source form as required by MPL.
-- PDF export may embed fonts installed on the user’s Windows machine; those fonts are **not** redistributed by OPALUS (see user docs / Limitations).
+- PDF export may embed fonts installed on the user’s Windows machine; those fonts are **not** redistributed by Virelai (see user docs / Limitations).
 
 ## npm (production)
 

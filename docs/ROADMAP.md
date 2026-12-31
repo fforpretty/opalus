@@ -1,11 +1,11 @@
-# OPALUS — Development Roadmap
+# Virelai — Development Roadmap
 
 **Version:** 0.4  
 **Status:** Phase 5–6 as before; Phase 7 Global Agent delivered through 7-I (7-A–7-D complete; 7-C Global Workspace implemented; 7-E read-only Runtime; 7-F Confirmed WRITE; 7-G Protected chapter editing; 7-H Dangerous operations; 7-I persisted Global Session). Streaming and true HTTP abort remain optional follow-ups under 7-I.
 
 ## Development Philosophy
 
-OPALUS will be developed incrementally.
+Virelai will be developed incrementally.
 
 The priority is to build a stable novel writing and knowledge workspace before introducing AI.
 
@@ -294,15 +294,15 @@ Tasks:
 - [ ] Write user documentation.
 - [ ] Prepare GitHub release.
 - [ ] Publish initial version.
-- [x] **Auto-update (ADR-044):** Tauri updater + OPALUS-Releases `latest.json`; launch prompt + Settings check; ed25519 only (no Authenticode).
+- [x] **Auto-update (ADR-044):** Tauri updater + GitHub Releases `latest.json`; launch prompt + Settings check; ed25519 only (no Authenticode).
 
 Deliverable:
 
-OPALUS 1.0 — A usable open-source novel writing and knowledge workspace.
+Virelai 1.0 — A usable open-source novel writing and knowledge workspace.
 
 ## Phase 7 — Global Agent Workspace & Agent
 
-**Goal:** AppShell **Global Agent** as the natural-language entry on every page; optional project binding for content Search/Ask; later AgentRuntime that can search, reason, and (with confirmation) operate through existing Rust Services—without making AI a prerequisite to use OPALUS.
+**Goal:** AppShell **Global Agent** as the natural-language entry on every page; optional project binding for content Search/Ask; later AgentRuntime that can search, reason, and (with confirmation) operate through existing Rust Services—without making AI a prerequisite to use Virelai.
 
 **Architecture lock:** ADR-028–031 (Phase 7-B; ADR-028/029 revised **7-C-B4** for Global Agent + optional project context). Ask path remains permanently read-only (ADR-025). Provider keys stay in OS store (ADR-024). No arbitrary SQL/FS from the model. No cross-project body search.
 

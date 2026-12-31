@@ -85,7 +85,7 @@ export function AccountSettingsSection() {
   }, []);
 
   // After the user leaves to confirm email in the browser, return to sign-in
-  // when OPALUS is focused again (email prefilled).
+  // when Virelai is focused again (email prefilled).
   useEffect(() => {
     if (mode !== "pendingVerification" || !pendingEmail) {
       return;

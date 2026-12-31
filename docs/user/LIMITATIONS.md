@@ -1,8 +1,8 @@
-# OPALUS —Current Limitations
+# Virelai —Current Limitations
 
 **Audience:** Early Access users and contributors.
 
-OPALUS **v0.7.8 Early Access** is an **open-source desktop writing and project knowledge application** for Windows (GPL-3.0-only). A Windows x64 installer (`OPALUS_0.7.8_x64-setup.exe`) is distributed from **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)**. This is **not** a finished commercial product: there is **no Authenticode code signing**, and **no promise of production-grade support**. Optional in-app updates verify packages with Tauri ed25519 signatures (ADR-044). Optional Google Drive backup uploads encrypted `.opbackup` packages only. **OPALUS does not provide real-time cloud sync**; you restore those packages when you choose—devices do not stay in sync automatically. Application source is licensed under GPL-3.0-only; see the repository [`LICENSE`](../../LICENSE).
+Virelai **v0.7.8 Early Access** is an **open-source desktop writing and project knowledge application** for Windows (GPL-3.0-only). A Windows x64 installer (`OPALUS_0.7.8_x64-setup.exe`) is distributed from **[GitHub Releases](https://github.com/fforpretty/virelai/releases)**. This is **not** a finished commercial product: there is **no Authenticode code signing**, and **no promise of production-grade support**. Optional in-app updates verify packages with Tauri ed25519 signatures (ADR-044). Optional Google Drive backup uploads encrypted `.opbackup` packages only. **Virelai does not provide real-time cloud sync**; you restore those packages when you choose—devices do not stay in sync automatically. Application source is licensed under GPL-3.0-only; see the repository [`LICENSE`](../../LICENSE).
 
 This document lists capabilities that are **out of scope or unfinished today**. Do not treat roadmap ideas elsewhere in the repository as shipped features.
 
@@ -10,10 +10,10 @@ This document lists capabilities that are **out of scope or unfinished today**. 
 
 ## Distribution and platforms
 
-- **Direct distribution only.** Installers and in-app updates come from **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases)** (linked from [opalus.ink](https://opalus.ink)). OPALUS is **not** listed on Microsoft Store, Steam, or other app stores in this release stage.
-- **Official installers are free.** Official Early Access binaries from OPALUS-Releases are free of charge. Redistribution of GPL-licensed copies must follow GPL-3.0 (see [`LICENSE`](../../LICENSE)). Third-party AI/cloud fees are separate.
+- **Direct distribution only.** Installers and in-app updates come from **[GitHub Releases](https://github.com/fforpretty/virelai)** (linked from [opalus.ink](https://opalus.ink)). Virelai is **not** listed on Microsoft Store, Steam, or other app stores in this release stage.
+- **Official installers are free.** Official Early Access binaries from GitHub Releases are free of charge. Redistribution of GPL-licensed copies must follow GPL-3.0 (see [`LICENSE`](../../LICENSE)). Third-party AI/cloud fees are separate.
 - **No Authenticode / EV code signing.** Windows SmartScreen may warn on first run of a setup EXE (including after an in-app update installs a new unsigned installer).
-- **In-app updates** (when the installed build includes the updater): check on startup (optional) or from Settings → About; download only after you confirm. Packages are verified with an ed25519 public key embedded in the app. Updates require network access to OPALUS-Releases.
+- **In-app updates** (when the installed build includes the updater): check on startup (optional) or from Settings → About; download only after you confirm. Packages are verified with an ed25519 public key embedded in the app. Updates require network access to GitHub Releases.
 - Builds **without** the updater plugin cannot self-update; install a containing release manually once.
 - **No MSI / MSIX** packages.
 - **No macOS or Linux** distribution packages in this release stage.
@@ -77,8 +77,8 @@ This document lists capabilities that are **out of scope or unfinished today**. 
 - Export lightly strips Markdown markers and wraps lines with an approximate character-width budget (not true glyph metrics or custom print CSS). This is not a full typesetting pipeline.
 - Standalone chapter illustrations referenced as `![…](opalus-media://…)` are **embedded** when the asset exists and decodes; missing or undecodable images become a short placeholder and do **not** fail the whole export. External/`http(s)` image URLs are not fetched.
 - Project export order is **front → body (independent chapters, then body volumes) → back**.
-- **OPALUS does not ship or redistribute fonts.** On Windows, export tries to **embed a font already installed** under `%WINDIR%\Fonts`, preferring candidates such as Microsoft YaHei (`msyh.ttf` / `msyhbd.ttf`), SimHei / SimFang / SimKai, Arial Unicode, Noto Sans SC, then Arial. If none load, the PDF falls back to builtin **Helvetica** and many CJK glyphs may be missing or blank.
-- Embedding a font that is already on your machine into a PDF you export does **not** make OPALUS a font redistributor. Font license terms from Microsoft / the font vendor still apply to your use of those fonts. Custom editor fonts you import for on-screen editing are **not** used for PDF export in this Early Access build.
+- **Virelai does not ship or redistribute fonts.** On Windows, export tries to **embed a font already installed** under `%WINDIR%\Fonts`, preferring candidates such as Microsoft YaHei (`msyh.ttf` / `msyhbd.ttf`), SimHei / SimFang / SimKai, Arial Unicode, Noto Sans SC, then Arial. If none load, the PDF falls back to builtin **Helvetica** and many CJK glyphs may be missing or blank.
+- Embedding a font that is already on your machine into a PDF you export does **not** make Virelai a font redistributor. Font license terms from Microsoft / the font vendor still apply to your use of those fonts. Custom editor fonts you import for on-screen editing are **not** used for PDF export in this Early Access build.
 
 ## Agent (docked multi-chat rail)
 
@@ -86,7 +86,7 @@ This document lists capabilities that are **out of scope or unfinished today**. 
 - Chapter / knowledge / 随记 / 简纲 context chips (up to three each) attach **saved** bodies only; they are **not** persisted across app restart and do **not** include unsaved drafts. There is no `@` mention grammar yet. Agent can list/read 随记 and 简纲 but cannot create/edit/delete them via tools.
 - Context for ask/search uses **persisted** project content only. **Unsaved editor drafts are not included.**
 - Streaming responses are **not** a finished product feature in this Early Access build.
-- Agent model features need a configured OpenAI-compatible provider. Remote providers require network access. OPALUS itself does not ship a local model runtime.
+- Agent model features need a configured OpenAI-compatible provider. Remote providers require network access. Virelai itself does not ship a local model runtime.
 - Related materials may be sent to **the provider URL you configured**. Treat that as leaving your machine when the endpoint is not loopback.
 - The Agent **auto-applies** WRITE changes (tags, knowledge, chapter bodies, staged imports) and shows a review strip so you can **undo** (persisted about 7 days). Chapter-body edits fail closed if the saved chapter changed underfoot. Attached chapters inject **text only** — body `opalus-media://` links are not decoded as pixels. You may **paste or attach up to 3 images** in the Agent composer for analysis (PNG / JPEG / WebP / GIF, ≤ 5 MiB each); those bytes go to your configured Provider and a copy is kept on the chat journal for transcript display/export (not chapter `media_assets` / project backup). The Agent still cannot upload or edit chapter illustrations. Vision requires a Provider/model that accepts image inputs.
 - **DANGER** deletes still require strong confirmation before execution and are not Agent-undoable afterward.

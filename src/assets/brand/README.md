@@ -1,6 +1,6 @@
-# OPALUS brand assets (app bundle)
+# Virelai brand assets (app bundle)
 
-Runtime / UI copies of the OPALUS mark and lockup.
+Runtime / UI copies of the Virelai mark and lockup.
 
 **Canonical provenance and usage rules:** [`assets/brand/README.md`](../../../assets/brand/README.md).
 
@@ -11,4 +11,4 @@ Runtime / UI copies of the OPALUS mark and lockup.
 | `opalus-mark-transparent.png` | Transparent background mark |
 | `opalus-lockup.jpg` / `opalus-lockup-ref.jpg` | Wordmark lockup references |
 
-Application source is GPL-3.0-only; these brand assets remain studio-reserved (not under the GPL). Do not redistribute outside official OPALUS packaging or use them as branding for non-official products. The name and marks are **not** registered trademarks at this time—see the canonical brand README for status and usage.
+Application source is GPL-3.0-only; these brand assets remain studio-reserved (not under the GPL). Do not redistribute outside official Virelai packaging or use them as branding for non-official products. The name and marks are **not** registered trademarks at this time—see the canonical brand README for status and usage.

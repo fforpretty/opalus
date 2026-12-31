@@ -1,16 +1,16 @@
-# OPALUS
+# Virelai
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
 **v0.7.8 Early Access** — an **open-source** (GPL-3.0) desktop writing and knowledge workspace for novelists and long-form writers.
 
-OPALUS is **not just a Markdown editor**. It brings **long-form writing**, **worldbuilding knowledge**, and **AI-assisted story play** into one Windows workbench—with your data local by default.
+Virelai is **not just a Markdown editor**. It brings **long-form writing**, **worldbuilding knowledge**, and **AI-assisted story play** into one Windows workbench—with your data local by default.
 
 <p align="center">
-  <img src="assets/brand/opalus-mark.png" alt="OPALUS mark" width="128" />
+  <img src="assets/brand/opalus-mark.png" alt="Virelai mark" width="128" />
 </p>
 
-**Site:** [opalus.ink](https://opalus.ink) · **Source:** [fforpretty/opalus](https://github.com/fforpretty/opalus) · **Downloads:** [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases/latest)
+**Site:** [opalus.ink](https://opalus.ink) · **Source:** [fforpretty/virelai](https://github.com/fforpretty/virelai) · **Downloads:** [GitHub Releases](https://github.com/fforpretty/virelai/releases/latest)
 
 ## What you get (v0.7.8)
 
@@ -23,7 +23,7 @@ OPALUS is **not just a Markdown editor**. It brings **long-form writing**, **wor
 | **Simulation** | Beta Roleplay with Knowledge cast (single / multi-character interaction) |
 | **Backup** | Local backup/restore, encrypted `.opbackup`, optional upload to **your** Google Drive |
 
-**Cloud sync:** OPALUS does **not** provide real-time cloud sync. You may save encrypted backup packages to your own Google Drive and restore them when you need to. Devices do **not** stay in sync automatically.
+**Cloud sync:** Virelai does **not** provide real-time cloud sync. You may save encrypted backup packages to your own Google Drive and restore them when you need to. Devices do **not** stay in sync automatically.
 
 ## Product previews
 
@@ -41,11 +41,11 @@ Illustrative UI layouts (Cream Gallery). Real window chrome may differ slightly;
 
 ## Status (Early Access)
 
-- **OPALUS v0.7.8 Early Access** for **Windows x64**
-- Installer: **`OPALUS_0.7.8_x64-setup.exe`** from **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)** (also linked from [opalus.ink](https://opalus.ink))
+- **Virelai v0.7.8 Early Access** for **Windows x64**
+- Installer (current published asset name): **`OPALUS_0.7.8_x64-setup.exe`** from **[GitHub Releases](https://github.com/fforpretty/virelai/releases)** (also linked from [opalus.ink](https://opalus.ink)). Builds after the Virelai rebrand produce `Virelai_<ver>_x64-setup.exe`.
 - **Direct distribution only** — not listed on Microsoft Store or other app stores
 - **No Authenticode code signing** yet — Windows SmartScreen may warn on first run
-- **In-app updates** via OPALUS-Releases (`latest.json`, ed25519-verified)
+- **In-app updates** via GitHub Releases (`latest.json`, ed25519-verified)
 - **Optional** account identity in Settings (not required for local writing)
 - Core **Writing** and **Knowledge** work **offline**
 - **Agent** / Simulation need a configured AI provider (and network when that provider is remote)
@@ -100,7 +100,7 @@ Known gaps: [`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md).
 
 ## Install (Windows x64)
 
-1. Open **[OPALUS-Releases latest](https://github.com/fforpretty/OPALUS-Releases/releases/latest)** (or the **v0.7.8** Release).
+1. Open **[GitHub Releases latest](https://github.com/fforpretty/virelai/releases/latest)** (or the **v0.7.8** Release).
 2. Download **`OPALUS_0.7.8_x64-setup.exe`**.
 3. Run the installer. If **SmartScreen** appears, choose **More info** → **Run anyway** only if you trust this official Release.
 4. First launch creates the local database under `%APPDATA%\com.opalus.app\`.
@@ -147,7 +147,7 @@ Full list: [`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md).
 
 ## Product manifesto
 
-Internal product brake pad — what OPALUS **will not** become: [`docs/PRODUCT_MANIFESTO.md`](docs/PRODUCT_MANIFESTO.md).
+Internal product brake pad — what Virelai **will not** become: [`docs/PRODUCT_MANIFESTO.md`](docs/PRODUCT_MANIFESTO.md).
 
 ## User docs
 
@@ -160,7 +160,7 @@ Internal product brake pad — what OPALUS **will not** become: [`docs/PRODUCT_M
 
 ## Build from source
 
-Anyone can build OPALUS from this repository. See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
+Anyone can build Virelai from this repository. See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
 
 **Stack:** React + TypeScript (Vite) · Tauri 2 + Rust + SQLite.
 
@@ -192,14 +192,14 @@ Rust tests: `cargo test --lib` from `src-tauri/`.
 
 ## Bug reports and feedback
 
-- **Bugs / Early Access feedback:** use **[OPALUS-Releases Issues](https://github.com/fforpretty/OPALUS-Releases/issues)** or this repository’s Issues. Include OPALUS version, Windows version, and redacted steps. Do **not** attach API keys or private manuscripts.
+- **Bugs / Early Access feedback:** use **[GitHub Issues](https://github.com/fforpretty/virelai/issues)** or this repository’s Issues. Include Virelai version, Windows version, and redacted steps. Do **not** attach API keys or private manuscripts.
 - **Security-sensitive reports:** contact the maintainers privately; never post live credentials.
 - **Contributions:** pull requests are welcome under [CONTRIBUTING.md](CONTRIBUTING.md). By contributing you agree your changes are licensed under GPL-3.0-only.
 
 ## License
 
-OPALUS application source code is licensed under the **GNU General Public License v3.0 only** — see [LICENSE](LICENSE).
+Virelai application source code is licensed under the **GNU General Public License v3.0 only** — see [LICENSE](LICENSE).
 
-Official Early Access installers from [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases) remain **free of charge**. Optional third-party AI/cloud fees are yours. Redistribution of GPL-licensed copies must follow GPL-3.0.
+Official Early Access installers from [GitHub Releases](https://github.com/fforpretty/virelai/releases) remain **free of charge**. Optional third-party AI/cloud fees are yours. Redistribution of GPL-licensed copies must follow GPL-3.0.
 
 Third-party open-source components used in builds are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) (regenerate with `npm run licenses:notices`). Brand assets under [`assets/brand/`](assets/brand/) (product name and marks) remain studio-reserved identity and are **not** licensed for trademark-style use on non-official products—see that folder’s README. The name and marks are **not** registered trademarks at this time.

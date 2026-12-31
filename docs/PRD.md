@@ -1,4 +1,4 @@
-# OPALUS — Product Requirements Document
+# Virelai — Product Requirements Document
 
 **Version:** 0.3  
 **Status:** Phase 5 Ask delivered; Phase 7 Global Agent direction (ADR-028–031; 7-C-B4)  
@@ -6,11 +6,11 @@
 
 ## 1. Product Overview
 
-OPALUS is an open-source desktop writing and knowledge management application designed primarily for novelists and long-form writers.
+Virelai is an open-source desktop writing and knowledge management application designed primarily for novelists and long-form writers.
 
 It provides a unified workspace for managing writing projects, organizing chapters, maintaining worldbuilding knowledge, and connecting written content with structured reference materials.
 
-OPALUS aims to become a personal writing and knowledge workspace rather than a simple text editor or AI story generator.
+Virelai aims to become a personal writing and knowledge workspace rather than a simple text editor or AI story generator.
 
 The initial MVP is a **novel writing workspace plus a project knowledge base**. Tabletop RPG campaign management, timelines, and similar adjacent workflows are out of MVP scope.
 
@@ -108,7 +108,7 @@ These relationships provide context for future AI features and help writers main
 
 ### 3.4 AI Assistant
 
-AI is a **writing-assist / project operator** capability for managing and understanding the user's own creative materials. It is **not** an unattended novel-writing agent and **not** a prerequisite for using OPALUS’s local writing and knowledge tools.
+AI is a **writing-assist / project operator** capability for managing and understanding the user's own creative materials. It is **not** an unattended novel-writing agent and **not** a prerequisite for using Virelai’s local writing and knowledge tools.
 
 Core requirements (product direction):
 

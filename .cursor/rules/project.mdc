@@ -3,8 +3,11 @@ alwaysApply: true
 ---
 # Project
 
-Build a desktop writing and knowledge management
-application for individual writers.
+Build **Virelai** (formerly OPALUS), a desktop writing and knowledge
+management application for individual writers.
+
+Technical identity for upgrades stays `com.opalus.app` (AppData, keyring,
+DB filename). Do not rename those without an approved migration.
 
 # Core Modules
 - Writing Management

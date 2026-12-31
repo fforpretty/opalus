@@ -1,16 +1,16 @@
-# OPALUS
+# Virelai
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
 **v0.7.8 Early Access** — 面向小说与长文作者的**开源**（GPL-3.0）桌面写作与知识工作台。
 
-OPALUS **不只是 Markdown 编辑器**。它把**长篇写作、世界观知识管理**与**AI 故事演绎**放在同一张 Windows 工作台上——数据默认留在你的电脑上。
+Virelai **不只是 Markdown 编辑器**。它把**长篇写作、世界观知识管理**与**AI 故事演绎**放在同一张 Windows 工作台上——数据默认留在你的电脑上。
 
 <p align="center">
-  <img src="assets/brand/opalus-mark.png" alt="OPALUS 标志" width="128" />
+  <img src="assets/brand/opalus-mark.png" alt="Virelai 标志" width="128" />
 </p>
 
-**官网：** [opalus.ink](https://opalus.ink) · **源码：** [fforpretty/opalus](https://github.com/fforpretty/opalus) · **下载：** [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases/latest)
+**官网：** [opalus.ink](https://opalus.ink) · **源码：** [fforpretty/virelai](https://github.com/fforpretty/virelai) · **下载：** [GitHub Releases](https://github.com/fforpretty/virelai/releases/latest)
 
 ## 你能得到什么（v0.7.8）
 
@@ -23,7 +23,7 @@ OPALUS **不只是 Markdown 编辑器**。它把**长篇写作、世界观知识
 | **Simulation · 演绎** | Beta：基于知识库选角的角色扮演（单角色 / 多角色互动） |
 | **Backup · 备份** | 本机备份/恢复、加密 `.opbackup`，可选上传到**你自己的** Google Drive |
 
-**关于云：** **OPALUS 不提供实时云同步。** 你可以选择将加密备份包保存到自己的 Google Drive，并在需要时恢复。多台设备之间**不会**自动保持同步。
+**关于云：** **Virelai 不提供实时云同步。** 你可以选择将加密备份包保存到自己的 Google Drive，并在需要时恢复。多台设备之间**不会**自动保持同步。
 
 ## 产品界面示意
 
@@ -41,11 +41,11 @@ Cream Gallery 风格的界面布局示意。真实窗口细节可能略有差异
 
 ## 状态（Early Access）
 
-- **OPALUS v0.7.8 Early Access**，面向 **Windows x64**
-- 安装包：`OPALUS_0.7.8_x64-setup.exe`（请从 **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)** 下载；官网 [opalus.ink](https://opalus.ink) 亦提供入口）
+- **Virelai v0.7.8 Early Access**，面向 **Windows x64**
+- 安装包（当前已发布资源文件名）：`OPALUS_0.7.8_x64-setup.exe`（请从 **[GitHub Releases](https://github.com/fforpretty/virelai/releases)** 下载；官网 [opalus.ink](https://opalus.ink) 亦提供入口）。更名后的新构建产物为 `Virelai_<ver>_x64-setup.exe`。
 - **仅直接分发** — 不上架 Microsoft Store 或其他应用商店
 - **尚无 Authenticode 代码签名** — 首次运行可能触发 Windows SmartScreen
-- **应用内更新**经 OPALUS-Releases（`latest.json` + ed25519 校验）
+- **应用内更新**经 GitHub Releases（`latest.json` + ed25519 校验）
 - 设置中提供**可选**账号身份（本地写作不强制登录）
 - 核心 **写作** 与 **知识库** 可 **离线** 使用
 - **Agent** / 演绎需配置模型服务（远程服务还需网络）
@@ -100,7 +100,7 @@ Cream Gallery 风格的界面布局示意。真实窗口细节可能略有差异
 
 ## 安装（Windows x64）
 
-1. 打开 **[OPALUS-Releases 最新版](https://github.com/fforpretty/OPALUS-Releases/releases/latest)**（或 **v0.7.8** Release）。
+1. 打开 **[GitHub Releases 最新版](https://github.com/fforpretty/virelai/releases/latest)**（或 **v0.7.8** Release）。
 2. 下载 **`OPALUS_0.7.8_x64-setup.exe`**。
 3. 运行安装程序。若出现 **SmartScreen**，仅在确认来自官方 Release 时选择 **更多信息** → **仍要运行**。
 4. 首次启动会在 `%APPDATA%\com.opalus.app\` 下创建本地数据库。
@@ -147,7 +147,7 @@ Cream Gallery 风格的界面布局示意。真实窗口细节可能略有差异
 
 ## 产品宣言
 
-内部原则（刹车片）— OPALUS **绝不做什么**：[`docs/PRODUCT_MANIFESTO.md`](docs/PRODUCT_MANIFESTO.md)。
+内部原则（刹车片）— Virelai **绝不做什么**：[`docs/PRODUCT_MANIFESTO.md`](docs/PRODUCT_MANIFESTO.md)。
 
 ## 用户文档
 
@@ -160,7 +160,7 @@ Cream Gallery 风格的界面布局示意。真实窗口细节可能略有差异
 
 ## 从源码构建
 
-任何人都可以从本仓库构建 OPALUS。贡献指南见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+任何人都可以从本仓库构建 Virelai。贡献指南见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 **技术栈：** React + TypeScript（Vite）· Tauri 2 + Rust + SQLite。
 
@@ -192,14 +192,14 @@ Rust 测试：在 `src-tauri/` 下执行 `cargo test --lib`。
 
 ## 缺陷与反馈
 
-- **缺陷 / Early Access 反馈：** 请使用 **[OPALUS-Releases Issues](https://github.com/fforpretty/OPALUS-Releases/issues)** 或本仓库 Issues。请写明 OPALUS 版本、Windows 版本与可复现步骤（脱敏）。**不要**附带 API Key 或私密书稿。
+- **缺陷 / Early Access 反馈：** 请使用 **[GitHub Issues](https://github.com/fforpretty/virelai/issues)** 或本仓库 Issues。请写明 Virelai 版本、Windows 版本与可复现步骤（脱敏）。**不要**附带 API Key 或私密书稿。
 - **安全相关：** 请私下联系维护者；切勿公开真实凭据。
 - **贡献：** 欢迎按 [CONTRIBUTING.md](CONTRIBUTING.md) 提交 PR。贡献即表示同意以 GPL-3.0-only 授权你的改动。
 
 ## 许可证
 
-OPALUS **应用源码**以 **GNU General Public License v3.0 only** 授权 — 见 [LICENSE](LICENSE)。
+Virelai **应用源码**以 **GNU General Public License v3.0 only** 授权 — 见 [LICENSE](LICENSE)。
 
-官方渠道（[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)）的 Early Access 安装包仍**免费提供**。你自行接入的 AI / 云服务费用与 OPALUS 无关。按 GPL-3.0 再分发须遵守该许可证。
+官方渠道（[GitHub Releases](https://github.com/fforpretty/virelai/releases)）的 Early Access 安装包仍**免费提供**。你自行接入的 AI / 云服务费用与 Virelai 无关。按 GPL-3.0 再分发须遵守该许可证。
 
 构建中使用的第三方开源组件清单见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)（可用 `npm run licenses:notices` 重新生成）。[`assets/brand/`](assets/brand/) 下品牌名与标志仍由工作室保留专有使用权，**不得**用于非官方产品的商标式使用——详见该目录 README。名称与标志**目前未注册商标**。

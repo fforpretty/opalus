@@ -1,11 +1,11 @@
-# OPALUS — Software Architecture
+# Virelai — Software Architecture
 
 **Version:** 0.3  
 **Status:** Phase 5 Ask retained; Phase 7 Global Agent implemented through 7-I (Runtime, Proposals/confirmation, protected chapter editing, danger ops, persisted Global Session) per ADR-028–031
 
 ## 1. Architecture Overview
 
-OPALUS uses a desktop architecture with a local SQLite database and replaceable AI providers.
+Virelai uses a desktop architecture with a local SQLite database and replaceable AI providers.
 
 The application separates the user interface, business logic, data access, and AI integration into independent layers.
 

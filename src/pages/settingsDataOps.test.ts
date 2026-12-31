@@ -82,14 +82,14 @@ describe("formatDataOpError", () => {
       new AppError("RESTORE_VALIDATION_FAILED", SENSITIVE_MESSAGE),
       "restore",
     );
-    expect(validation).toContain("not a valid or compatible OPALUS backup");
+    expect(validation).toContain("not a valid or compatible Virelai backup");
     expectNoSensitiveLeak(validation);
 
     const validationAlias = formatDataOpError(
       new AppError("VALIDATION", SENSITIVE_MESSAGE),
       "restore",
     );
-    expect(validationAlias).toContain("not a valid or compatible OPALUS backup");
+    expect(validationAlias).toContain("not a valid or compatible Virelai backup");
     expectNoSensitiveLeak(validationAlias);
 
     const aborted = formatDataOpError(

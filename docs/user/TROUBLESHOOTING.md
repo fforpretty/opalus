@@ -1,4 +1,4 @@
-# OPALUS —Troubleshooting
+# Virelai —Troubleshooting
 
 **Audience:** Early Access users and contributors.
 
@@ -52,7 +52,7 @@ Related reading: [`USER_GUIDE.md`](./USER_GUIDE.md), [`LIMITATIONS.md`](./LIMITA
 ### What to check
 
 1. **WebView2 Runtime** —without it, the UI cannot load.
-2. **App data directory permissions** —OPALUS opens  
+2. **App data directory permissions** —Virelai opens  
    `%APPDATA%\com.opalus.app\opalus.sqlite`  
    (identifier `com.opalus.app`). Fix ACL / profile issues; do not delete an unknown database that may contain work.
 3. **Logs** —typically `%LOCALAPPDATA%\com.opalus.app\logs\` (base name `opalus`). Logger install is soft: if logging cannot start, the app may still attempt to run.
@@ -99,18 +99,18 @@ All of these operations live under **Settings → Data**.
 - Parent folder must exist and be writable.
 - Disk full, permission denied, or volumes that cannot complete the backup publish step (including some FAT/exFAT/network locations) can fail with I/O or database-oriented messages. Your **live** workspace should remain unchanged when backup fails as designed.
 - Prefer a local NTFS folder you control.
-- If the UI says the database is **unavailable**, finish or recover from any restore issue first, or restart OPALUS after the DB is healthy again.
+- If the UI says the database is **unavailable**, finish or recover from any restore issue first, or restart Virelai after the DB is healthy again.
 
 ### Restore: validation failed
 
-Messages along the lines of “not a valid or compatible OPALUS backup—mean the selected file was rejected **before** replacing the live database. Pick another backup or keep using the current DB.
+Messages along the lines of “not a valid or compatible Virelai backup—mean the selected file was rejected **before** replacing the live database. Pick another backup or keep using the current DB.
 
 ### Restore outcomes (known codes)
 
 | Situation (UI meaning) | Practical takeaway |
 |------------------------|--------------------|
 | **RESTORE_ABORTED** (or equivalent “did not finish—original not replaced— | Live DB should still be the original; safe to continue after reading the message. |
-| **RESTORE_ROLLED_BACK** | Switch may have started, but OPALUS rolled back to the original DB; workspace should be usable again. |
+| **RESTORE_ROLLED_BACK** | Switch may have started, but Virelai rolled back to the original DB; workspace should be usable again. |
 | **DATABASE_UNAVAILABLE** after restore | Automatic recovery failed. **Do not** close/retry blindly. Keep all backups. Do **not** assume data was restored safely. |
 | Generic **IO** / **DATABASE** during restore | If the app still opens normally, the original may be intact; otherwise keep backups and seek careful recovery help. |
 
@@ -137,7 +137,7 @@ There is **no** separate Ask AI or Search header dialog. Model Q&A, project sear
 - **CREDENTIAL_INVALID** —key rejected (empty, too long, or invalid for the store).
 - **CREDENTIAL_FAILED** —store operation failed; retry or inspect Credential Manager.
 
-You can **Clear key** from Settings when a key is saved. Uninstall does **not** reliably remove credentials (see §6). Service name used by OPALUS: `com.opalus.app.ai-provider`.
+You can **Clear key** from Settings when a key is saved. Uninstall does **not** reliably remove credentials (see §6). Service name used by Virelai: `com.opalus.app.ai-provider`.
 
 ### Network, TLS, timeout, HTTP, protocol
 

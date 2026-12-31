@@ -1,4 +1,6 @@
-# OPALUS — Architecture Decisions
+# Virelai — Architecture Decisions
+
+(Product brand **Virelai**; technical id `com.opalus.app` retained — ADR-048.)
 
 **Version:** 0.4  
 **Status:** Through Phase 5.4 (AI MVP Q&A); Phase 7 Agent ADRs (028–031); ADR-028/029 revised 7-C-B4 (Global Agent); UI contract ADR-027; ADR-033 chapter attach; open-source GPL-3.0 ADR-047 (supersedes proprietary ADR-040); auto-update ADR-044; chapter body illustrations ADR-046
@@ -1006,7 +1008,7 @@ A Proposal is a **user-visible intent to mutate**, not a mutation — used for D
 **Decision:**
 
 1. Use **Tauri 2** `tauri-plugin-updater` + `tauri-plugin-process` for Windows NSIS updates. Update packages are verified with **ed25519** signatures (`pubkey` in `tauri.conf.json`). Private signing keys **never** enter the application repository.
-2. Update metadata is a **static** `latest.json` on **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases)** (`…/releases/latest/download/latest.json`). No custom update server in MVP.
+2. Update metadata is a **static** `latest.json` on **[fforpretty/virelai Releases](https://github.com/fforpretty/virelai/releases)** (`…/releases/latest/download/latest.json`). No custom update server in MVP.
 3. **UX:** On launch (if the user preference allows), check for updates after the UI is ready. If a newer version exists, **prompt** with version + notes. Download and install **only after** the user confirms. Windows `installMode` is **`passive`**, then **relaunch**. Settings → About offers a manual check and a “check on startup” toggle (localStorage; default on).
 4. **Authenticode / EV code signing** is **out of scope** for this ADR. SmartScreen warnings may still appear on first install of a new setup EXE. Updater signature verification is independent of Authenticode.
 5. Builds that ship the updater must set `bundle.createUpdaterArtifacts: true` and sign with `TAURI_SIGNING_PRIVATE_KEY` (see `docs/ops/release_updater.md`). Clients without the updater plugin must install a containing build manually once before in-app updates work.
@@ -1057,11 +1059,29 @@ A Proposal is a **user-visible intent to mutate**, not a mutation — used for D
 
 1. OPALUS application source is licensed under the **GNU General Public License version 3 only** (`GPL-3.0-only`). See repository root [`LICENSE`](../LICENSE).
 2. The source repository is intended to be **public**. Community contributions are welcome under the same GPL-3.0 terms; see [`CONTRIBUTING.md`](../CONTRIBUTING.md).
-3. Public binary distribution remains **direct**: installers, updater manifests, and release notes via **OPALUS-Releases** (or equivalent) and [opalus.ink](https://opalus.ink). App-store listing stays out of scope unless a future ADR revises this.
+3. Public binary distribution remains **direct**: installers, updater manifests, and release notes via **[`fforpretty/virelai` GitHub Releases](https://github.com/fforpretty/virelai/releases)** and [opalus.ink](https://opalus.ink). App-store listing stays out of scope unless a future ADR revises this.
 4. Official Early Access installers may still be offered **free of charge**. GPL-3.0 nevertheless permits others to redistribute (including for a fee) when they comply with the GPL; do not document a “no resale of the software” ban.
 5. Product name and marks under [`assets/brand/`](../assets/brand/) are **proprietary identity assets** and are **not** licensed under the GPL. Docs and UI must not use **®** for OPALUS branding while marks remain unregistered. Third-party forks must not present themselves as official OPALUS builds using those marks without permission.
 6. Third-party OSS used in builds stays attributed in [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) (`npm run licenses:notices`). `package.json` uses `"license": "GPL-3.0-only"`; Cargo package uses `license = "GPL-3.0-only"` (crates.io publish may remain `false`).
 7. Settings → About, README License sections, and site footers state GPL-3.0, copyright holder, and the brand reservation—not closed-source language.
 
 **Why:** Open collaboration and inspectable local-first software align with the product’s user-owned data story. GPL-3.0 keeps derivatives share-alike. Separating brand rights prevents trademark-style confusion while the code is free.
+
+---
+
+## ADR-048 — Product brand rename OPALUS → Virelai
+
+**Status:** Accepted (2026-12-31).
+
+**Decision:**
+
+1. **User-facing product name** is **Virelai** (UI, `productName`, installer display name, docs, site copy, About).
+2. **Technical identity stays** for upgrade safety: Tauri `identifier` `com.opalus.app`, `%APPDATA%\com.opalus.app\opalus.sqlite`, keyring services `com.opalus.app.*`, session tombstone `opalus_session`, media scheme `opalus-media://`, encrypted backup extension `.opbackup` / magic `OPBK`, Drive appProperty `opalus_backup` and folder name `OPALUS Backups`.
+3. **Domain** [opalus.ink](https://opalus.ink) is **kept** (site content brands as Virelai).
+4. **Canonical GitHub repository** is [`fforpretty/virelai`](https://github.com/fforpretty/virelai) (renamed from `opalus`). Source, Issues, and **GitHub Releases** (installers + `latest.json`) all live in this one repo. The former separate `OPALUS-Releases` distribution repo is **retired** and no longer used for new publishes.
+5. Updater endpoint: `https://github.com/fforpretty/virelai/releases/latest/download/latest.json`. Feedback: `…/virelai/issues/new`. Field clients that still point at the old Releases repo need a build that updates the endpoint (or a temporary redirect/mirror while those builds age out).
+6. **Copyright** line remains **深圳市盐田区蛋白石软件开发工作室**.
+7. New NSIS artifacts use `Virelai_<ver>_x64-setup.exe`; already-published `OPALUS_*` assets remain valid historical downloads until superseded.
+
+**Why:** Rebrand without orphaning user data, credentials, chapter media URIs, or cloud backups; simplify distribution onto the public source repository.
 

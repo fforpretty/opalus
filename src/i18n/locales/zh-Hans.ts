@@ -8,17 +8,17 @@ export const zhHans: Record<MessageKey, string> = {
     "无法开始备份。请选择一个尚不存在的新文件，并确认它所在的文件夹已存在。",
   "errors.backup.io": "备份没能写入目标位置。请检查磁盘空间和文件夹权限后再试。",
   "errors.backup.database": "复制数据时备份失败，你的当前内容没有被改动。请重试，或换个保存位置。",
-  "errors.backup.databaseUnavailable": "数据暂时不可用，无法备份。请重启 OPALUS 后再试。",
+  "errors.backup.databaseUnavailable": "数据暂时不可用，无法备份。请重启 Virelai 后再试。",
 
-  "errors.restore.validation": "无法开始恢复。所选文件不是有效的 OPALUS 备份。",
+  "errors.restore.validation": "无法开始恢复。所选文件不是有效的 Virelai 备份。",
   "errors.restore.aborted": "恢复没有完成，原有数据未被替换，应该还能正常使用。",
-  "errors.restore.rolledBack": "恢复中途失败，但 OPALUS 已自动还原到之前的数据，可以继续使用。",
+  "errors.restore.rolledBack": "恢复中途失败，但 Virelai 已自动还原到之前的数据，可以继续使用。",
   "errors.restore.databaseUnavailable":
-    "恢复失败，且没能自动还原数据。请不要关闭或反复重试 OPALUS，保留好备份文件并寻求帮助。",
+    "恢复失败，且没能自动还原数据。请不要关闭或反复重试 Virelai，保留好备份文件并寻求帮助。",
   "errors.restore.io":
-    "恢复因为文件读写问题失败了。如果 OPALUS 还能正常打开，说明原数据大概率没被替换；否则请保留备份并寻求帮助。",
+    "恢复因为文件读写问题失败了。如果 Virelai 还能正常打开，说明原数据大概率没被替换；否则请保留备份并寻求帮助。",
   "errors.restore.database":
-    "恢复因为数据问题失败了。如果 OPALUS 还能正常打开，说明原数据大概率没被替换；否则请保留备份并寻求帮助。",
+    "恢复因为数据问题失败了。如果 Virelai 还能正常打开，说明原数据大概率没被替换；否则请保留备份并寻求帮助。",
 
   "errors.encryptedBackup.validation":
     "无法开始加密备份。请选择一个尚不存在的 .opbackup 文件名，并使用至少 8 个字符的密码。",
@@ -27,9 +27,9 @@ export const zhHans: Record<MessageKey, string> = {
   "errors.encryptedBackup.database":
     "复制数据时加密备份失败，你的当前内容没有被改动。请重试，或换个保存位置。",
   "errors.encryptedBackup.databaseUnavailable":
-    "数据暂时不可用，无法进行加密备份。请重启 OPALUS 后再试。",
+    "数据暂时不可用，无法进行加密备份。请重启 Virelai 后再试。",
   "errors.encryptedBackup.packageInvalid":
-    "所选文件不是有效或受支持的 OPALUS 加密备份。当前数据未被改动。",
+    "所选文件不是有效或受支持的 Virelai 加密备份。当前数据未被改动。",
   "errors.encryptedBackup.decryptFailed":
     "备份密码不正确，或文件已损坏。当前数据未被改动。",
 
@@ -113,7 +113,7 @@ export const zhHans: Record<MessageKey, string> = {
     "验证码无效或已过期。请重新获取后再试。",
 
   "settings.data.restoreConfirm":
-    "恢复将用所选备份替换当前本地数据库。切换前 OPALUS 会创建当前数据库的安全副本。若不确定，请先备份当前数据。是否继续？",
+    "恢复将用所选备份替换当前本地数据库。切换前 Virelai 会创建当前数据库的安全副本。若不确定，请先备份当前数据。是否继续？",
   "settings.data.restoreSuccess": "恢复成功。",
   "settings.data.backupSuccess": "备份成功。",
   "settings.data.title": "数据",
@@ -122,7 +122,7 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.data.local.hint":
     "将数据另存为文件，或从已有备份恢复。主题与语言等设置不包含在内。",
   "settings.data.files.title": "数据文件夹",
-  "settings.data.files.hint": "打开 OPALUS 存放本机数据的文件夹。",
+  "settings.data.files.hint": "打开 Virelai 存放本机数据的文件夹。",
   "settings.data.backup": "备份",
   "settings.data.restore": "恢复",
   "settings.data.idle": "还没有进行备份或恢复。",
@@ -139,7 +139,7 @@ export const zhHans: Record<MessageKey, string> = {
     "带密码保护的备份文件。丢失密码后无法恢复。",
   "settings.data.encrypted.export": "导出",
   "settings.data.encrypted.import": "恢复",
-  "settings.data.encrypted.filter": "OPALUS 加密备份",
+  "settings.data.encrypted.filter": "Virelai 加密备份",
   "settings.data.encrypted.exportDialogTitle": "导出加密备份",
   "settings.data.encrypted.importDialogTitle": "恢复加密备份",
   "settings.data.encrypted.exportPasswordTitle": "设置备份密码",
@@ -149,7 +149,7 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.data.encrypted.importPasswordNote":
     "请输入创建此加密备份时使用的密码。",
   "settings.data.encrypted.passwordLossWarning":
-    "如果丢失此密码，加密备份将无法恢复。OPALUS 不会保存你的密码副本。",
+    "如果丢失此密码，加密备份将无法恢复。Virelai 不会保存你的密码副本。",
   "settings.data.encrypted.password": "备份密码",
   "settings.data.encrypted.passwordConfirm": "确认密码",
   "settings.data.encrypted.passwordTooShort": "备份密码至少需要 8 个字符。",
@@ -163,10 +163,10 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.data.encrypted.exportSuccess":
     "加密备份已保存（{sizeMb} MB）。",
   "settings.data.encrypted.restoreConfirm":
-    "恢复将解密所选 .opbackup 并替换当前本地数据库。切换前 OPALUS 会创建安全副本。若不确定，请先备份当前数据。是否继续？",
+    "恢复将解密所选 .opbackup 并替换当前本地数据库。切换前 Virelai 会创建安全副本。若不确定，请先备份当前数据。是否继续？",
 
   "errors.cloudBackup.accountRequired":
-    "请先登录 OPALUS 账号后再使用云备份。本地备份无需登录仍可使用。",
+    "请先登录 Virelai 账号后再使用云备份。本地备份无需登录仍可使用。",
   "errors.cloudBackup.googleNotConfigured":
     "当前版本未启用 Google Drive 云备份。",
   "errors.cloudBackup.googleAuthRequired":
@@ -192,7 +192,7 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.data.cloud.sectionTitle": "云备份",
   "settings.data.cloud.rowLabel": "Google Drive",
   "settings.data.cloud.sectionNote":
-    "将加密备份上传到你自己的网盘。需要 OPALUS 账号并完成 Google 授权。",
+    "将加密备份上传到你自己的网盘。需要 Virelai 账号并完成 Google 授权。",
   "settings.data.cloud.loading": "正在读取云备份状态…",
   "settings.data.cloud.signInRequired":
     "请先在「设置 → 账号」登录。本地备份无需登录仍可使用。",
@@ -215,11 +215,11 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.data.cloud.emptyList": "还没有云备份。",
   "settings.data.cloud.restore": "恢复",
   "settings.data.cloud.restoreConfirm":
-    "下载并恢复此加密云备份？这将替换当前本地数据库。切换前 OPALUS 会创建安全副本。",
+    "下载并恢复此加密云备份？这将替换当前本地数据库。切换前 Virelai 会创建安全副本。",
   "settings.data.cloud.delete": "删除",
   "settings.data.cloud.deleteTitle": "删除云备份",
   "settings.data.cloud.deleteConfirm":
-    "从 Google Drive 删除此备份？此操作无法在 OPALUS 中撤销。",
+    "从 Google Drive 删除此备份？此操作无法在 Virelai 中撤销。",
   "settings.data.cloud.deleteSuccess": "云备份已删除。",
 
   "settings.appearance.title": "外观",
@@ -302,7 +302,7 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.account.working": "处理中…",
   "settings.account.notConfigured":
     "当前版本暂不可用账号登录。本地写作仍可照常使用。",
-  "settings.account.access.label": "OPALUS 账号",
+  "settings.account.access.label": "Virelai 账号",
   "settings.account.signedOut.note":
     "登录后可使用云备份等可选功能。项目与知识库仍保存在本机。",
   "settings.account.profile.label": "资料",
@@ -340,7 +340,7 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.account.signUp.successSignedIn": "账号已创建并登录。",
   "settings.account.pending.title": "请验证邮箱",
   "settings.account.pending.body":
-    "我们已向 {email} 发送确认链接。请在浏览器中打开完成验证；返回 OPALUS 后即可登录。",
+    "我们已向 {email} 发送确认链接。请在浏览器中打开完成验证；返回 Virelai 后即可登录。",
   "settings.account.pending.smtpNote":
     "若长时间未收到邮件，可尝试重新发送。",
   "settings.account.pending.resend": "重新发送",
@@ -352,7 +352,7 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.account.forgot.action": "忘记密码？",
   "settings.account.forgot.title": "重置密码",
   "settings.account.forgot.body":
-    "输入邮箱后，我们将发送可在 OPALUS 内填写的验证码。",
+    "输入邮箱后，我们将发送可在 Virelai 内填写的验证码。",
   "settings.account.forgot.submit": "发送验证码",
   "settings.account.forgot.sent":
     "若该邮箱可接收邮件，重置验证码已发送。请在验证码一栏填写。",
@@ -404,8 +404,8 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.window.minimizeOnClose": "关闭时收到托盘",
   "settings.window.minimizeOnCloseHint":
     "开启后，点 × 会收到系统托盘。要退出：关掉本开关后再次关闭窗口，或右键托盘选择退出。",
-  "tray.menu.show": "显示 OPALUS",
-  "tray.menu.quit": "退出 OPALUS",
+  "tray.menu.show": "显示 Virelai",
+  "tray.menu.quit": "退出 Virelai",
 
   "settings.workspace.title": "工作区",
   "settings.workspace.description": "打开写作 / 知识库 / 演绎时默认显示的栏目。",
@@ -500,7 +500,7 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.ai.enabled": "已启用",
   "settings.ai.disabled": "已禁用",
   "settings.ai.deleteProviderConfirm":
-    "删除此 AI 服务商配置？OPALUS 也会尝试从系统凭据存储中移除其 API 密钥。此操作无法撤销。",
+    "删除此 AI 服务商配置？Virelai 也会尝试从系统凭据存储中移除其 API 密钥。此操作无法撤销。",
   "settings.ai.clearApiKeyConfirm":
     "清除此服务商已保存的 API 密钥？配置将保留，但在设置新密钥前 AI 请求会失败。",
 
@@ -512,10 +512,10 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.about.focusValue": "小说写作与知识工作区",
   "settings.about.legal.title": "许可",
   "settings.about.legal.body":
-    "OPALUS 应用源码以 GPL-3.0-only 授权。© 2026 深圳市盐田区蛋白石软件开发工作室。官方 Early Access 安装包仍免费提供。自行接入的 AI / 云服务费用另计。产品名与标志由工作室保留，不得用于非官方产品的商标式使用。详见源码仓库 LICENSE 与 THIRD_PARTY_NOTICES.md。",
+    "Virelai 应用源码以 GPL-3.0-only 授权。© 2026 深圳市盐田区蛋白石软件开发工作室。官方 Early Access 安装包仍免费提供。自行接入的 AI / 云服务费用另计。产品名与标志由工作室保留，不得用于非官方产品的商标式使用。详见源码仓库 LICENSE 与 THIRD_PARTY_NOTICES.md。",
   "settings.about.update.checkOnStartup": "启动时检查更新",
   "settings.about.update.checkOnStartupHint":
-    "开启后，启动数秒会安静检查 OPALUS-Releases。下载前仍需你确认。",
+    "开启后，启动数秒会安静检查 GitHub Releases。下载前仍需你确认。",
   "settings.about.update.title": "更新",
   "settings.about.update.hint":
     "更新包经签名校验。安装包尚未 Authenticode 签名，SmartScreen 仍可能出现。",
@@ -527,12 +527,12 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.about.update.failed": "无法检查更新。请在联网后重试。",
   "settings.about.feedback.title": "问题反馈",
   "settings.about.feedback.hint":
-    "通过 OPALUS-Releases 报告 Early Access 问题。请勿粘贴 API 密钥或未公开的正文内容。",
+    "通过 GitHub Issues 报告 Early Access 问题。请勿粘贴 API 密钥或未公开的正文内容。",
   "settings.about.feedback.action": "打开反馈入口",
   "settings.about.feedback.error":
-    "无法打开浏览器。请手动访问 github.com/fforpretty/OPALUS-Releases/issues。",
+    "无法打开浏览器。请手动访问 github.com/fforpretty/virelai/issues。",
   "update.dialog.title": "发现新版本",
-  "update.dialog.message": "OPALUS {version} 可下载并安装。",
+  "update.dialog.message": "Virelai {version} 可下载并安装。",
   "update.dialog.noNotes": "未提供发行说明。",
   "update.dialog.later": "稍后",
   "update.dialog.updateNow": "立即更新",
@@ -991,7 +991,7 @@ export const zhHans: Record<MessageKey, string> = {
   "writing.export.chapter": "导出本章为 PDF",
   "writing.export.dialogTitle": "导出 PDF",
   "writing.export.fileFilter": "PDF",
-  "writing.export.defaultName": "opalus-export",
+  "writing.export.defaultName": "virelai-export",
   "writing.export.failed": "无法导出 PDF。请检查保存路径后重试。",
   "writing.import.chooseFile": "选择文件…",
   "writing.import.filesSelected": "已选 {count} 个文件",

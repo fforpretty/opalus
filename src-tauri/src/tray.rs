@@ -19,8 +19,8 @@ fn restore_main_window<R: Runtime>(app: &AppHandle<R>) {
 
 /// Create the tray icon (hidden until the UI enables close-to-tray).
 pub fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
-    let show_i = MenuItem::with_id(app, "tray-show", "Show OPALUS", true, None::<&str>)?;
-    let quit_i = MenuItem::with_id(app, "tray-quit", "Exit OPALUS", true, None::<&str>)?;
+    let show_i = MenuItem::with_id(app, "tray-show", "Show Virelai", true, None::<&str>)?;
+    let quit_i = MenuItem::with_id(app, "tray-quit", "Exit Virelai", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&show_i, &quit_i])?;
 
     // Prefer the bundled window icon; fall back to a packed PNG so tray never
@@ -32,7 +32,7 @@ pub fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
 
     let tray = TrayIconBuilder::with_id(TRAY_ID)
         .icon(icon)
-        .tooltip("OPALUS")
+        .tooltip("Virelai")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {

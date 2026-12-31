@@ -1,13 +1,13 @@
-# OPALUS — Design System
+# Virelai — Design System
 
 **Version:** 1.3  
 **Status:** Active contract  
 **Visual direction:** Cream Gallery  
 **Skill lineage:** ui-ux-pro-max — NFT Art Gallery / Museum elegance (adapted for desktop workbench; cream palette)
 
-Product contract for UI. Runtime styles: `src/styles.css`, `design-system/opalus/tokens.css`.
+Product contract for UI. Runtime styles: `src/styles.css`, `design-system/opalus/tokens.css` (folder name kept for compatibility).
 
-**Hallmark is retired.** Do not use Hallmark (skill, lint, redesign, or audit) for OPALUS. UI guidance skill is **ui-ux-pro-max** only; see ADR-027 and ADR-032.
+**Hallmark is retired.** Do not use Hallmark (skill, lint, redesign, or audit) for Virelai. UI guidance skill is **ui-ux-pro-max** only; see ADR-027 and ADR-032.
 
 Related: `PRD.md`, `ARCHITECTURE.md`, `DECISIONS.md` (ADR-027, ADR-032), `ROADMAP.md`.
 
@@ -15,7 +15,7 @@ Related: `PRD.md`, `ARCHITECTURE.md`, `DECISIONS.md` (ADR-027, ADR-032), `ROADMA
 
 ## 1. Product visual positioning
 
-OPALUS is a **Windows desktop** writing and knowledge workspace.
+Virelai is a **Windows desktop** writing and knowledge workspace.
 
 **Cream Gallery** means:
 

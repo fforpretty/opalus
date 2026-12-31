@@ -1,16 +1,16 @@
-# OPALUS —User Guide
+# Virelai —User Guide
 
-**Audience:** Early Access users installing from [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases) (direct download; not app stores), and developers who build from source.
+**Audience:** Early Access users installing from [GitHub Releases](https://github.com/fforpretty/virelai/releases) (direct download; not app stores), and developers who build from source.
 
-OPALUS is a **desktop writing and project knowledge application**. You organize novels (or other long-form work) with volumes and chapters, keep worldbuilding in a project knowledge base, and optionally use the docked **Agent** rail with materials grounded in **saved** project content.
+Virelai is a **desktop writing and project knowledge application**. You organize novels (or other long-form work) with volumes and chapters, keep worldbuilding in a project knowledge base, and optionally use the docked **Agent** rail with materials grounded in **saved** project content.
 
-This guide describes **behavior that exists in OPALUS v0.7.8 Early Access**. See [`LIMITATIONS.md`](./LIMITATIONS.md) for what is out of scope.
+This guide describes **behavior that exists in Virelai v0.7.8 Early Access**. See [`LIMITATIONS.md`](./LIMITATIONS.md) for what is out of scope.
 
 ---
 
-## 1. What is OPALUS?
+## 1. What is Virelai?
 
-OPALUS helps you:
+Virelai helps you:
 
 - Manage **projects**, **volumes**, and hierarchical **chapters** with a Markdown editor (find/replace, undo/redo, and in-app context menus).
 - Maintain **knowledge entries** (characters, places, and more), **tags**, **relationships**, and a project **relationship graph** column.
@@ -20,27 +20,27 @@ OPALUS helps you:
 - Toggle **随记 / 简纲** from the title bar (same pattern as nav / Agent) for a docked workspace-wide notepad and a four-point story brief (desire, forcing event, midpoint reversal, ending with cost). Summarize a filled brief into a scratch note in one click. Attach the selected note or brief to Agent as context chips (same idea as chapters/knowledge); Agent can also list and read them, but not edit them. Autosaved content is included in database backup/restore.
 - **Back up and restore** your local database from Settings (restore asks for confirmation in the app UI).
 
-Your writing and knowledge live in a **local SQLite database** on your machine. An **optional OPALUS account** (Settings → Account) is available for identity and optional Drive backup; it is **not required** for writing, knowledge, or Agent. **OPALUS does not provide real-time cloud sync**—you may save encrypted backups to your own Google Drive and restore them when needed.
+Your writing and knowledge live in a **local SQLite database** on your machine. An **optional Virelai account** (Settings → Account) is available for identity and optional Drive backup; it is **not required** for writing, knowledge, or Agent. **Virelai does not provide real-time cloud sync**—you may save encrypted backups to your own Google Drive and restore them when needed.
 
-OPALUS is **not** an AI novel generator and **not** a cloud collaboration product. There is **no** separate Ask AI header dialog; Q&A and search live in the **Agent** panel.
+Virelai is **not** an AI novel generator and **not** a cloud collaboration product. There is **no** separate Ask AI header dialog; Q&A and search live in the **Agent** panel.
 
-Release notes: [`RELEASE_NOTES.md`](./RELEASE_NOTES.md). OPALUS application source is GPL-3.0-only (see [`LICENSE`](../../LICENSE)); third-party OSS attribution for builds lives in [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md).
+Release notes: [`RELEASE_NOTES.md`](./RELEASE_NOTES.md). Virelai application source is GPL-3.0-only (see [`LICENSE`](../../LICENSE)); third-party OSS attribution for builds lives in [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md).
 
 ---
 
 ## 2. Getting Started
 
-### Install from OPALUS-Releases (recommended for most users)
+### Install from GitHub Releases (recommended for most users)
 
-OPALUS is distributed **directly** via [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases) and [opalus.ink](https://opalus.ink). It is **not** listed on Microsoft Store or other app stores.
+Virelai is distributed **directly** via [GitHub Releases](https://github.com/fforpretty/virelai/releases) and [opalus.ink](https://opalus.ink). It is **not** listed on Microsoft Store or other app stores.
 
-When a **v0.7.8** Release is published on [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases):
+When a **v0.7.8** Release is published on [GitHub Releases](https://github.com/fforpretty/virelai/releases):
 
-1. Open the **[OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases)** page.
+1. Open the **[GitHub Releases](https://github.com/fforpretty/virelai/releases)** page.
 2. Download **`OPALUS_0.7.8_x64-setup.exe`** (Windows x64).
 3. Run the installer.
 
-**SmartScreen (unsigned installer):** OPALUS Early Access builds are **not code-signed**. Windows may show **“Windows protected your PC—*. If you downloaded the file from the official [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases) page, you can choose **More info** →**Run anyway**. Do not run installers from unknown mirrors.
+**SmartScreen (unsigned installer):** Virelai Early Access builds are **not code-signed**. Windows may show **“Windows protected your PC—*. If you downloaded the file from the official [GitHub Releases](https://github.com/fforpretty/virelai/releases) page, you can choose **More info** →**Run anyway**. Do not run installers from unknown mirrors.
 
 **WebView2:** The desktop UI needs the **WebView2** runtime. The NSIS installer uses Tauri’s **download bootstrapper**. If WebView2 is missing, the first install may need **network access** to download it. Offline machines without WebView2 already installed may fail until WebView2 is installed manually.
 
@@ -52,11 +52,11 @@ When a **v0.7.8** Release is published on [OPALUS-Releases](https://github.com/f
 
 ### Updates (in-app)
 
-Builds that include the updater can check [OPALUS-Releases](https://github.com/fforpretty/OPALUS-Releases/releases) after launch (optional; Settings → About) and prompt when a newer version exists. Download and install run **only after you confirm**. Packages are verified with an embedded ed25519 public key. Installers are still not Authenticode-signed, so SmartScreen may appear. See [`LIMITATIONS.md`](./LIMITATIONS.md).
+Builds that include the updater can check [GitHub Releases](https://github.com/fforpretty/virelai/releases) after launch (optional; Settings → About) and prompt when a newer version exists. Download and install run **only after you confirm**. Packages are verified with an embedded ed25519 public key. Installers are still not Authenticode-signed, so SmartScreen may appear. See [`LIMITATIONS.md`](./LIMITATIONS.md).
 
 ### First launch and data location
 
-On first successful start, OPALUS opens (or creates) a database under:
+On first successful start, Virelai opens (or creates) a database under:
 
 - Windows: `%APPDATA%\com.opalus.app\opalus.sqlite`  
   (typically `C:\Users\<you>\AppData\Roaming\com.opalus.app\opalus.sqlite`)
@@ -87,7 +87,7 @@ Logs (when file logging starts) usually go under:
 ### Markdown editing and saving
 
 - Edit chapter text in the built-in Markdown editor.
-- While you type, OPALUS **autosaves after a short idle delay** when autosave is enabled in Settings. It also saves when you switch chapters or leave the writing workspace through the normal leave flow (including prompts when there are unsaved changes).
+- While you type, Virelai **autosaves after a short idle delay** when autosave is enabled in Settings. It also saves when you switch chapters or leave the writing workspace through the normal leave flow (including prompts when there are unsaved changes).
 - **Ctrl+S** (or **Meta+S**) triggers the same save path when a workspace save handler is active.
 - **Undo / redo** are available for chapter edits (editor history).
 - Right-click the editor for an **in-app context menu** (cut / copy / paste / select all, find, replace, add selection to Agent chat). If the selection matches a knowledge entry name in the project, **Open in Knowledge** appears.
@@ -116,7 +116,7 @@ With a writable project open in Writing:
 1. In the volume/chapter rail, choose **Import**.
 2. Pick one or more **.txt**, **.md**, **.docx**, or **.pdf** files (multi-select), or paste text into the Paste tab.
 3. Choose the destination: **independent chapters** (no volume) or a body volume. Optionally split Markdown by `#` / `##` headings into multiple chapters (applies per file).
-4. Review the combined preview, then confirm. OPALUS creates the chapter(s) in selection order and opens the first one when possible.
+4. Review the combined preview, then confirm. Virelai creates the chapter(s) in selection order and opens the first one when possible.
 
 PDF and Word imports keep **plain text only** (no layout, images, or styles).
 
@@ -132,7 +132,7 @@ Export uses a system Chinese-capable font when available. Markdown markers are l
 
 ### Agent (writing-related)
 
-The **Agent** panel is a multi-chat column: create or switch chats, then ask about any project by name. You can **Attach file**, paste a long block (about **500+** characters)—OPALUS stages that paste automatically—or **paste / attach images** (up to three) for vision analysis when your Provider supports it. Ask the Agent to import text into a project (independent chapters by default, or into a volume when you ask); WRITE tools run immediately and can be undone in chat. The Agent cannot open arbitrary disk paths—only dialog-selected or auto-staged pasted content.
+The **Agent** panel is a multi-chat column: create or switch chats, then ask about any project by name. You can **Attach file**, paste a long block (about **500+** characters)—Virelai stages that paste automatically—or **paste / attach images** (up to three) for vision analysis when your Provider supports it. Ask the Agent to import text into a project (independent chapters by default, or into a volume when you ask); WRITE tools run immediately and can be undone in chat. The Agent cannot open arbitrary disk paths—only dialog-selected or auto-staged pasted content.
 
 ### Statistics
 
@@ -338,7 +338,7 @@ If restore validation fails, or the app reports that the database could not be r
 
 ### Google Drive (optional)
 
-If you sign in under **Account** and connect Google Drive, you can upload/list/restore encrypted packages from **your** Drive. OPALUS does **not** keep devices in sync automatically—you restore when you choose.
+If you sign in under **Account** and connect Google Drive, you can upload/list/restore encrypted packages from **your** Drive. Virelai does **not** keep devices in sync automatically—you restore when you choose.
 
 ### Uninstall and leftover data
 
@@ -352,7 +352,7 @@ When using the GitHub Release NSIS installer (or one you built yourself):
 
 ## 9. Keyboard Shortcuts
 
-These shortcuts are **in-app** behaviors while OPALUS is focused. They are not global OS hotkeys.
+These shortcuts are **in-app** behaviors while Virelai is focused. They are not global OS hotkeys.
 
 | Shortcut | Behavior | When it applies |
 |----------|----------|-----------------|

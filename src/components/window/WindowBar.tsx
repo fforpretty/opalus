@@ -56,7 +56,7 @@ export function WindowBar() {
           <span className="window-bar__mark" aria-hidden="true">
             <OpalusMark />
           </span>
-          <span className="window-bar__name">OPALUS</span>
+          <span className="window-bar__name">Virelai</span>
         </div>
       </div>
       <div className="window-bar__controls">

@@ -1,4 +1,6 @@
-# OPALUS — Release Notes
+# Virelai — Release Notes
+
+> Brand note: the product is now **Virelai** (formerly OPALUS). Technical data paths remain `com.opalus.app`. Historical installer filenames below keep their original `OPALUS_*` names.
 
 ## v0.7.8 Early Access (Windows x64)
 
@@ -13,7 +15,7 @@
 - **Agent attach & knowledge extract** — Single paperclip control for attachments; chapter links stay editable/openable; Agent fills empty knowledge entry summaries when needed.
 - **Agent rewind** — Rewind limited to the last five turns; attached images restore with rewind; rewind notices no longer overlap the transcript.
 - **Settings polish** — Removed the redundant “enabled” flash tip on AI provider cards; cleaner composer tool layout.
-- **Distribution docs** — Direct download via site / OPALUS-Releases only (not app stores); brand marks are unregistered identity assets (no ® claim).
+- **Distribution docs** — Direct download via site / GitHub Releases only (not app stores); brand marks are unregistered identity assets (no ® claim).
 
 ### Install
 
@@ -43,7 +45,7 @@
 - **Agent 挂载与知识提取** — 附件合并为单一回形针控件；章节链接可编辑/打开；摘要为空时 Agent 会补全知识条目内容。
 - **Agent 回溯** — 仅最近五轮可回溯；回溯会恢复附件图片；提示不再遮挡会话记录。
 - **设置与交互打磨** — 去掉 AI 提供商卡片多余的「已启用」闪提示；输入栏工具布局更整齐。
-- **分发说明** — 仅官网 / OPALUS-Releases 直接下载（不上应用商店）；品牌标识为未注册的产品形象资产（不宣称 ®）。
+- **分发说明** — 仅官网 / GitHub Releases 直接下载（不上应用商店）；品牌标识为未注册的产品形象资产（不宣称 ®）。
 
 ### 安装
 
@@ -177,7 +179,7 @@
 
 ### Highlights
 
-- **In-app updates** — Optional check on startup or from Settings → About; confirm before download/install. Packages are ed25519-verified against OPALUS-Releases (`latest.json`).
+- **In-app updates** — Optional check on startup or from Settings → About; confirm before download/install. Packages are ed25519-verified against GitHub Releases (`latest.json`).
 - **Close to system tray** — Optional setting: window × hides OPALUS to the notification area. Restore from the tray icon; quit from the tray menu or by turning the setting off and closing again.
 - **Active | Archived toggles** — Writing, Knowledge, and Simulation lists use exclusive Active/Archived scope buttons instead of a mixed checkbox.
 
@@ -202,7 +204,7 @@
 
 ### 主要更新
 
-- **应用内更新** — 可在启动时或 设置 → 关于 检查更新；下载安装前需确认。安装包经 ed25519 校验（OPALUS-Releases 的 `latest.json`）。
+- **应用内更新** — 可在启动时或 设置 → 关于 检查更新；下载安装前需确认。安装包经 ed25519 校验（GitHub Releases 的 `latest.json`）。
 - **关闭时收到托盘** — 可选：点窗口 × 隐藏到系统托盘。点托盘图标恢复；退出用托盘菜单，或关掉该开关后再关闭窗口。
 - **进行中 | 已归档切换** — 写作 / 知识库 / 演绎列表改为互斥的「进行中 / 已归档」切换，不再混用勾选。
 

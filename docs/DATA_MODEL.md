@@ -1,11 +1,11 @@
-# OPALUS — Data Model
+# Virelai — Data Model
 
 **Version:** 0.4  
 **Status:** Aligned through Phase 5 AI metadata; Phase 7 Agent persistence; Knowledge Library (ADR-036); Story Simulation sessions through 1.5.5 (migrations `0018`–`0021`)
 
 ## 1. Overview
 
-OPALUS uses SQLite as its primary structured data store.
+Virelai uses SQLite as its primary structured data store.
 
 The data model is designed around two major domains:
 

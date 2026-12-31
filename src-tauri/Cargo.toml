@@ -2,7 +2,7 @@
 name = "opalus"
 version = "0.7.8"
 description = "Desktop writing and knowledge workspace"
-authors = ["OPALUS"]
+authors = ["Virelai"]
 edition = "2021"
 license = "GPL-3.0-only"
 publish = false

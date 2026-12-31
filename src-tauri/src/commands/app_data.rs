@@ -55,9 +55,9 @@ fn open_directory(path: &std::path::Path) -> Result<(), AppError> {
     }
 }
 
-/// Fixed public Releases Issues “new issue” URL for in-app feedback (no user-supplied URL).
-/// Points at OPALUS-Releases so Early Access users never need the private source repo.
-pub const FEEDBACK_URL: &str = "https://github.com/fforpretty/OPALUS-Releases/issues/new";
+/// Fixed public Issues “new issue” URL for in-app feedback (no user-supplied URL).
+/// Points at the official open-source repository.
+pub const FEEDBACK_URL: &str = "https://github.com/fforpretty/virelai/issues/new";
 
 #[tauri::command]
 pub fn open_feedback_url() -> Result<(), CommandError> {
@@ -106,7 +106,7 @@ mod tests {
 
     #[test]
     fn feedback_url_points_at_opalus_releases_issues() {
-        assert!(FEEDBACK_URL.starts_with("https://github.com/fforpretty/OPALUS-Releases/"));
+        assert!(FEEDBACK_URL.starts_with("https://github.com/fforpretty/virelai/"));
         assert!(FEEDBACK_URL.contains("/issues"));
     }
 }

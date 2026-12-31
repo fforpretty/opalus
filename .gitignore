@@ -62,7 +62,7 @@ src-tauri/target/
 src-tauri/gen/
 src-tauri/gen/schemas
 
-# Local release / updater artifacts (publish via OPALUS-Releases only)
+# Local release / updater artifacts (publish via fforpretty/virelai GitHub Releases)
 *.exe
 *.msi
 *.msix

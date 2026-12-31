@@ -1,10 +1,10 @@
-# Contributing to OPALUS
+# Contributing to Virelai
 
 [English](#english) · [简体中文](#简体中文)
 
 ## English
 
-Thanks for helping improve OPALUS.
+Thanks for helping improve Virelai.
 
 ### License
 
@@ -12,7 +12,7 @@ By contributing, you agree that your contributions are licensed under the **GNU 
 
 ### Brand assets
 
-Product name and marks under [`assets/brand/`](assets/brand/) are **studio-reserved**. Do not submit PRs that repurpose those assets for non-official products, or that present a fork as an official OPALUS build.
+Product name and marks under [`assets/brand/`](assets/brand/) are **studio-reserved**. Do not submit PRs that repurpose those assets for non-official products, or that present a fork as an official Virelai build.
 
 ### Do not commit
 
@@ -47,15 +47,15 @@ Release bundle: `npm run tauri build`.
 3. Include or update tests when behavior changes.
 4. Open a PR against the default branch with a short summary of *why*.
 
-Bugs and Early Access feedback may also go to [OPALUS-Releases Issues](https://github.com/fforpretty/OPALUS-Releases/issues). Do not attach live credentials or private manuscripts.
+Bugs and Early Access feedback may also go to [GitHub Issues](https://github.com/fforpretty/virelai/issues). Do not attach live credentials or private manuscripts.
 
-Source repository: [fforpretty/opalus](https://github.com/fforpretty/opalus).
+Source repository: [fforpretty/virelai](https://github.com/fforpretty/virelai).
 
 ---
 
 ## 简体中文
 
-感谢参与改进 OPALUS。
+感谢参与改进 Virelai。
 
 ### 许可
 
@@ -63,7 +63,7 @@ Source repository: [fforpretty/opalus](https://github.com/fforpretty/opalus).
 
 ### 品牌资产
 
-[`assets/brand/`](assets/brand/) 下的产品名与标志由工作室**保留**。请勿提交将品牌挪用于非官方产品、或将 fork 包装成官方 OPALUS 的改动。
+[`assets/brand/`](assets/brand/) 下的产品名与标志由工作室**保留**。请勿提交将品牌挪用于非官方产品、或将 fork 包装成官方 Virelai 的改动。
 
 ### 请勿提交
 
@@ -98,6 +98,6 @@ cargo test --lib
 3. 行为变更时补充或更新测试。
 4. 向默认分支开 PR，简述*为什么*改。
 
-缺陷与 Early Access 反馈也可到 [OPALUS-Releases Issues](https://github.com/fforpretty/OPALUS-Releases/issues)。切勿附带真实凭据或私密书稿。
+缺陷与 Early Access 反馈也可到 [GitHub Issues](https://github.com/fforpretty/virelai/issues)。切勿附带真实凭据或私密书稿。
 
-源码仓库：[fforpretty/opalus](https://github.com/fforpretty/opalus)。
+源码仓库：[fforpretty/virelai](https://github.com/fforpretty/virelai)。
