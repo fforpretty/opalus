@@ -752,6 +752,7 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
               documentKey={documentKey}
               projectId={projectId}
               initialMarkdown={baseline}
+              chapterTitle={title || chapter.title}
               onMarkdownChange={handleMarkdownChange}
               onEditActivity={handleEditActivity}
               onAddSelectionToChat={

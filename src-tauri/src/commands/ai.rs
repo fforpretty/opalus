@@ -3,6 +3,9 @@
 use tauri::{AppHandle, Manager, State};
 
 use crate::ai::ai_service::{ask_about_project, AskProjectQuestionInput, AskProjectQuestionResult};
+use crate::ai::inline_completion::{
+    self, InlineCompleteInput, InlineCompleteResult,
+};
 use crate::ai::local_whisper::{
     self, LocalWhisperInstallState, LocalWhisperProgress, LocalWhisperServerState,
     LocalWhisperStatus,
@@ -33,6 +36,31 @@ pub fn ask_ai_about_project(
         project_id,
         question,
     )?)
+}
+
+/// Manual inline manuscript continuation (no tools / Agent).
+///
+/// Uses the enabled provider + keyring. Cancel via `ai_inline_complete_cancel`.
+/// Frontend must still discard stale responses after caret/doc changes.
+#[tauri::command]
+pub fn ai_inline_complete(
+    db: State<'_, Db>,
+    credentials: State<'_, CredentialStore>,
+    input: InlineCompleteInput,
+) -> Result<InlineCompleteResult, CommandError> {
+    let adapter = ChatCompletionsAdapter::new();
+    Ok(inline_completion::inline_complete(
+        &db,
+        credentials.inner(),
+        &adapter,
+        input,
+    )?)
+}
+
+/// Abort an in-flight `ai_inline_complete` HTTP request when still active.
+#[tauri::command]
+pub fn ai_inline_complete_cancel(request_id: String) -> Result<bool, CommandError> {
+    Ok(inline_completion::cancel_inline_complete(&request_id)?)
 }
 
 /// Transcribe recorded audio via cloud Provider or on-device whisper.cpp.

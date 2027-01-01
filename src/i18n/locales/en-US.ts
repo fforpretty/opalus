@@ -1389,6 +1389,10 @@ export const enUS = {
   "writing.related.highlightInBody": "Mark in body",
   "writing.related.highlightInBodyHint":
     "Highlight linked names; Ctrl/⌘+Click to open.",
+  "writing.related.inlineCompletion": "Inline completion",
+  "writing.related.inlineCompletionHint":
+    "Suggests after ~0.8s pause, or Alt+\\; Tab to accept, Esc to dismiss.",
+  "writing.inlineCompletion.pending": "Generating continuation…",
   "writing.related.loading": "Loading relationships…",
   "writing.related.empty": "No related knowledge entries.",
   "writing.related.add": "Add related entry…",

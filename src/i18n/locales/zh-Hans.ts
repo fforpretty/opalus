@@ -1309,6 +1309,10 @@ export const zhHans: Record<MessageKey, string> = {
   "writing.related.highlightInBody": "正文标注",
   "writing.related.highlightInBodyHint":
     "淡色标出关联条目；Ctrl+点击可跳转。",
+  "writing.related.inlineCompletion": "智能续写",
+  "writing.related.inlineCompletionHint":
+    "停笔约 0.8 秒后自动建议，也可 Alt+\\；Tab 接受，Esc 忽略。",
+  "writing.inlineCompletion.pending": "正在生成续写建议…",
   "writing.related.loading": "正在加载关系…",
   "writing.related.empty": "暂无相关知识条目。",
   "writing.related.add": "添加相关条目…",

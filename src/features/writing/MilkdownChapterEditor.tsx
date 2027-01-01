@@ -71,6 +71,16 @@ import {
   subscribeEntityHighlight,
 } from "../../preferences/entityHighlightStore";
 import {
+  getInlineCompletionEnabled,
+  subscribeInlineCompletion,
+} from "../../preferences/inlineCompletionStore";
+import {
+  createInlineCompletionController,
+  registerInlineCompletionManualHandler,
+  registerInlineCompletionPendingProbe,
+  type InlineCompletionController,
+} from "./inlineCompletionController";
+import {
   getFindCaseSensitive,
   setAndPersistFindCaseSensitive,
 } from "../../preferences/findCaseSensitiveStore";
@@ -94,6 +104,11 @@ import {
   applyEntityHighlightConfig,
   entityHighlightPlugin,
 } from "./milkdownEntityHighlight";
+import {
+  clearInlineCompletionSuggestion,
+  inlineCompletionPlugin,
+  registerInlineCompletionEditorHandlers,
+} from "./milkdownInlineCompletion";
 import {
   findLinkAroundSelection,
   selectLinkRange,
@@ -142,6 +157,8 @@ export type MilkdownChapterEditorProps = {
   onOpenKnowledgeEntry?: (entryId: string) => void;
   /** Related-knowledge entry names to decorate in the body (visual only). */
   linkedEntryNames?: readonly string[];
+  /** Current chapter title for inline completion context (optional). */
+  chapterTitle?: string;
 };
 
 type SelectionToolbarState = {
@@ -166,6 +183,7 @@ function MilkdownInner({
   knowledgeEntries = [],
   onOpenKnowledgeEntry,
   linkedEntryNames = [],
+  chapterTitle = "",
 }: MilkdownChapterEditorProps) {
   const translate = useT();
   const rootElRef = useRef<HTMLDivElement>(null);
@@ -176,8 +194,20 @@ function MilkdownInner({
   const disabledRef = useRef(disabled);
   const projectIdRef = useRef(projectId);
   projectIdRef.current = projectId;
+  const chapterTitleRef = useRef(chapterTitle);
+  chapterTitleRef.current = chapterTitle;
+  const documentKeyRef = useRef(documentKey);
+  documentKeyRef.current = documentKey;
   const [entityHighlightEnabled, setEntityHighlightEnabled] = useState(() =>
     getEntityHighlightEnabled(),
+  );
+  const [inlineCompletionEnabled, setInlineCompletionEnabled] = useState(() =>
+    getInlineCompletionEnabled(),
+  );
+  const [completionError, setCompletionError] = useState<string | null>(null);
+  const [completionPending, setCompletionPending] = useState(false);
+  const inlineCompletionControllerRef = useRef<InlineCompletionController | null>(
+    null,
   );
   const [modNavigateArmed, setModNavigateArmed] = useState(false);
   const knowledgeEntriesRef = useRef(knowledgeEntries);
@@ -315,6 +345,7 @@ function MilkdownInner({
         .use(tableCellEnterPlugin)
         .use(tableDeleteKeyPlugin)
         .use(entityHighlightPlugin)
+        .use(inlineCompletionPlugin)
         .use(history)
         .use(listener),
     [documentKey],
@@ -324,6 +355,10 @@ function MilkdownInner({
 
   useEffect(() => {
     return subscribeEntityHighlight(setEntityHighlightEnabled);
+  }, []);
+
+  useEffect(() => {
+    return subscribeInlineCompletion(setInlineCompletionEnabled);
   }, []);
 
   useEffect(() => {
@@ -341,6 +376,66 @@ function MilkdownInner({
       });
     });
   }, [loading, get, entityHighlightEnabled, linkedEntryNames]);
+
+  useEffect(() => {
+    const controller = createInlineCompletionController({
+      getView: () => {
+        const editor = get();
+        if (!editor || loading) {
+          return null;
+        }
+        let view = null as import("@milkdown/kit/prose/view").EditorView | null;
+        editor.action((ctx) => {
+          view = ctx.get(editorViewCtx);
+        });
+        return view;
+      },
+      getChapterTitle: () => chapterTitleRef.current,
+      getDocumentKey: () => documentKeyRef.current,
+      onError: setCompletionError,
+      onPendingChange: setCompletionPending,
+    });
+    inlineCompletionControllerRef.current = controller;
+    const unregisterManual = registerInlineCompletionManualHandler((view) =>
+      controller.triggerManual(view),
+    );
+    const unregisterPending = registerInlineCompletionPendingProbe(() =>
+      controller.isPending(),
+    );
+    const unregisterHandlers = registerInlineCompletionEditorHandlers({
+      onUserInput: () => controller.onUserInput(),
+      onCaretMoved: () => controller.onCaretMoved(),
+      onInterrupt: () => controller.onInterrupt(),
+      onDismiss: (fingerprint) => controller.onDismiss(fingerprint),
+      onAccept: () => controller.onAccept(),
+    });
+    return () => {
+      unregisterManual();
+      unregisterPending();
+      unregisterHandlers();
+      controller.dispose();
+      if (inlineCompletionControllerRef.current === controller) {
+        inlineCompletionControllerRef.current = null;
+      }
+    };
+  }, [documentKey, loading, get]);
+
+  useEffect(() => {
+    if (inlineCompletionEnabled) {
+      return;
+    }
+    inlineCompletionControllerRef.current?.invalidate();
+    if (loading) {
+      return;
+    }
+    const editor = get();
+    if (!editor) {
+      return;
+    }
+    editor.action((ctx) => {
+      clearInlineCompletionSuggestion(ctx.get(editorViewCtx));
+    });
+  }, [inlineCompletionEnabled, loading, get]);
 
   // Ctrl/⌘ held: show pointer on entity marks (same chord opens them on click).
   useEffect(() => {
@@ -830,6 +925,7 @@ function MilkdownInner({
     setReplaceWith("");
     setFindMatches([]);
     setFindMatchIndex(-1);
+    setCompletionError(null);
   }, [documentKey]);
 
   useEffect(() => {
@@ -1222,6 +1318,16 @@ function MilkdownInner({
       {imageError ? (
         <p className="editor-status editor-status--error" role="alert">
           {imageError}
+        </p>
+      ) : null}
+      {completionError ? (
+        <p className="editor-status editor-status--error" role="alert">
+          {completionError}
+        </p>
+      ) : null}
+      {completionPending ? (
+        <p className="editor-status" aria-live="polite">
+          {translate("writing.inlineCompletion.pending")}
         </p>
       ) : null}
       {linkDialog.open ? (

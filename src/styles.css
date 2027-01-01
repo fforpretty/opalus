@@ -4625,6 +4625,17 @@ body.is-tree-reordering * {
   box-shadow: inset 0 -1.5px 0 color-mix(in srgb, var(--color-cta) 75%, transparent);
 }
 
+/* Inline completion ghost (Phase 1.1 PoC — decoration only, not in doc). */
+.milkdown-chapter__surface .milkdown-inline-completion {
+  color: var(--color-ink-muted);
+  opacity: 0.72;
+  pointer-events: none;
+  user-select: none;
+  font-style: inherit;
+  font-weight: inherit;
+  white-space: pre-wrap;
+}
+
 .chapter-related-knowledge__highlight {
   display: flex;
   align-items: flex-start;

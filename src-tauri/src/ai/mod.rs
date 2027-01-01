@@ -3,6 +3,7 @@
 /// Read-only Agent Runtime (Phase 7-E).
 pub mod agent;
 pub mod ai_service;
+pub mod inline_completion;
 pub mod local_whisper;
 pub mod openai_compatible;
 pub mod transcription;

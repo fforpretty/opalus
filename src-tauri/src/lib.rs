@@ -129,6 +129,8 @@ pub fn run() {
             commands::cloud_backup::cloud_backup_progress,
             commands::cloud_backup::cloud_backup_cancel,
             commands::ai::ask_ai_about_project,
+            commands::ai::ai_inline_complete,
+            commands::ai::ai_inline_complete_cancel,
             commands::ai::transcribe_audio,
             commands::ai::get_local_whisper_status,
             commands::ai::ensure_local_whisper,

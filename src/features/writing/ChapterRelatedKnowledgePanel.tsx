@@ -12,6 +12,11 @@ import {
   setAndPersistEntityHighlight,
   subscribeEntityHighlight,
 } from "../../preferences/entityHighlightStore";
+import {
+  getInlineCompletionEnabled,
+  setAndPersistInlineCompletion,
+  subscribeInlineCompletion,
+} from "../../preferences/inlineCompletionStore";
 import { listKnowledgeEntries } from "../../services/knowledgeEntries";
 import { listKnowledgeTypes } from "../../services/knowledgeTypes";
 import {
@@ -126,6 +131,7 @@ export function ChapterRelatedKnowledgePanel({
 }: ChapterRelatedKnowledgePanelProps) {
   const translate = useT();
   const highlightSwitchId = useId();
+  const inlineCompletionSwitchId = useId();
   const [relationships, setRelationships] = useState<
     ChapterEntryRelationshipView[]
   >([]);
@@ -134,6 +140,9 @@ export function ChapterRelatedKnowledgePanel({
   const [busy, setBusy] = useState(false);
   const [entityHighlightEnabled, setEntityHighlightEnabled] = useState(() =>
     getEntityHighlightEnabled(),
+  );
+  const [inlineCompletionEnabled, setInlineCompletionEnabled] = useState(() =>
+    getInlineCompletionEnabled(),
   );
 
   const [suggestions, setSuggestions] = useState<RelationshipSuggestionView[]>(
@@ -172,6 +181,10 @@ export function ChapterRelatedKnowledgePanel({
 
   useEffect(() => {
     return subscribeEntityHighlight(setEntityHighlightEnabled);
+  }, []);
+
+  useEffect(() => {
+    return subscribeInlineCompletion(setInlineCompletionEnabled);
   }, []);
 
   useEffect(() => {
@@ -564,6 +577,28 @@ export function ChapterRelatedKnowledgePanel({
       className="chapter-related-knowledge"
       aria-label={translate("writing.related.aria")}
     >
+      <div className="chapter-related-knowledge__highlight">
+        <div className="chapter-related-knowledge__highlight-copy">
+          <label
+            className="chapter-related-knowledge__highlight-label"
+            htmlFor={inlineCompletionSwitchId}
+          >
+            {translate("writing.related.inlineCompletion")}
+          </label>
+          <p
+            className="chapter-related-knowledge__highlight-hint"
+            id={`${inlineCompletionSwitchId}-hint`}
+          >
+            {translate("writing.related.inlineCompletionHint")}
+          </p>
+        </div>
+        <Switch
+          id={inlineCompletionSwitchId}
+          checked={inlineCompletionEnabled}
+          aria-describedby={`${inlineCompletionSwitchId}-hint`}
+          onCheckedChange={setAndPersistInlineCompletion}
+        />
+      </div>
       <div className="chapter-related-knowledge__highlight">
         <div className="chapter-related-knowledge__highlight-copy">
           <label
