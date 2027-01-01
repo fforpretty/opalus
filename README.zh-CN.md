@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-**v0.8.5 Early Access** — 面向小说与长文作者的**开源**（GPL-3.0）桌面写作与知识工作台。
+**v0.8.6 Early Access** — 面向小说与长文作者的**开源**（GPL-3.0）桌面写作与知识工作台。
 
 Virelai **不只是 Markdown 编辑器**。它把**长篇写作、世界观、文稿阶段与 AI 协助**放在同一张 Windows 工作台上——稿件与设定默认留在你的电脑上。
 
@@ -23,7 +23,7 @@ Virelai **不只是 Markdown 编辑器**。它把**长篇写作、世界观、�
 | **备份归你** | 备份 / 恢复合一入口，可选加密；Drive 只是你自己的网盘备份，**不做实时多端同步** |
 | **开源桌面** | GPL-3.0；Windows x64 直接分发（非应用商店） |
 
-## 功能一览（v0.8.5）
+## 功能一览（v0.8.6）
 
 | 模块 | 你能做什么 |
 |------|------------|
@@ -50,8 +50,8 @@ Cream Gallery 风格的界面布局示意。真实窗口细节可能略有差异
 
 ## 状态（Early Access）
 
-- **Virelai v0.8.5 Early Access**，面向 **Windows x64**
-- 安装包：`Virelai_0.8.5_x64-setup.exe`（请从 **[GitHub Releases](https://github.com/fforpretty/virelai/releases)** 下载；官网 [opalus.ink](https://opalus.ink) 亦提供入口）
+- **Virelai v0.8.6 Early Access**，面向 **Windows x64**
+- 安装包：`Virelai_0.8.6_x64-setup.exe`（请从 **[GitHub Releases](https://github.com/fforpretty/virelai/releases)** 下载；官网 [opalus.ink](https://opalus.ink) 亦提供入口）
 - **仅直接分发** — 不上架 Microsoft Store 或其他应用商店
 - **尚无 Authenticode 代码签名** — 首次运行可能触发 Windows SmartScreen
 - **应用内更新**经 GitHub Releases（`latest.json` + ed25519 校验）
@@ -107,8 +107,8 @@ Cream Gallery 风格的界面布局示意。真实窗口细节可能略有差异
 
 ## 安装（Windows x64）
 
-1. 打开 **[GitHub Releases 最新版](https://github.com/fforpretty/virelai/releases/latest)**（或 **v0.8.5** Release）。
-2. 下载 **`Virelai_0.8.5_x64-setup.exe`**。
+1. 打开 **[GitHub Releases 最新版](https://github.com/fforpretty/virelai/releases/latest)**（或 **v0.8.6** Release）。
+2. 下载 **`Virelai_0.8.6_x64-setup.exe`**。
 3. 运行安装程序。若出现 **SmartScreen**，仅在确认来自官方 Release 时选择 **更多信息** → **仍要运行**。
 4. 首次启动会在 `%APPDATA%\com.virelai.app\` 下创建本地数据库。
 
@@ -148,9 +148,9 @@ Cream Gallery 风格的界面布局示意。真实窗口细节可能略有差异
 
 完整列表：[`docs/user/LIMITATIONS.md`](docs/user/LIMITATIONS.md)。
 
-## v0.8.5 更新摘要
+## v0.8.6 更新摘要
 
-**文稿导出**对话框（PDF / Word）、**语音听写**（云端 Provider 或可选本地 whisper.cpp），以及官网刷新。完整说明：[`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md)。
+**智能续写**（`Alt+W` 常开 / 可选全自动）、写作侧栏整理、**DeepSeek ASR** 听写适配，以及中文官网乱码修复。完整说明：[`docs/user/RELEASE_NOTES.md`](docs/user/RELEASE_NOTES.md)。
 
 ## 产品宣言
 
@@ -186,7 +186,7 @@ npm run tauri build
 常见产物：
 
 - `src-tauri/target/release/virelai.exe`
-- `src-tauri/target/release/bundle/nsis/Virelai_0.8.5_x64-setup.exe`
+- `src-tauri/target/release/bundle/nsis/Virelai_0.8.6_x64-setup.exe`
 
 | 命令 | 用途 |
 |------|------|

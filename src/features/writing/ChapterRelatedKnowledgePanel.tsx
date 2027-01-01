@@ -13,8 +13,8 @@ import {
   subscribeEntityHighlight,
 } from "../../preferences/entityHighlightStore";
 import {
-  getInlineCompletionEnabled,
-  setAndPersistInlineCompletion,
+  getInlineCompletionAutoEnabled,
+  setAndPersistInlineCompletionAuto,
   subscribeInlineCompletion,
 } from "../../preferences/inlineCompletionStore";
 import { listKnowledgeEntries } from "../../services/knowledgeEntries";
@@ -131,7 +131,10 @@ export function ChapterRelatedKnowledgePanel({
 }: ChapterRelatedKnowledgePanelProps) {
   const translate = useT();
   const highlightSwitchId = useId();
-  const inlineCompletionSwitchId = useId();
+  const inlineCompletionAutoSwitchId = useId();
+  const prefsHeadingId = useId();
+  const linksHeadingId = useId();
+  const suggestionsHeadingId = useId();
   const [relationships, setRelationships] = useState<
     ChapterEntryRelationshipView[]
   >([]);
@@ -141,8 +144,8 @@ export function ChapterRelatedKnowledgePanel({
   const [entityHighlightEnabled, setEntityHighlightEnabled] = useState(() =>
     getEntityHighlightEnabled(),
   );
-  const [inlineCompletionEnabled, setInlineCompletionEnabled] = useState(() =>
-    getInlineCompletionEnabled(),
+  const [inlineCompletionAuto, setInlineCompletionAuto] = useState(() =>
+    getInlineCompletionAutoEnabled(),
   );
 
   const [suggestions, setSuggestions] = useState<RelationshipSuggestionView[]>(
@@ -184,7 +187,9 @@ export function ChapterRelatedKnowledgePanel({
   }, []);
 
   useEffect(() => {
-    return subscribeInlineCompletion(setInlineCompletionEnabled);
+    return subscribeInlineCompletion((prefs) => {
+      setInlineCompletionAuto(prefs.auto);
+    });
   }, []);
 
   useEffect(() => {
@@ -577,50 +582,67 @@ export function ChapterRelatedKnowledgePanel({
       className="chapter-related-knowledge"
       aria-label={translate("writing.related.aria")}
     >
-      <div className="chapter-related-knowledge__highlight">
-        <div className="chapter-related-knowledge__highlight-copy">
-          <label
-            className="chapter-related-knowledge__highlight-label"
-            htmlFor={inlineCompletionSwitchId}
-          >
-            {translate("writing.related.inlineCompletion")}
-          </label>
-          <p
-            className="chapter-related-knowledge__highlight-hint"
-            id={`${inlineCompletionSwitchId}-hint`}
-          >
-            {translate("writing.related.inlineCompletionHint")}
+      <section
+        className="chapter-related-knowledge__prefs"
+        aria-labelledby={prefsHeadingId}
+      >
+        <h3
+          id={prefsHeadingId}
+          className="chapter-related-knowledge__section-label"
+        >
+          {translate("writing.related.prefsSection")}
+        </h3>
+        <div className="chapter-related-knowledge__prefs-list">
+          <p className="chapter-related-knowledge__pref-tip">
+            {translate("writing.related.inlineCompletionManualTip")}
           </p>
+          <div className="chapter-related-knowledge__pref">
+            <div className="chapter-related-knowledge__pref-copy">
+              <label
+                className="chapter-related-knowledge__pref-label"
+                htmlFor={inlineCompletionAutoSwitchId}
+              >
+                {translate("writing.related.inlineCompletionAuto")}
+              </label>
+              <p
+                className="chapter-related-knowledge__pref-hint"
+                id={`${inlineCompletionAutoSwitchId}-hint`}
+              >
+                {translate("writing.related.inlineCompletionAutoHint")}
+              </p>
+            </div>
+            <Switch
+              id={inlineCompletionAutoSwitchId}
+              checked={inlineCompletionAuto}
+              aria-describedby={`${inlineCompletionAutoSwitchId}-hint`}
+              onCheckedChange={setAndPersistInlineCompletionAuto}
+            />
+          </div>
+          <div className="chapter-related-knowledge__pref">
+            <div className="chapter-related-knowledge__pref-copy">
+              <label
+                className="chapter-related-knowledge__pref-label"
+                htmlFor={highlightSwitchId}
+              >
+                {translate("writing.related.highlightInBody")}
+              </label>
+              <p
+                className="chapter-related-knowledge__pref-hint"
+                id={`${highlightSwitchId}-hint`}
+              >
+                {translate("writing.related.highlightInBodyHint")}
+              </p>
+            </div>
+            <Switch
+              id={highlightSwitchId}
+              checked={entityHighlightEnabled}
+              aria-describedby={`${highlightSwitchId}-hint`}
+              onCheckedChange={setAndPersistEntityHighlight}
+            />
+          </div>
         </div>
-        <Switch
-          id={inlineCompletionSwitchId}
-          checked={inlineCompletionEnabled}
-          aria-describedby={`${inlineCompletionSwitchId}-hint`}
-          onCheckedChange={setAndPersistInlineCompletion}
-        />
-      </div>
-      <div className="chapter-related-knowledge__highlight">
-        <div className="chapter-related-knowledge__highlight-copy">
-          <label
-            className="chapter-related-knowledge__highlight-label"
-            htmlFor={highlightSwitchId}
-          >
-            {translate("writing.related.highlightInBody")}
-          </label>
-          <p
-            className="chapter-related-knowledge__highlight-hint"
-            id={`${highlightSwitchId}-hint`}
-          >
-            {translate("writing.related.highlightInBodyHint")}
-          </p>
-        </div>
-        <Switch
-          id={highlightSwitchId}
-          checked={entityHighlightEnabled}
-          aria-describedby={`${highlightSwitchId}-hint`}
-          onCheckedChange={setAndPersistEntityHighlight}
-        />
-      </div>
+      </section>
+
       {typesError ? (
         <p className="status status--error">{typesError}</p>
       ) : null}
@@ -630,73 +652,87 @@ export function ChapterRelatedKnowledgePanel({
       {error ? <p className="status status--error">{error}</p> : null}
 
       <div className="chapter-related-knowledge__body">
-        {!loading && relationships.length === 0 ? (
-          <p className="chapter-related-knowledge__empty">
-            {translate("writing.related.empty")}
-          </p>
-        ) : null}
-
-        {!loading && relationships.length > 0 ? (
-          <ul className="chapter-related-knowledge__list">
-            {relationships.map((rel) => (
-              <li key={rel.id} className="chapter-related-knowledge__item">
-                <div className="chapter-related-knowledge__main">
-                  <button
-                    type="button"
-                    className="chapter-related-knowledge__name"
-                    onClick={() => onOpenEntry(rel.entry.id)}
-                  >
-                    {rel.entry.name}
-                  </button>
-                  <p className="chapter-related-knowledge__meta">
-                    <span>{typeNameById(rel.entry.type_id)}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{rel.relationship_type}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{directionLabel(rel.direction)}</span>
-                  </p>
-                  {rel.description ? (
-                    <p className="chapter-related-knowledge__note">
-                      {rel.description}
-                    </p>
-                  ) : null}
-                </div>
-                {!readOnly ? (
-                  <div className="chapter-related-knowledge__actions">
-                    <button
-                      type="button"
-                      className="chapter-related-knowledge__icon-btn"
-                      disabled={busy}
-                      title={translate("common.edit")}
-                      aria-label={translate("common.edit")}
-                      onClick={() => openEdit(rel)}
-                    >
-                      <Icon name="pencil" size={14} />
-                    </button>
-                    <button
-                      type="button"
-                      className="chapter-related-knowledge__icon-btn"
-                      disabled={busy}
-                      title={translate("common.delete")}
-                      aria-label={translate("common.delete")}
-                      onClick={() => requestDelete(rel)}
-                    >
-                      <Icon name="trash" size={14} />
-                    </button>
-                  </div>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-
-        <div
-          className="chapter-related-knowledge__suggestions"
-          aria-label={translate("writing.related.suggestionsAria")}
+        <section
+          className="chapter-related-knowledge__links"
+          aria-labelledby={linksHeadingId}
         >
-          <p className="chapter-related-knowledge__suggestions-title">
+          <h3
+            id={linksHeadingId}
+            className="chapter-related-knowledge__section-label"
+          >
+            {translate("writing.related.linksSection")}
+          </h3>
+          {!loading && relationships.length === 0 ? (
+            <p className="chapter-related-knowledge__empty">
+              {translate("writing.related.empty")}
+            </p>
+          ) : null}
+
+          {!loading && relationships.length > 0 ? (
+            <ul className="chapter-related-knowledge__list">
+              {relationships.map((rel) => (
+                <li key={rel.id} className="chapter-related-knowledge__item">
+                  <div className="chapter-related-knowledge__main">
+                    <button
+                      type="button"
+                      className="chapter-related-knowledge__name"
+                      onClick={() => onOpenEntry(rel.entry.id)}
+                    >
+                      {rel.entry.name}
+                    </button>
+                    <p className="chapter-related-knowledge__meta">
+                      <span>{typeNameById(rel.entry.type_id)}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{rel.relationship_type}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{directionLabel(rel.direction)}</span>
+                    </p>
+                    {rel.description ? (
+                      <p className="chapter-related-knowledge__note">
+                        {rel.description}
+                      </p>
+                    ) : null}
+                  </div>
+                  {!readOnly ? (
+                    <div className="chapter-related-knowledge__actions">
+                      <button
+                        type="button"
+                        className="chapter-related-knowledge__icon-btn"
+                        disabled={busy}
+                        title={translate("common.edit")}
+                        aria-label={translate("common.edit")}
+                        onClick={() => openEdit(rel)}
+                      >
+                        <Icon name="pencil" size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        className="chapter-related-knowledge__icon-btn"
+                        disabled={busy}
+                        title={translate("common.delete")}
+                        aria-label={translate("common.delete")}
+                        onClick={() => requestDelete(rel)}
+                      >
+                        <Icon name="trash" size={14} />
+                      </button>
+                    </div>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </section>
+
+        <section
+          className="chapter-related-knowledge__suggestions"
+          aria-labelledby={suggestionsHeadingId}
+        >
+          <h3
+            id={suggestionsHeadingId}
+            className="chapter-related-knowledge__section-label"
+          >
             {translate("writing.related.suggestionsTitle")}
-          </p>
+          </h3>
           {suggestionsLoading ? (
             <p className="status">
               {translate("writing.related.suggestionsLoading")}
@@ -769,7 +805,7 @@ export function ChapterRelatedKnowledgePanel({
               })}
             </ul>
           ) : null}
-        </div>
+        </section>
       </div>
 
       {!readOnly ? (

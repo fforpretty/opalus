@@ -1,6 +1,10 @@
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { formatAskAiError } from "../ai/askAiError";
-import { getInlineCompletionEnabled } from "../../preferences/inlineCompletionStore";
+import {
+  getInlineCompletionAutoEnabled,
+  getInlineCompletionEnabled,
+  getInlineCompletionManualEnabled,
+} from "../../preferences/inlineCompletionStore";
 import {
   aiInlineComplete,
   aiInlineCompleteCancel,
@@ -18,9 +22,11 @@ import {
   type InlineCompletionSnapshot,
 } from "./inlineCompletionContext";
 
-/** Pause after typing before an automatic request. */
+/** Pause after typing / caret settle before an automatic request. */
 export const INLINE_COMPLETION_AUTO_DEBOUNCE_MS = 800;
-/** Minimum gap between automatic requests (manual Alt+\ bypasses this). */
+/** After Tab accepts, briefly wait then fetch the next continuation. */
+export const INLINE_COMPLETION_CHAIN_DELAY_MS = 120;
+/** Minimum gap between automatic requests (manual Alt+W / Tab-chain bypass this). */
 export const INLINE_COMPLETION_MIN_AUTO_INTERVAL_MS = 2000;
 /** Backoff after a failed automatic request. */
 export const INLINE_COMPLETION_FAILURE_BACKOFF_MS = 5000;
@@ -38,11 +44,11 @@ export type InlineCompletionControllerDeps = {
 };
 
 export type InlineCompletionController = {
-  /** Alt+\ manual trigger. Returns false when ignored (busy / disabled / bad caret). */
+  /** Alt+W manual trigger. Returns false when ignored (busy / disabled / bad caret). */
   triggerManual: (view?: EditorView | null) => boolean;
   /** Invalidate in-flight work, clear ghost, cancel debounce. */
   invalidate: () => void;
-  /** Caret moved without a doc edit — cancel timer + in-flight; do not schedule. */
+  /** Caret moved without a doc edit — cancel in-flight; reschedule auto if enabled. */
   onCaretMoved: () => void;
   /** Blur / composition start — cancel timer + in-flight. */
   onInterrupt: () => void;
@@ -50,7 +56,7 @@ export type InlineCompletionController = {
   onUserInput: () => void;
   /** Esc dismissed a ghost (or cancelled pending) for this fingerprint. */
   onDismiss: (fingerprint: string | null) => void;
-  /** Tab accepted a suggestion — block auto until the next real user input. */
+  /** Tab accepted the full ghost — immediately request the next continuation. */
   onAccept: () => void;
   dispose: () => void;
   isPending: () => boolean;
@@ -67,7 +73,7 @@ type PendingRequest = {
 let manualHandler: ((view: EditorView) => boolean) | null = null;
 let pendingProbe: (() => boolean) | null = null;
 
-/** Used by the PM plugin Alt+\ path without closing over React. */
+/** Used by the PM plugin Alt+W path without closing over React. */
 export function registerInlineCompletionManualHandler(
   handler: ((view: EditorView) => boolean) | null,
 ): () => void {
@@ -111,7 +117,7 @@ export function createInlineCompletionController(
   let suppressedFingerprint: string | null = null;
   /** Last fingerprint we already auto-requested (success or fail). */
   let lastAutoAttemptFingerprint: string | null = null;
-  /** Tab accept must not immediately chain another auto request. */
+  /** Full Tab accept blocks auto until the next real user input when auto is off. */
   let blockAutoUntilUserInput = false;
   let lastAutoRequestAt = 0;
   let failureBackoffUntil = 0;
@@ -146,6 +152,17 @@ export function createInlineCompletionController(
     }
   }
 
+  function scheduleAutoDebounce(): void {
+    if (disposed || !getInlineCompletionAutoEnabled()) {
+      return;
+    }
+    clearDebounceTimer();
+    debounceTimer = setTimeout(() => {
+      debounceTimer = null;
+      void tryAutoTrigger();
+    }, INLINE_COMPLETION_AUTO_DEBOUNCE_MS);
+  }
+
   function invalidate(): void {
     clearDebounceTimer();
     cancelInFlight();
@@ -159,6 +176,8 @@ export function createInlineCompletionController(
   function onCaretMoved(): void {
     clearDebounceTimer();
     cancelInFlight();
+    // Full-auto: wherever the caret settles, offer a continuation.
+    scheduleAutoDebounce();
   }
 
   function onInterrupt(): void {
@@ -183,12 +202,55 @@ export function createInlineCompletionController(
     deps.onError?.(null);
   }
 
+  function scheduleChainAfterAccept(): void {
+    if (disposed || !getInlineCompletionEnabled()) {
+      return;
+    }
+    clearDebounceTimer();
+    debounceTimer = setTimeout(() => {
+      debounceTimer = null;
+      tryChainAfterAccept();
+    }, INLINE_COMPLETION_CHAIN_DELAY_MS);
+  }
+
+  function tryChainAfterAccept(): void {
+    const view = deps.getView();
+    if (!view || disposed || getPending()) {
+      return;
+    }
+    if (!view.editable || view.composing) {
+      return;
+    }
+    if (hasInlineCompletionSuggestion(view.state)) {
+      return;
+    }
+    // Prefer the auto path when enabled (silent failures, caret gates).
+    if (getInlineCompletionAutoEnabled() && canStartAuto(view)) {
+      startRequest(view, "auto");
+      return;
+    }
+    // Manual-only (or auto gate miss): still continue the next segment after Tab.
+    if (getInlineCompletionManualEnabled()) {
+      startRequest(view, "manual");
+    }
+  }
+
   function onAccept(): void {
     clearDebounceTimer();
     // Accept clears ghost via plugin; in-flight should already be idle.
     cancelInFlight();
-    blockAutoUntilUserInput = true;
     deps.onError?.(null);
+
+    if (!getInlineCompletionEnabled()) {
+      blockAutoUntilUserInput = true;
+      return;
+    }
+
+    // Cursor-style: Tab inserts this ghost, then immediately ask for the next one.
+    blockAutoUntilUserInput = false;
+    lastAutoAttemptFingerprint = null;
+    lastAutoRequestAt = 0;
+    scheduleChainAfterAccept();
   }
 
   function onUserInput(): void {
@@ -200,17 +262,14 @@ export function createInlineCompletionController(
     suppressedFingerprint = null;
     blockAutoUntilUserInput = false;
     deps.onError?.(null);
-    if (!getInlineCompletionEnabled()) {
+    if (!getInlineCompletionAutoEnabled()) {
       return;
     }
-    debounceTimer = setTimeout(() => {
-      debounceTimer = null;
-      void tryAutoTrigger();
-    }, INLINE_COMPLETION_AUTO_DEBOUNCE_MS);
+    scheduleAutoDebounce();
   }
 
   function canStartAuto(view: EditorView): boolean {
-    if (!getInlineCompletionEnabled() || disposed) {
+    if (!getInlineCompletionAutoEnabled() || disposed) {
       return false;
     }
     if (getPending()) {
@@ -269,7 +328,13 @@ export function createInlineCompletionController(
     view: EditorView,
     source: "auto" | "manual",
   ): boolean {
-    if (disposed || !getInlineCompletionEnabled()) {
+    if (disposed) {
+      return false;
+    }
+    if (source === "auto" && !getInlineCompletionAutoEnabled()) {
+      return false;
+    }
+    if (source === "manual" && !getInlineCompletionManualEnabled()) {
       return false;
     }
     if (getPending()) {
@@ -333,6 +398,12 @@ export function createInlineCompletionController(
         if (!live || !getInlineCompletionEnabled()) {
           return;
         }
+        if (source === "auto" && !getInlineCompletionAutoEnabled()) {
+          return;
+        }
+        if (source === "manual" && !getInlineCompletionManualEnabled()) {
+          return;
+        }
         if (live.composing) {
           return;
         }
@@ -366,6 +437,12 @@ export function createInlineCompletionController(
         }
         if (source === "auto") {
           failureBackoffUntil = Date.now() + INLINE_COMPLETION_FAILURE_BACKOFF_MS;
+          // Background / Tab-chain misses stay quiet — no red banner.
+          return;
+        }
+        // Soft miss: empty-ish / unusable model payload after Tab-chain as manual.
+        if (error instanceof AppError && error.code === "AI_PROTOCOL") {
+          return;
         }
         deps.onError?.(formatAskAiError(error));
       } finally {
@@ -382,7 +459,7 @@ export function createInlineCompletionController(
     if (disposed) {
       return false;
     }
-    if (!getInlineCompletionEnabled()) {
+    if (!getInlineCompletionManualEnabled()) {
       return false;
     }
     if (getPending()) {

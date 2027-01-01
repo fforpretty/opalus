@@ -489,11 +489,11 @@ export const zhHans: Record<MessageKey, string> = {
   "settings.ai.supportsToolsNote": "只有该服务确实支持工具调用时才开启，默认关闭。",
   "settings.ai.supportsTranscription": "启用语音听写（转写）",
   "settings.ai.supportsTranscriptionNote":
-    "仅当该服务提供 OpenAI 兼容的 /v1/audio/transcriptions 时开启。音频会发送到你配置的 Provider。",
+    "开启后音频会发到该 Provider。OpenAI 兼容服务走 /v1/audio/transcriptions；DeepSeek 官方地址会自动改走 /v1/tools/asr。",
   "settings.ai.transcriptionModel": "转写模型",
   "settings.ai.transcriptionModelPlaceholder": "whisper-1",
   "settings.ai.transcriptionModelNote":
-    "留空则默认 whisper-1。按你的 Provider 文档填写实际模型名。",
+    "留空则默认 whisper-1。DeepSeek 可留空（不使用该字段）。",
   "settings.ai.transcriptionBadge": "听写",
   "settings.voice.group": "语音听写",
   "settings.voice.backend": "听写后端",
@@ -1025,7 +1025,7 @@ export const zhHans: Record<MessageKey, string> = {
   "writing.workspace.properties": "属性",
   "writing.workspace.propertiesStatus": "状态：{status}",
   "writing.workspace.archivedNotice": "此项目已归档。编辑已禁用。",
-  "writing.workspace.aria.properties": "章节属性",
+  "writing.workspace.aria.properties": "正文辅助",
   "writing.workspace.showProperties": "显示属性",
   "writing.workspace.hideProperties": "隐藏属性",
   "writing.workspace.showOutline": "显示大纲",
@@ -1303,18 +1303,27 @@ export const zhHans: Record<MessageKey, string> = {
   "writing.leave.stay": "继续编辑",
   "writing.leave.busy": "保存中…",
 
-  "writing.related.title": "相关知识",
-  "writing.related.aria": "相关知识",
-  "writing.related.selectChapter": "选择章节以管理相关知识。",
+  "writing.related.title": "正文辅助",
+  "writing.related.aria": "正文辅助",
+  "writing.related.selectChapter": "选择章节以使用正文辅助。",
   "writing.related.highlightInBody": "正文标注",
-  "writing.related.highlightInBodyHint":
-    "淡色标出关联条目；Ctrl+点击可跳转。",
+  "writing.related.highlightInBodyHint": "淡色标出；Ctrl+点击跳转。",
   "writing.related.inlineCompletion": "智能续写",
   "writing.related.inlineCompletionHint":
-    "停笔约 0.8 秒后自动建议，也可 Alt+\\；Tab 接受，Esc 忽略。",
+    "停笔约 0.8 秒后自动建议，也可 Alt+W；Tab 接受建议，Esc 忽略。",
+  "writing.related.inlineCompletionManual": "手动续写",
+  "writing.related.inlineCompletionManualHint":
+    "Alt+W 触发；Tab 接受后继续下一段。",
+  "writing.related.inlineCompletionManualTip":
+    "手动续写已启用：Alt+W 建议，Tab 接受，Esc 忽略。",
+  "writing.related.inlineCompletionAuto": "全自动续写",
+  "writing.related.inlineCompletionAutoHint":
+    "停笔约 0.8 秒后建议；Tab 接受后继续下一段。",
+  "writing.related.prefsSection": "写作辅助",
+  "writing.related.linksSection": "相关知识",
   "writing.inlineCompletion.pending": "正在生成续写建议…",
   "writing.related.loading": "正在加载关系…",
-  "writing.related.empty": "暂无相关知识条目。",
+  "writing.related.empty": "暂无关联条目。",
   "writing.related.add": "添加相关条目…",
   "writing.related.outgoing": "本章 →",
   "writing.related.incoming": "→ 本章",

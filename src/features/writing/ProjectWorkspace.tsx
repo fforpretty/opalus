@@ -33,7 +33,6 @@ import {
 import { FocusScoreRing } from "./FocusScoreRing";
 import { WritingOutlineRail } from "./WritingOutlineRail";
 import { WritingSplitLayout } from "./WritingSplitLayout";
-import { chapterStatusLabel } from "./writingLabels";
 
 type ProjectWorkspaceProps = {
   project: Project;
@@ -503,18 +502,6 @@ export function ProjectWorkspace({
             className="panel panel--detail writing-properties-rail"
             aria-label={translate("writing.workspace.aria.properties")}
           >
-            <div className="rail-toolbar">
-              <h3 className="rail-title">
-                {translate("writing.related.title")}
-              </h3>
-              {selectedChapter ? (
-                <span className="rail-meta">
-                  {translate("writing.workspace.propertiesStatus", {
-                    status: chapterStatusLabel(selectedChapter.status),
-                  })}
-                </span>
-              ) : null}
-            </div>
             {!projectWritable ? (
               <p className="status">
                 {translate("writing.workspace.archivedNotice")}

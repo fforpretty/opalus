@@ -4,7 +4,7 @@ import type { EditorView } from "@milkdown/kit/prose/view";
 export const INLINE_COMPLETION_PREFIX_CHARS = 1500;
 export const INLINE_COMPLETION_SUFFIX_CHARS = 400;
 
-/** Structures where Phase 1.3 auto-trigger stays off (manual Alt+\ may still run). */
+/** Structures where auto-trigger stays off (manual Alt+W may still run). */
 const AUTO_BLOCK_NODE_TYPES = new Set([
   "list_item",
   "bullet_list",
@@ -109,7 +109,7 @@ function selectionInBlockedStructure(state: EditorState): boolean {
 }
 
 /**
- * Conservative auto-trigger gate: empty caret at the end of a plain paragraph.
+ * Auto-trigger gate: collapsed caret inside a plain paragraph (any offset).
  * Does not itself check preference, IME, pending requests, or suppress state.
  */
 export function isAutoTriggerCaretEligible(state: EditorState): boolean {
@@ -124,9 +124,6 @@ export function isAutoTriggerCaretEligible(state: EditorState): boolean {
   if (selectionInBlockedStructure(state)) {
     return false;
   }
-  // Caret must sit at the end of the current paragraph.
-  if ($from.parentOffset !== $from.parent.content.size) {
-    return false;
-  }
   return collectInlineCompletionSnapshot(state) !== null;
 }
+

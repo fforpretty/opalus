@@ -265,8 +265,17 @@ pub fn inline_complete(
         return Err(AppError::AiCancelled);
     }
 
-    let sanitized = sanitize_completion(&completion.content).ok_or(AppError::AiProtocol)?;
-    let text = strip_prefix_overlap(&prefix, &sanitized).ok_or(AppError::AiProtocol)?;
+    // Empty / pure-echo completions are a soft miss, not a protocol failure —
+    // otherwise Tab/auto paths surface a scary "unintelligible response" for
+    // ordinary model echo.
+    let text = match sanitize_completion(&completion.content) {
+        Some(sanitized) => {
+            let stripped = strip_prefix_overlap(&prefix, &sanitized).unwrap_or_default();
+            // max_tokens often cuts mid-sentence ("……推了推。雨声"); drop the stub.
+            trim_truncated_tail(&stripped)
+        }
+        None => String::new(),
+    };
 
     Ok(InlineCompleteResult { request_id, text })
 }
@@ -708,6 +717,61 @@ pub fn strip_prefix_overlap(prefix: &str, completion: &str) -> Option<String> {
     Some(completion.to_string())
 }
 
+fn is_sentence_ender(ch: char) -> bool {
+    matches!(ch, '。' | '！' | '？' | '…' | '!' | '?' | '．')
+}
+
+fn is_trailing_closer(ch: char) -> bool {
+    matches!(
+        ch,
+        '"' | '\'' | '\u{201c}' | '\u{201d}' | '\u{2018}' | '\u{2019}'
+            | '」' | '』' | '】' | '）' | ')' | ']' | '〉' | '》'
+    )
+}
+
+/// Drop a token-limit stub after the last complete sentence (e.g. `。雨声` → `。`).
+/// Keeps clause-only fragments that never reached a sentence ender.
+pub fn trim_truncated_tail(text: &str) -> String {
+    let text = text.trim_end();
+    if text.is_empty() {
+        return String::new();
+    }
+
+    let chars: Vec<char> = text.chars().collect();
+
+    // Already ends on a sentence boundary (optional closers / spaces after).
+    let mut probe = chars.len();
+    while probe > 0
+        && (chars[probe - 1].is_whitespace() || is_trailing_closer(chars[probe - 1]))
+    {
+        probe -= 1;
+    }
+    if probe > 0 && is_sentence_ender(chars[probe - 1]) {
+        return text.to_string();
+    }
+
+    let Some(ender_idx) = chars
+        .iter()
+        .enumerate()
+        .rev()
+        .find_map(|(idx, ch)| is_sentence_ender(*ch).then_some(idx))
+    else {
+        return text.to_string();
+    };
+
+    let mut keep_end = ender_idx + 1;
+    while keep_end < chars.len() && is_trailing_closer(chars[keep_end]) {
+        keep_end += 1;
+    }
+
+    let rest: String = chars[keep_end..].iter().collect();
+    if rest.trim().is_empty() {
+        return text.to_string();
+    }
+
+    chars[..keep_end].iter().collect()
+}
+
 /// Strip model chrome; `None` when nothing usable remains.
 pub fn sanitize_completion(raw: &str) -> Option<String> {
     let mut text = raw.trim().to_string();
@@ -878,6 +942,24 @@ mod tests {
     #[test]
     fn strip_prefix_overlap_rejects_pure_echo() {
         assert_eq!(strip_prefix_overlap("她回头", "她回头"), None);
+    }
+
+    #[test]
+    fn trim_truncated_tail_drops_orphan_after_period() {
+        assert_eq!(
+            trim_truncated_tail("塞回口袋，掌心抵住门板，往里推了推。雨声"),
+            "塞回口袋，掌心抵住门板，往里推了推。"
+        );
+    }
+
+    #[test]
+    fn trim_truncated_tail_keeps_complete_and_clause_fragments() {
+        assert_eq!(trim_truncated_tail("她回头。"), "她回头。");
+        assert_eq!(trim_truncated_tail("，然后转身"), "，然后转身");
+        assert_eq!(
+            trim_truncated_tail("第一句。第二句！"),
+            "第一句。第二句！"
+        );
     }
 
     #[test]

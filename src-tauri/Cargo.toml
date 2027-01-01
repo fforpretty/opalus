@@ -1,6 +1,6 @@
 [package]
 name = "virelai"
-version = "0.8.5"
+version = "0.8.6"
 description = "Desktop writing and knowledge workspace"
 authors = ["Virelai"]
 edition = "2021"

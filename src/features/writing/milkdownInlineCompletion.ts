@@ -7,11 +7,12 @@ import {
   type Transaction,
 } from "@milkdown/kit/prose/state";
 import { $prose } from "@milkdown/kit/utils";
-import { getInlineCompletionEnabled } from "../../preferences/inlineCompletionStore";
-import { isImeCompositionKeyEvent } from "../workspaceSaveShortcut";
 import {
-  collectInlineCompletionSnapshot,
-} from "./inlineCompletionContext";
+  getInlineCompletionEnabled,
+  getInlineCompletionManualEnabled,
+} from "../../preferences/inlineCompletionStore";
+import { isImeCompositionKeyEvent } from "../workspaceSaveShortcut";
+import { collectInlineCompletionSnapshot } from "./inlineCompletionContext";
 import {
   invokeInlineCompletionManualHandler,
   isInlineCompletionRequestPending,
@@ -157,6 +158,7 @@ function acceptInlineCompletion(view: EditorView): boolean {
     clearInlineCompletionSuggestion(view);
     return false;
   }
+
   const { text, anchor } = current;
   view.dispatch(
     view.state.tr
@@ -309,17 +311,17 @@ export const inlineCompletionPlugin = $prose(() => {
           return false;
         }
 
-        // Manual trigger: Alt+\
+        // Manual trigger: Alt+W
         if (
           event.altKey &&
           !event.ctrlKey &&
           !event.metaKey &&
           !event.shiftKey &&
-          (event.code === "Backslash" ||
-            event.key === "\\" ||
-            event.key === "¥")
+          (event.code === "KeyW" ||
+            event.key === "w" ||
+            event.key === "W")
         ) {
-          if (!getInlineCompletionEnabled()) {
+          if (!getInlineCompletionManualEnabled()) {
             return false;
           }
           if (!invokeInlineCompletionManualHandler(view)) {

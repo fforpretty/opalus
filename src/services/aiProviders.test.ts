@@ -14,11 +14,23 @@ import {
   disableAiProviderConfig,
   enableAiProviderConfig,
   getAiProviderConfig,
+  isDeepSeekAsrBaseUrl,
   listAiProviderConfigs,
   setAiProviderApiKey,
   updateAiProviderConfig,
 } from "./aiProviders";
 import type { AiProviderConfig } from "../types/aiProvider";
+
+describe("isDeepSeekAsrBaseUrl", () => {
+  it("detects DeepSeek ASR hosts", () => {
+    expect(isDeepSeekAsrBaseUrl("https://api.deepseek.com")).toBe(true);
+    expect(isDeepSeekAsrBaseUrl("https://api.deepseek.com/")).toBe(true);
+    expect(isDeepSeekAsrBaseUrl("https://api.deepseek.com/v1")).toBe(true);
+    expect(isDeepSeekAsrBaseUrl("api.deepseek.com")).toBe(true);
+    expect(isDeepSeekAsrBaseUrl("https://api.openai.com")).toBe(false);
+    expect(isDeepSeekAsrBaseUrl("")).toBe(false);
+  });
+});
 
 function sampleConfig(
   overrides: Partial<AiProviderConfig> = {},

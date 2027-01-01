@@ -533,11 +533,11 @@ export const enUS = {
   "settings.ai.supportsToolsNote": "Only enable this when the service truly supports tool calling. Off by default.",
   "settings.ai.supportsTranscription": "Enable speech dictation (transcription)",
   "settings.ai.supportsTranscriptionNote":
-    "Enable only if the service exposes OpenAI-compatible /v1/audio/transcriptions. Audio leaves this device to your Provider.",
+    "When enabled, audio is sent to this Provider. OpenAI-compatible services use /v1/audio/transcriptions; DeepSeek official hosts automatically use /v1/tools/asr.",
   "settings.ai.transcriptionModel": "Transcription model",
   "settings.ai.transcriptionModelPlaceholder": "whisper-1",
   "settings.ai.transcriptionModelNote":
-    "Leave blank to use whisper-1. Set the model id your Provider documents.",
+    "Leave blank to use whisper-1. DeepSeek can leave this blank (unused).",
   "settings.ai.transcriptionBadge": "Dictation",
   "settings.voice.group": "Voice dictation",
   "settings.voice.backend": "Dictation backend",
@@ -1096,7 +1096,7 @@ export const enUS = {
   "writing.workspace.propertiesStatus": "Status: {status}",
   "writing.workspace.archivedNotice":
     "This project is archived. Editing is disabled.",
-  "writing.workspace.aria.properties": "Chapter properties",
+  "writing.workspace.aria.properties": "Writing aids",
   "writing.workspace.showProperties": "Show properties",
   "writing.workspace.hideProperties": "Hide properties",
   "writing.workspace.showOutline": "Show outline",
@@ -1382,19 +1382,28 @@ export const enUS = {
   "writing.leave.stay": "Stay",
   "writing.leave.busy": "Saving…",
 
-  "writing.related.title": "Related Knowledge",
-  "writing.related.aria": "Related knowledge",
+  "writing.related.title": "Writing aids",
+  "writing.related.aria": "Writing aids",
   "writing.related.selectChapter":
-    "Select a chapter to manage related knowledge.",
+    "Select a chapter to use writing aids.",
   "writing.related.highlightInBody": "Mark in body",
-  "writing.related.highlightInBodyHint":
-    "Highlight linked names; Ctrl/⌘+Click to open.",
+  "writing.related.highlightInBodyHint": "Light highlights; Ctrl/⌘+Click to open.",
   "writing.related.inlineCompletion": "Inline completion",
   "writing.related.inlineCompletionHint":
-    "Suggests after ~0.8s pause, or Alt+\\; Tab to accept, Esc to dismiss.",
+    "Suggests after ~0.8s pause, or Alt+W; Tab accepts, Esc dismisses.",
+  "writing.related.inlineCompletionManual": "Manual continuation",
+  "writing.related.inlineCompletionManualHint":
+    "Alt+W to suggest; Tab accepts then continues.",
+  "writing.related.inlineCompletionManualTip":
+    "Manual continuation is always on: Alt+W suggest, Tab accept, Esc dismiss.",
+  "writing.related.inlineCompletionAuto": "Auto continuation",
+  "writing.related.inlineCompletionAutoHint":
+    "Suggests after ~0.8s pause; Tab accepts then continues.",
+  "writing.related.prefsSection": "Writing tools",
+  "writing.related.linksSection": "Related knowledge",
   "writing.inlineCompletion.pending": "Generating continuation…",
   "writing.related.loading": "Loading relationships…",
-  "writing.related.empty": "No related knowledge entries.",
+  "writing.related.empty": "No linked entries yet.",
   "writing.related.add": "Add related entry…",
   "writing.related.outgoing": "Chapter →",
   "writing.related.incoming": "→ Chapter",

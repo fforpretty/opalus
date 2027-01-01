@@ -5,6 +5,24 @@ import type {
 } from "../types/aiProvider";
 import { invokeCommand } from "./tauri";
 
+/** Matches Rust `is_deepseek_asr_base` — cloud dictation uses `/v1/tools/asr`. */
+export function isDeepSeekAsrBaseUrl(baseUrl: string): boolean {
+  const trimmed = baseUrl.trim();
+  if (!trimmed) {
+    return false;
+  }
+  try {
+    const candidate = trimmed.includes("://") ? trimmed : `https://${trimmed}`;
+    const host = new URL(candidate).hostname.toLowerCase();
+    return host === "api.deepseek.com" || host.endsWith(".deepseek.com");
+  } catch {
+    const lower = trimmed.toLowerCase();
+    return (
+      lower.includes("api.deepseek.com") || lower.includes(".deepseek.com")
+    );
+  }
+}
+
 export function listAiProviderConfigs(): Promise<AiProviderConfig[]> {
   return invokeCommand<AiProviderConfig[]>("list_ai_provider_configs");
 }

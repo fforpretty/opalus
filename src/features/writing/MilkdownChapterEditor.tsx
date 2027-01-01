@@ -363,7 +363,10 @@ function MilkdownInner({
   }, []);
 
   useEffect(() => {
-    return subscribeInlineCompletion(setInlineCompletionEnabled);
+    return subscribeInlineCompletion(() => {
+      // Manual continuation is always on; keep enabled so ghosts stay usable.
+      setInlineCompletionEnabled(true);
+    });
   }, []);
 
   useEffect(() => {

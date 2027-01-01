@@ -5,6 +5,7 @@ import {
 } from "./inlineCompletionContext";
 import {
   INLINE_COMPLETION_AUTO_DEBOUNCE_MS,
+  INLINE_COMPLETION_CHAIN_DELAY_MS,
   INLINE_COMPLETION_FAILURE_BACKOFF_MS,
   INLINE_COMPLETION_MIN_AUTO_INTERVAL_MS,
   createInlineCompletionController,
@@ -59,14 +60,14 @@ describe("isAutoTriggerCaretEligible", () => {
     expect(isAutoTriggerCaretEligible(makeStateAtEnd("你好"))).toBe(true);
   });
 
-  it("rejects mid-paragraph caret", () => {
+  it("allows mid-paragraph caret", () => {
     const doc = makeDoc("你好世界");
     const state = EditorState.create({
       doc,
       schema,
       selection: TextSelection.create(doc, 3),
     });
-    expect(isAutoTriggerCaretEligible(state)).toBe(false);
+    expect(isAutoTriggerCaretEligible(state)).toBe(true);
   });
 
   it("rejects code blocks", () => {
@@ -119,11 +120,12 @@ describe("createInlineCompletionController auto scheduling", () => {
 
   it("exports the Phase 1.3 timing defaults", () => {
     expect(INLINE_COMPLETION_AUTO_DEBOUNCE_MS).toBe(800);
+    expect(INLINE_COMPLETION_CHAIN_DELAY_MS).toBe(120);
     expect(INLINE_COMPLETION_MIN_AUTO_INTERVAL_MS).toBe(2000);
     expect(INLINE_COMPLETION_FAILURE_BACKOFF_MS).toBe(5000);
   });
 
-  it("resets debounce on repeated user input and cancels on caret move", () => {
+  it("resets debounce on repeated user input and caret move", () => {
     const controller = createInlineCompletionController({
       // No live view: timer may fire but auto start is a no-op.
       getView: () => null,
