@@ -36,6 +36,8 @@ pub enum DiagEvent {
     AiRequestStarted,
     AiRequestSucceeded,
     AiRequestFailed,
+    /// Inline / AI context skipped a row after ownership or scope validation failed.
+    AiContextRejected,
 }
 
 impl DiagEvent {
@@ -62,6 +64,7 @@ impl DiagEvent {
             Self::AiRequestStarted => "ai_request_started",
             Self::AiRequestSucceeded => "ai_request_succeeded",
             Self::AiRequestFailed => "ai_request_failed",
+            Self::AiContextRejected => "ai_context_rejected",
         }
     }
 }
@@ -193,6 +196,11 @@ pub fn emit_error_code(target: &str, event: DiagEvent, error: &AppError) {
         Some(classify_app_error(error)),
         None,
     );
+}
+
+/// Warn-level diagnostic with an explicit whitelist code (no user content).
+pub fn emit_warn_code(target: &str, event: DiagEvent, code: &str) {
+    emit(log::Level::Warn, target, event, Some(code), None);
 }
 
 pub fn emit_error_migration(target: &str, event: DiagEvent, migration_id: &str, error: &AppError) {
@@ -377,6 +385,10 @@ mod tests {
             "ai_request_succeeded"
         );
         assert_eq!(DiagEvent::AiRequestFailed.as_str(), "ai_request_failed");
+        assert_eq!(
+            DiagEvent::AiContextRejected.as_str(),
+            "ai_context_rejected"
+        );
     }
 
     #[test]

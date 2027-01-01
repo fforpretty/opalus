@@ -159,6 +159,8 @@ export type MilkdownChapterEditorProps = {
   linkedEntryNames?: readonly string[];
   /** Current chapter title for inline completion context (optional). */
   chapterTitle?: string;
+  /** Current chapter id for backend story context (Phase 2.2). */
+  chapterId?: string;
 };
 
 type SelectionToolbarState = {
@@ -184,6 +186,7 @@ function MilkdownInner({
   onOpenKnowledgeEntry,
   linkedEntryNames = [],
   chapterTitle = "",
+  chapterId = "",
 }: MilkdownChapterEditorProps) {
   const translate = useT();
   const rootElRef = useRef<HTMLDivElement>(null);
@@ -196,6 +199,8 @@ function MilkdownInner({
   projectIdRef.current = projectId;
   const chapterTitleRef = useRef(chapterTitle);
   chapterTitleRef.current = chapterTitle;
+  const chapterIdRef = useRef(chapterId);
+  chapterIdRef.current = chapterId;
   const documentKeyRef = useRef(documentKey);
   documentKeyRef.current = documentKey;
   const [entityHighlightEnabled, setEntityHighlightEnabled] = useState(() =>
@@ -391,6 +396,8 @@ function MilkdownInner({
         return view;
       },
       getChapterTitle: () => chapterTitleRef.current,
+      getProjectId: () => projectIdRef.current,
+      getChapterId: () => chapterIdRef.current || undefined,
       getDocumentKey: () => documentKeyRef.current,
       onError: setCompletionError,
       onPendingChange: setCompletionPending,

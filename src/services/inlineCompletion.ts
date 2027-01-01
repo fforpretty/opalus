@@ -5,6 +5,9 @@ export type InlineCompleteInput = {
   suffix: string;
   paragraph?: string | null;
   chapterTitle?: string | null;
+  /** Trusted scope for backend story metadata (Phase 2.2). */
+  projectId?: string | null;
+  chapterId?: string | null;
   requestId: string;
 };
 
@@ -23,6 +26,8 @@ export function aiInlineComplete(
       suffix: input.suffix,
       paragraph: input.paragraph ?? null,
       chapterTitle: input.chapterTitle ?? null,
+      projectId: input.projectId ?? null,
+      chapterId: input.chapterId ?? null,
       requestId: input.requestId,
     },
   });

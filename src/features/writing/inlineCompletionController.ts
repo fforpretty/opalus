@@ -28,6 +28,10 @@ export const INLINE_COMPLETION_FAILURE_BACKOFF_MS = 5000;
 export type InlineCompletionControllerDeps = {
   getView: () => EditorView | null;
   getChapterTitle: () => string | undefined;
+  /** Current project id for backend story context (Phase 2.2). */
+  getProjectId?: () => string | undefined;
+  /** Current chapter id for backend story context (Phase 2.2). */
+  getChapterId?: () => string | undefined;
   getDocumentKey: () => string;
   onError?: (message: string | null) => void;
   onPendingChange?: (pending: boolean) => void;
@@ -287,6 +291,8 @@ export function createInlineCompletionController(
     const requestId = crypto.randomUUID();
     const documentKey = deps.getDocumentKey();
     const chapterTitle = deps.getChapterTitle()?.trim() || null;
+    const projectId = deps.getProjectId?.()?.trim() || null;
+    const chapterId = deps.getChapterId?.()?.trim() || null;
     const tracked: PendingRequest = {
       requestId,
       generation: gen,
@@ -308,6 +314,8 @@ export function createInlineCompletionController(
           suffix: snapshot.suffix,
           paragraph: snapshot.paragraph || null,
           chapterTitle,
+          projectId,
+          chapterId,
           requestId,
         });
 
