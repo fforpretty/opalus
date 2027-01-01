@@ -82,11 +82,17 @@ This document lists capabilities that are **out of scope or unfinished today**. 
 - **Virelai does not ship or redistribute fonts.** On Windows, PDF export tries to **embed a font already installed** under `%WINDIR%\Fonts`, preferring candidates such as Microsoft YaHei (`msyh.ttf` / `msyhbd.ttf`), SimHei / SimFang / SimKai, Arial Unicode, Noto Sans SC, then Arial. If none load, the PDF falls back to builtin **Helvetica** and many CJK glyphs may be missing or blank. Word export requests Microsoft YaHei as the run font when available on the reader's machine.
 - Embedding a font that is already on your machine into a PDF you export does **not** make Virelai a font redistributor. Font license terms from Microsoft / the font vendor still apply to your use of those fonts. Custom editor fonts you import for on-screen editing are **not** used for PDF/Word export in this Early Access build.
 
+## Inline continuation
+
+- Requires a configured AI Provider. Ghost text is a suggestion only; it is not auto-committed until you accept with **Tab** (or dismiss it).
+- Full-auto mode is optional; **Alt+W** remains available either way. Empty / echo replies fail soft (no scary protocol banner) and may yield no ghost.
+- Continuation can inject chapter-linked story/knowledge summaries when links exist; it is not a full manuscript RAG pipeline and does not guarantee factual consistency with every knowledge entry.
+
 ## Voice dictation (speech-to-text)
 
 - Optional. Core writing and knowledge still work offline without a microphone or Provider.
 - Settings → AI & Agent chooses **Cloud** or **Local** dictation.
-- **Cloud:** uses your **enabled AI Provider** when **Supports transcription** is on and an API key is set. Virelai does not operate a speech service or bill for minutes. Audio is sent to `{base_url}/v1/audio/transcriptions` (OpenAI-compatible). Treat that as leaving your machine when the endpoint is not loopback. Unsupported endpoints fail closed; typing remains available.
+- **Cloud:** uses your **enabled AI Provider** when **Supports transcription** is on and an API key is set. Virelai does not operate a speech service or bill for minutes. Audio is sent to `{base_url}/v1/audio/transcriptions` for OpenAI-compatible hosts. When `base_url` is DeepSeek’s official host (`api.deepseek.com`), Virelai uses `/v1/tools/asr` instead. Treat that as leaving your machine when the endpoint is not loopback. Unsupported endpoints fail closed; typing remains available.
 - **Local:** optional on-device **whisper.cpp** (MIT). Virelai does **not** ship the binary or GGML model in the installer. On first use you download the official Windows x64 tools (~4 MiB) and the multilingual **base** model (~148 MiB) into AppData. Inference runs on CPU on this PC; audio is not uploaded for local mode. Quality/speed depend on hardware; Chinese and other languages use the multilingual base model (not `.en`).
 - Dictation inserts **phrase by phrase** when you pause (not token-by-token streaming). Local mode keeps a loopback whisper-server warm after the runtime is installed so later phrases are faster.
 - Available in the chapter editor toolbar and Agent composer. Max clip about 60 seconds / 5 MiB.

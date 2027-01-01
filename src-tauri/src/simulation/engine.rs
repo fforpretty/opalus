@@ -2173,7 +2173,7 @@ mod tests {
         )
         .expect_err("cast");
         let msg = err.to_string();
-        assert!(msg.contains("at least one participant"));
+        assert!(msg.contains("at least one npc participant"));
     }
 
     #[test]
@@ -2385,12 +2385,12 @@ mod tests {
     }
 
     #[test]
-    fn scene_create_requires_participants() {
+    fn scene_create_allows_empty_cast() {
         let db = setup_db();
         let credentials = MemoryCredentialStore::default();
         let project_id = seed_project_with_provider(&db, &credentials);
         let connection = db_lock::lock_db(&db).expect("lock");
-        let err = service::create_session(
+        let session = service::create_session(
             &connection,
             CreateSimulationSessionInput {
                 project_id,
@@ -2400,12 +2400,14 @@ mod tests {
                 session_instructions: None,
                 scene_config: None,
                 memory_mode: None,
-                    story_length: None,                participant_entry_ids: None,
+                story_length: None,
+                participant_entry_ids: None,
                 provider_model: None,
             },
         )
-        .expect_err("empty cast");
-        assert!(err.to_string().contains("at least one participant"));
+        .expect("empty cast allowed at create");
+        assert_eq!(session.title, "Empty");
+        assert_eq!(session.mode, SimulationMode::Scene);
     }
 
     #[test]

@@ -1201,17 +1201,24 @@ mod tests {
             .expect("volume retained");
         assert_eq!(volume, "Vol One");
 
+        let type_id: String = connection
+            .query_row(
+                "SELECT id FROM knowledge_types WHERE project_id = 'p1' LIMIT 1",
+                [],
+                |row| row.get(0),
+            )
+            .expect("project default knowledge type after upgrade");
         connection
             .execute(
                 "INSERT INTO knowledge_entries (
                     id, project_id, type_id, name, summary, content, custom_fields,
                     created_at, updated_at
                  ) VALUES (
-                    'e-new', 'p1', '11111111-1111-4111-8111-111111111101',
+                    'e-new', 'p1', ?1,
                     'After Upgrade', '', '', '{}',
                     '2024-01-01T00:00:00Z', '2024-01-01T00:00:00Z'
                  )",
-                [],
+                [&type_id],
             )
             .expect("write knowledge entry after upgrade");
 

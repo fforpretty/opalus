@@ -1,11 +1,11 @@
 {
-  "version": "0.8.4",
-  "notes": "Manuscript stages (branch / switch / compare / chapter-pick merge), writing format book|web_serial, unified backup/restore with optional encryption.\n\n文稿阶段（分叉/切换/对比/按章并入）、成书|连载格式、备份/恢复合并入口（可选加密）。",
-  "pub_date": "2026-12-31T00:00:00Z",
+  "version": "0.8.6",
+  "notes": "Inline continuation (Alt+W / optional full-auto), DeepSeek ASR routing, writing-rail cleanup, Chinese marketing-site encoding fix.\n\n智能续写（Alt+W / 可选全自动）、DeepSeek ASR 适配、写作侧栏整理、中文官网乱码修复。",
+  "pub_date": "2027-01-02T00:00:00Z",
   "platforms": {
     "windows-x86_64": {
-      "url": "https://github.com/fforpretty/virelai/releases/download/v0.8.4/Virelai_0.8.4_x64-setup.exe",
-      "signature": "<paste full contents of Virelai_0.8.4_x64-setup.exe.sig here>"
+      "url": "https://github.com/fforpretty/virelai/releases/download/v0.8.6/Virelai_0.8.6_x64-setup.exe",
+      "signature": "<paste full contents of Virelai_0.8.6_x64-setup.exe.sig here>"
     }
   }
 }

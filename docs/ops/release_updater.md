@@ -51,7 +51,8 @@ Template (`signature` = **full contents** of the `.sig` file, not a path):
 }
 ```
 
-4. Paste release notes from `docs/user/RELEASE_NOTES.md` / `RELEASE_BODY.md`.
+4. Paste release notes from `docs/user/RELEASE_BODY.md` (or the matching section in `docs/user/RELEASE_NOTES.md`).
+5. After upload, verify `https://github.com/fforpretty/virelai/releases/latest/download/latest.json` returns the new version.
 
 ## App endpoints
 
