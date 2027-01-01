@@ -8,6 +8,8 @@ pub mod chapter_body_format;
 pub mod chapter_service;
 pub mod credential_store;
 pub mod default_knowledge_types;
+pub mod export_assemble;
+pub mod export_docx;
 pub mod export_pdf;
 pub mod import_parse;
 pub mod import_service;

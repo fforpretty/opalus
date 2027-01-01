@@ -34,6 +34,8 @@ pub fn create_ai_provider_config(
     base_url: String,
     model: String,
     supports_tools: Option<bool>,
+    supports_transcription: Option<bool>,
+    transcription_model: Option<String>,
 ) -> Result<AiProviderConfigDto, CommandError> {
     Ok(create_ai_provider_config_inner(
         &db,
@@ -43,6 +45,8 @@ pub fn create_ai_provider_config(
             base_url,
             model,
             supports_tools: supports_tools.unwrap_or(false),
+            supports_transcription: supports_transcription.unwrap_or(false),
+            transcription_model: transcription_model.unwrap_or_default(),
         },
     )?)
 }
@@ -56,6 +60,8 @@ pub fn update_ai_provider_config(
     base_url: String,
     model: String,
     supports_tools: Option<bool>,
+    supports_transcription: Option<bool>,
+    transcription_model: Option<String>,
 ) -> Result<AiProviderConfigDto, CommandError> {
     Ok(update_ai_provider_config_inner(
         &db,
@@ -66,6 +72,8 @@ pub fn update_ai_provider_config(
             base_url,
             model,
             supports_tools: supports_tools.unwrap_or(false),
+            supports_transcription: supports_transcription.unwrap_or(false),
+            transcription_model: transcription_model.unwrap_or_default(),
         },
     )?)
 }
@@ -277,6 +285,8 @@ mod tests {
             base_url: "https://example.com".to_string(),
             model: "test-model".to_string(),
             supports_tools: false,
+            supports_transcription: false,
+            transcription_model: String::new(),
         }
     }
 

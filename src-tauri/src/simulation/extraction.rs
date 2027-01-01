@@ -1202,6 +1202,8 @@ mod tests {
             model: "m".to_string(),
             enabled: true,
             supports_tools: false,
+            supports_transcription: false,
+            transcription_model: String::new(),
             created_at: "t".to_string(),
             updated_at: "t".to_string(),
         }

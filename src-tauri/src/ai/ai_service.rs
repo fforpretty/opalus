@@ -727,6 +727,8 @@ mod tests {
                 base_url: "https://api.example.com".to_string(),
                 model: "gpt-test".to_string(),
                 supports_tools: false,
+                supports_transcription: false,
+                transcription_model: String::new(),
             },
         )
         .expect("create provider");
@@ -1637,6 +1639,8 @@ mod tests {
                     base_url: url_marker.to_string(),
                     model: "gpt-diag".to_string(),
                     supports_tools: false,
+                    supports_transcription: false,
+                    transcription_model: String::new(),
                 },
             )
             .expect("provider");

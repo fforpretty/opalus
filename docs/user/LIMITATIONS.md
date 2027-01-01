@@ -2,7 +2,7 @@
 
 **Audience:** Early Access users and contributors.
 
-Virelai **v0.8.4 Early Access** is an **open-source desktop writing and project knowledge application** for Windows (GPL-3.0-only). A Windows x64 installer (`Virelai_0.8.4_x64-setup.exe`) is distributed from **[GitHub Releases](https://github.com/fforpretty/virelai/releases)**. This is **not** a finished commercial product: there is **no Authenticode code signing**, and **no promise of production-grade support**. Optional in-app updates verify packages with Tauri ed25519 signatures (ADR-044). Optional Google Drive backup uploads encrypted `.vlbackup` packages only. **Virelai does not provide real-time cloud sync**; you restore those packages when you choose—devices do not stay in sync automatically. Application source is licensed under GPL-3.0-only; see the repository [`LICENSE`](../../LICENSE).
+Virelai **v0.8.5 Early Access** is an **open-source desktop writing and project knowledge application** for Windows (GPL-3.0-only). A Windows x64 installer (`Virelai_0.8.5_x64-setup.exe`) is distributed from **[GitHub Releases](https://github.com/fforpretty/virelai/releases)**. This is **not** a finished commercial product: there is **no Authenticode code signing**, and **no promise of production-grade support**. Optional in-app updates verify packages with Tauri ed25519 signatures (ADR-044). Optional Google Drive backup uploads encrypted `.vlbackup` packages only. **Virelai does not provide real-time cloud sync**; you restore those packages when you choose—devices do not stay in sync automatically. Application source is licensed under GPL-3.0-only; see the repository [`LICENSE`](../../LICENSE).
 
 This document lists capabilities that are **out of scope or unfinished today**. Do not treat roadmap ideas elsewhere in the repository as shipped features.
 
@@ -72,13 +72,24 @@ This document lists capabilities that are **out of scope or unfinished today**. 
 - Staged imports for Agent live **in memory** (about one hour TTL) and are cleared on app restart.
 - The Agent **cannot** read arbitrary filesystem paths; only content you staged via Import UI or Agent attach.
 
-## PDF export
+## Manuscript export (PDF / Word)
 
-- Export lightly strips Markdown markers and wraps lines with an approximate character-width budget (not true glyph metrics or custom print CSS). This is not a full typesetting pipeline.
+- Outline export can write **PDF** or **Word (.docx)**. Both lightly strip Markdown markers; this is not a full typesetting / print-production pipeline.
+- PDF wraps lines with an approximate character-width budget (not true glyph metrics or custom print CSS), uses first-line indent and wider leading for body prose, starts each chapter on a new page, and draws simple page numbers.
+- Word export uses paragraph styles with first-line indent and page breaks between chapters. Prefer Word when you need further editing in Microsoft Word or LibreOffice.
 - Standalone chapter illustrations referenced as `![…](virelai-media://…)` are **embedded** when the asset exists and decodes; missing or undecodable images become a short placeholder and do **not** fail the whole export. External/`http(s)` image URLs are not fetched.
-- Project export order is **front → body (independent chapters, then body volumes) → back**.
-- **Virelai does not ship or redistribute fonts.** On Windows, export tries to **embed a font already installed** under `%WINDIR%\Fonts`, preferring candidates such as Microsoft YaHei (`msyh.ttf` / `msyhbd.ttf`), SimHei / SimFang / SimKai, Arial Unicode, Noto Sans SC, then Arial. If none load, the PDF falls back to builtin **Helvetica** and many CJK glyphs may be missing or blank.
-- Embedding a font that is already on your machine into a PDF you export does **not** make Virelai a font redistributor. Font license terms from Microsoft / the font vendor still apply to your use of those fonts. Custom editor fonts you import for on-screen editing are **not** used for PDF export in this Early Access build.
+- Project export order is **front → body (independent chapters in outline tree order, then body volumes) → back**. Nested chapters follow depth-first tree order.
+- **Virelai does not ship or redistribute fonts.** On Windows, PDF export tries to **embed a font already installed** under `%WINDIR%\Fonts`, preferring candidates such as Microsoft YaHei (`msyh.ttf` / `msyhbd.ttf`), SimHei / SimFang / SimKai, Arial Unicode, Noto Sans SC, then Arial. If none load, the PDF falls back to builtin **Helvetica** and many CJK glyphs may be missing or blank. Word export requests Microsoft YaHei as the run font when available on the reader's machine.
+- Embedding a font that is already on your machine into a PDF you export does **not** make Virelai a font redistributor. Font license terms from Microsoft / the font vendor still apply to your use of those fonts. Custom editor fonts you import for on-screen editing are **not** used for PDF/Word export in this Early Access build.
+
+## Voice dictation (speech-to-text)
+
+- Optional. Core writing and knowledge still work offline without a microphone or Provider.
+- Settings → AI & Agent chooses **Cloud** or **Local** dictation.
+- **Cloud:** uses your **enabled AI Provider** when **Supports transcription** is on and an API key is set. Virelai does not operate a speech service or bill for minutes. Audio is sent to `{base_url}/v1/audio/transcriptions` (OpenAI-compatible). Treat that as leaving your machine when the endpoint is not loopback. Unsupported endpoints fail closed; typing remains available.
+- **Local:** optional on-device **whisper.cpp** (MIT). Virelai does **not** ship the binary or GGML model in the installer. On first use you download the official Windows x64 tools (~4 MiB) and the multilingual **base** model (~148 MiB) into AppData. Inference runs on CPU on this PC; audio is not uploaded for local mode. Quality/speed depend on hardware; Chinese and other languages use the multilingual base model (not `.en`).
+- Dictation inserts **phrase by phrase** when you pause (not token-by-token streaming). Local mode keeps a loopback whisper-server warm after the runtime is installed so later phrases are faster.
+- Available in the chapter editor toolbar and Agent composer. Max clip about 60 seconds / 5 MiB.
 
 ## Agent (docked multi-chat rail)
 

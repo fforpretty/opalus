@@ -48,6 +48,8 @@ pub fn create_provider_config(
         model,
         enabled: false,
         supports_tools: input.supports_tools,
+        supports_transcription: input.supports_transcription,
+        transcription_model: normalize_optional_model(&input.transcription_model)?,
         created_at: now.clone(),
         updated_at: now,
     };
@@ -74,6 +76,8 @@ pub fn update_provider_config(
         model,
         enabled: existing.enabled,
         supports_tools: input.supports_tools,
+        supports_transcription: input.supports_transcription,
+        transcription_model: normalize_optional_model(&input.transcription_model)?,
         created_at: existing.created_at,
         updated_at: utc_now_iso(),
     };
@@ -228,10 +232,22 @@ fn to_dto(
         model: config.model,
         enabled: config.enabled,
         supports_tools: config.supports_tools,
+        supports_transcription: config.supports_transcription,
+        transcription_model: config.transcription_model,
         created_at: config.created_at,
         updated_at: config.updated_at,
         has_credential,
     })
+}
+
+fn normalize_optional_model(value: &str) -> Result<String, AppError> {
+    let trimmed = value.trim();
+    if trimmed.len() > MAX_TEXT_LEN {
+        return Err(AppError::Validation(format!(
+            "transcription_model must be at most {MAX_TEXT_LEN} characters"
+        )));
+    }
+    Ok(trimmed.to_string())
 }
 
 fn normalize_required_text(field: &str, value: &str) -> Result<String, AppError> {
@@ -362,6 +378,8 @@ mod tests {
             base_url: base_url.to_string(),
             model: model.to_string(),
             supports_tools: false,
+            supports_transcription: false,
+            transcription_model: String::new(),
         }
     }
 
@@ -417,6 +435,8 @@ mod tests {
                 base_url: "https://a.example.com/path".to_string(),
                 model: "m-a2".to_string(),
                 supports_tools: false,
+                supports_transcription: false,
+                transcription_model: String::new(),
             },
         )
         .expect("update");

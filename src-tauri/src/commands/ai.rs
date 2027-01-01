@@ -1,9 +1,16 @@
 //! Thin Tauri commands for project-grounded AI Q&A (Phase 5.3-D).
 
-use tauri::State;
+use tauri::{AppHandle, Manager, State};
 
 use crate::ai::ai_service::{ask_about_project, AskProjectQuestionInput, AskProjectQuestionResult};
+use crate::ai::local_whisper::{
+    self, LocalWhisperInstallState, LocalWhisperProgress, LocalWhisperServerState,
+    LocalWhisperStatus,
+};
 use crate::ai::openai_compatible::{ChatCompletionsAdapter, ChatCompletionsClient};
+use crate::ai::transcription::{
+    self, TranscribeAudioInput, TranscribeAudioResult,
+};
 use crate::db::Db;
 use crate::error::{AppError, CommandError};
 use crate::services::credential_store::{CredentialPort, CredentialStore};
@@ -26,6 +33,89 @@ pub fn ask_ai_about_project(
         project_id,
         question,
     )?)
+}
+
+/// Transcribe recorded audio via cloud Provider or on-device whisper.cpp.
+///
+/// `backend`: `"cloud"` (default) or `"local"`.
+#[tauri::command]
+pub fn transcribe_audio(
+    app: AppHandle,
+    db: State<'_, Db>,
+    credentials: State<'_, CredentialStore>,
+    audio_base64: String,
+    mime_type: String,
+    language: Option<String>,
+    backend: Option<String>,
+) -> Result<TranscribeAudioResult, CommandError> {
+    let input = TranscribeAudioInput {
+        audio_base64,
+        mime_type,
+        language,
+    };
+    let backend = backend.unwrap_or_else(|| "cloud".to_string());
+    match backend.trim().to_ascii_lowercase().as_str() {
+        "local" => {
+            let app_data_dir = app
+                .path()
+                .app_data_dir()
+                .map_err(|error| AppError::Internal(error.to_string()))?;
+            let server = app.state::<LocalWhisperServerState>();
+            Ok(local_whisper::transcribe(
+                &app_data_dir,
+                server.inner(),
+                input,
+            )?)
+        }
+        "cloud" | "" => Ok(transcription::transcribe_audio(
+            &db,
+            credentials.inner(),
+            input,
+        )?),
+        other => Err(CommandError::from(AppError::Validation(format!(
+            "unknown transcription backend: {other}"
+        )))),
+    }
+}
+
+#[tauri::command]
+pub fn get_local_whisper_status(app: AppHandle) -> Result<LocalWhisperStatus, CommandError> {
+    let app_data_dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|error| AppError::Internal(error.to_string()))?;
+    Ok(local_whisper::get_status(&app_data_dir))
+}
+
+/// Start on-demand whisper.cpp download/install in a background thread.
+/// Returns immediately; poll `get_local_whisper_progress` until `active` is false.
+#[tauri::command]
+pub fn ensure_local_whisper(
+    app: AppHandle,
+    install: State<'_, LocalWhisperInstallState>,
+    server: State<'_, LocalWhisperServerState>,
+    force: Option<bool>,
+) -> Result<(), CommandError> {
+    let app_data_dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|error| AppError::Internal(error.to_string()))?;
+    let force = force.unwrap_or(false);
+    if force {
+        server.stop();
+    }
+    Ok(local_whisper::start_runtime_install(
+        app_data_dir,
+        install.inner().clone(),
+        force,
+    )?)
+}
+
+#[tauri::command]
+pub fn get_local_whisper_progress(
+    install: State<'_, LocalWhisperInstallState>,
+) -> Result<LocalWhisperProgress, CommandError> {
+    Ok(install.progress_snapshot())
 }
 
 fn ask_ai_about_project_inner(
@@ -172,6 +262,8 @@ mod tests {
                 base_url: "https://api.example.com".to_string(),
                 model: "gpt-test".to_string(),
                 supports_tools: false,
+                supports_transcription: false,
+                transcription_model: String::new(),
             },
         )
         .expect("provider");

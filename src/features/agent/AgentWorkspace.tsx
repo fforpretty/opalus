@@ -12,6 +12,8 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { Icon } from "../../components/Icon";
 import { TextEditContextMenu } from "../../components/TextEditContextMenu";
+import { VoiceDictationButton } from "../voice/VoiceDictationButton";
+import { joinDictationText } from "../voice/useVoiceDictation";
 import { useT } from "../../i18n";
 import { getAgentAllowRelationshipWrites } from "../../preferences/agentRelationshipsStore";
 import { listAiProviderConfigs } from "../../services/aiProviders";
@@ -237,6 +239,7 @@ export const AgentWorkspace = forwardRef<
     >
   >([]);
   const [imageAttachError, setImageAttachError] = useState<string | null>(null);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
   const [importAttachBusy, setImportAttachBusy] = useState(false);
   const stagedImagesRef = useRef(stagedImages);
   stagedImagesRef.current = stagedImages;
@@ -1969,6 +1972,9 @@ export const AgentWorkspace = forwardRef<
           {imageAttachError ? (
             <p className="status status--error">{imageAttachError}</p>
           ) : null}
+          {voiceError ? (
+            <p className="status status--error">{voiceError}</p>
+          ) : null}
           <div className="agent-composer">
             <TextEditContextMenu forceReadOnly={!activeSessionId}>
               {({ onContextMenu }) => (
@@ -2023,6 +2029,30 @@ export const AgentWorkspace = forwardRef<
               >
                 <Icon name="paperclip" size={16} />
               </button>
+              <VoiceDictationButton
+                className="agent-composer__tool"
+                disabled={!activeSessionId || askLoading}
+                onText={(text) => {
+                  const previous = queryRef.current;
+                  const next = joinDictationText(previous, text);
+                  setQuery(next);
+                  const sessionId = activeSessionIdRef.current;
+                  if (sessionId) {
+                    noteActivity({
+                      activityKind: "agent",
+                      projectId:
+                        boundProjectIdRef.current ??
+                        currentWritingChapter?.projectId ??
+                        currentKnowledgeEntry?.projectId ??
+                        null,
+                      entityId: sessionId,
+                      previousContent: previous,
+                      content: next,
+                    });
+                  }
+                }}
+                onErrorMessage={setVoiceError}
+              />
               {askLoading ? (
                 <button
                   type="button"

@@ -18,6 +18,7 @@ Dual-licensed packages may be used under either listed option unless noted.
 - Avoid GPL / AGPL dependencies in the distributed desktop binary.
 - MPL-2.0 components (if any) must remain available in source form as required by MPL.
 - PDF export may embed fonts installed on the user’s Windows machine; those fonts are **not** redistributed by Virelai (see user docs / Limitations).
+- Optional **local voice dictation** may download **whisper.cpp** Windows binaries (MIT, [ggml-org/whisper.cpp](https://github.com/ggml-org/whisper.cpp)) and a GGML model from Hugging Face into AppData on user request. Those artifacts are **not** shipped inside the Virelai installer.
 
 ## npm (production)
 

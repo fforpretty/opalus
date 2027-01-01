@@ -6,6 +6,8 @@ export type AiProviderConfig = {
   model: string;
   enabled: boolean;
   supports_tools: boolean;
+  supports_transcription: boolean;
+  transcription_model: string;
   created_at: string;
   updated_at: string;
   has_credential: boolean;
@@ -16,6 +18,8 @@ export type CreateAiProviderConfigPayload = {
   base_url: string;
   model: string;
   supports_tools?: boolean;
+  supports_transcription?: boolean;
+  transcription_model?: string;
 };
 
 export type UpdateAiProviderConfigPayload = {
@@ -24,4 +28,6 @@ export type UpdateAiProviderConfigPayload = {
   base_url: string;
   model: string;
   supports_tools?: boolean;
+  supports_transcription?: boolean;
+  transcription_model?: string;
 };

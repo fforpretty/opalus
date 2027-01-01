@@ -21,6 +21,8 @@ export function createAiProviderConfig(
     baseUrl: payload.base_url,
     model: payload.model,
     supportsTools: payload.supports_tools ?? false,
+    supportsTranscription: payload.supports_transcription ?? false,
+    transcriptionModel: payload.transcription_model ?? "",
   });
 }
 
@@ -33,6 +35,8 @@ export function updateAiProviderConfig(
     baseUrl: payload.base_url,
     model: payload.model,
     supportsTools: payload.supports_tools ?? false,
+    supportsTranscription: payload.supports_transcription ?? false,
+    transcriptionModel: payload.transcription_model ?? "",
   });
 }
 

@@ -224,6 +224,21 @@ export const SETTINGS_SEARCH_CATALOG: readonly SettingsSearchEntry[] = [
     termKeys: ["settings.ai.sceneMemoryModeHint", "settings.ai.agentGroup"],
   },
   {
+    id: "voice-dictation",
+    section: "ai",
+    labelKey: "settings.voice.group",
+    termKeys: [
+      "settings.voice.backend",
+      "settings.voice.backendHint",
+      "settings.voice.backendCloud",
+      "settings.voice.backendLocal",
+      "settings.voice.localRuntime",
+      "settings.voice.localDownload",
+      "settings.voice.localDownloadNote",
+      "voice.dictation.start",
+    ],
+  },
+  {
     id: "ai-providers",
     section: "ai",
     labelKey: "settings.ai.providersGroup",
@@ -235,6 +250,8 @@ export const SETTINGS_SEARCH_CATALOG: readonly SettingsSearchEntry[] = [
       "settings.ai.baseUrl",
       "settings.ai.model",
       "settings.ai.supportsTools",
+      "settings.ai.supportsTranscription",
+      "settings.ai.transcriptionModel",
     ],
   },
 

@@ -81,3 +81,6 @@ latest.json
 
 # Local sample / scratch manuscripts — do not publish
 testdata/
+
+# PromoAgent pipeline output (ephemeral drafts / blueprints)
+docs/marketing/promoagent-out/

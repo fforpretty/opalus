@@ -1961,6 +1961,8 @@ mod tests {
                 base_url: "https://api.example.com".into(),
                 model: "m".into(),
                 supports_tools: false,
+                supports_transcription: false,
+                transcription_model: String::new(),
             },
         )
         .unwrap();

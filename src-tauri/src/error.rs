@@ -66,6 +66,12 @@ pub enum AppError {
     /// Agent tools are not enabled for the active provider.
     #[error("agent tools are not supported by the active provider")]
     AgentToolsUnsupported,
+    /// Speech transcription is not enabled for the active provider.
+    #[error("speech transcription is not supported by the active provider")]
+    TranscriptionUnsupported,
+    /// Local whisper.cpp sidecar/model has not been downloaded yet.
+    #[error("local whisper runtime is not ready")]
+    LocalWhisperNotReady,
 }
 
 impl From<rusqlite::Error> for AppError {
@@ -111,6 +117,8 @@ impl From<AppError> for CommandError {
             AppError::AgentBudgetExceeded => "AGENT_BUDGET_EXCEEDED",
             AppError::AgentCancelled => "AGENT_CANCELLED",
             AppError::AgentToolsUnsupported => "AGENT_TOOLS_UNSUPPORTED",
+            AppError::TranscriptionUnsupported => "TRANSCRIPTION_UNSUPPORTED",
+            AppError::LocalWhisperNotReady => "LOCAL_WHISPER_NOT_READY",
         };
         Self {
             code: code.to_string(),

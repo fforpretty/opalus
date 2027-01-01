@@ -63,6 +63,8 @@ pub fn run() {
             agent_image_staging::init_global(agent_image_staging.clone());
             app.manage(agent_image_staging);
             app.manage(crate::ai::agent::AgentRuntimeState::default());
+            app.manage(crate::ai::local_whisper::LocalWhisperInstallState::default());
+            app.manage(crate::ai::local_whisper::LocalWhisperServerState::default());
             // Soft tray install: missing icon must not abort startup.
             if let Err(error) = tray::setup_tray(app) {
                 log::warn!("tray setup skipped: {error}");
@@ -108,6 +110,10 @@ pub fn run() {
             commands::export::export_chapter_pdf,
             commands::export::export_body_pdf,
             commands::export::export_volume_pdf,
+            commands::export::export_project_docx,
+            commands::export::export_chapter_docx,
+            commands::export::export_body_docx,
+            commands::export::export_volume_docx,
             commands::backup::backup_database,
             commands::restore::restore_database,
             commands::encrypted_backup::export_encrypted_backup,
@@ -123,6 +129,10 @@ pub fn run() {
             commands::cloud_backup::cloud_backup_progress,
             commands::cloud_backup::cloud_backup_cancel,
             commands::ai::ask_ai_about_project,
+            commands::ai::transcribe_audio,
+            commands::ai::get_local_whisper_status,
+            commands::ai::ensure_local_whisper,
+            commands::ai::get_local_whisper_progress,
             commands::agent::agent_list_sessions,
             commands::agent::agent_create_session,
             commands::agent::agent_delete_session,

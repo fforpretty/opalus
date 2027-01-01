@@ -6,7 +6,6 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { save } from "@tauri-apps/plugin-dialog";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { Icon } from "../../components/Icon";
 import {
@@ -30,12 +29,6 @@ import {
   updateChapter,
 } from "../../services/chapters";
 import {
-  exportBodyPdf,
-  exportChapterPdf,
-  exportProjectPdf,
-  exportVolumePdf,
-} from "../../services/exportPdf";
-import {
   createVolume,
   deleteVolume,
   listVolumes,
@@ -52,6 +45,10 @@ import {
   type ChapterFormValues,
 } from "./ChapterFormDialog";
 import { isEditorDirty } from "./editorSession";
+import {
+  ExportManuscriptDialog,
+  type ExportDialogInitial,
+} from "./ExportManuscriptDialog";
 import { ImportTextDialog } from "./ImportTextDialog";
 import {
   VolumeFormDialog,
@@ -163,7 +160,6 @@ export function VolumeChapterTree({
   const [collapsedChapters, setCollapsedChapters] = useState<Record<string, boolean>>({});
   const [volumeDialog, setVolumeDialog] = useState<VolumeDialog>({ kind: "closed" });
   const [chapterDialog, setChapterDialog] = useState<ChapterDialog>({ kind: "closed" });
-  const [exportBusy, setExportBusy] = useState(false);
   const [reorderBusy, setReorderBusy] = useState(false);
   const [dragging, setDragging] = useState<ChapterDrag | null>(null);
   const [dropHint, setDropHint] = useState<DropHint | null>(null);
@@ -286,73 +282,15 @@ export function VolumeChapterTree({
     };
   }, [projectId, refresh]);
 
-  async function pickExportPdfPath(defaultName: string): Promise<string | null> {
-    return save({
-      title: translate("writing.export.dialogTitle"),
-      filters: [
-        {
-          name: translate("writing.export.fileFilter"),
-          extensions: ["pdf"],
-        },
-      ],
-      defaultPath: `${defaultName}.pdf`,
-    });
-  }
+  const [exportInitial, setExportInitial] =
+    useState<ExportDialogInitial | null>(null);
 
-  async function runExportProject() {
-    setError(null);
-    setExportBusy(true);
-    try {
-      const path = await pickExportPdfPath(
-        translate("writing.export.defaultName"),
-      );
-      if (path === null) {
-        return;
-      }
-      await exportProjectPdf(projectId, path);
-    } catch {
-      setError(translate("writing.export.failed"));
-    } finally {
-      setExportBusy(false);
+  function openExportDialog(initial: ExportDialogInitial) {
+    if (draftBusy || exportInitial) {
+      return;
     }
-  }
-
-  async function runExportBody() {
     setError(null);
-    setExportBusy(true);
-    try {
-      const path = await pickExportPdfPath(
-        translate("writing.tree.section.body"),
-      );
-      if (path === null) {
-        return;
-      }
-      await exportBodyPdf(projectId, path);
-    } catch {
-      setError(translate("writing.export.failed"));
-    } finally {
-      setExportBusy(false);
-    }
-  }
-
-  async function runExportVolume(volume: Volume, defaultName?: string) {
-    setError(null);
-    setExportBusy(true);
-    try {
-      const path = await pickExportPdfPath(
-        defaultName ||
-          volume.title ||
-          translate("writing.export.defaultName"),
-      );
-      if (path === null) {
-        return;
-      }
-      await exportVolumePdf(volume.id, path);
-    } catch {
-      setError(translate("writing.export.failed"));
-    } finally {
-      setExportBusy(false);
-    }
+    setExportInitial(initial);
   }
 
   function detachRowDragListeners() {
@@ -666,24 +604,6 @@ export function VolumeChapterTree({
     } finally {
       setReorderBusy(false);
       clearDrag();
-    }
-  }
-
-  async function runExportChapter(chapter: ChapterSummary) {
-    setError(null);
-    setExportBusy(true);
-    try {
-      const path = await pickExportPdfPath(
-        chapter.title || translate("writing.export.defaultName"),
-      );
-      if (path === null) {
-        return;
-      }
-      await exportChapterPdf(chapter.id, path);
-    } catch {
-      setError(translate("writing.export.failed"));
-    } finally {
-      setExportBusy(false);
     }
   }
 
@@ -1034,8 +954,8 @@ export function VolumeChapterTree({
                 className="icon-button"
                 title={translate("writing.export.chapter")}
                 aria-label={translate("writing.export.chapter")}
-                disabled={exportBusy || draftBusy}
-                onClick={() => void runExportChapter(chapter)}
+                disabled={draftBusy || Boolean(exportInitial)}
+                onClick={() => openExportDialog({ scope: "chapter", chapterId: chapter.id, volumeId: chapter.volume_id })}
               >
                 <Icon name="download" size={14} />
               </button>
@@ -1135,10 +1055,10 @@ export function VolumeChapterTree({
           <button
             type="button"
             className="icon-button"
-            disabled={exportBusy || draftBusy || chapters.length === 0}
+            disabled={draftBusy || Boolean(exportInitial) || chapters.length === 0}
             title={translate("writing.export.project")}
             aria-label={translate("writing.export.project")}
-            onClick={() => void runExportProject()}
+            onClick={() => openExportDialog({ scope: "project" })}
           >
             <Icon name="download" size={15} />
           </button>
@@ -1190,8 +1110,8 @@ export function VolumeChapterTree({
                   type="button"
                   className="icon-button tree-section__action"
                   disabled={
-                    exportBusy ||
                     draftBusy ||
+                    Boolean(exportInitial) ||
                     !frontVolume ||
                     frontChapterCount === 0
                   }
@@ -1199,10 +1119,10 @@ export function VolumeChapterTree({
                   aria-label={translate("writing.export.front")}
                   onClick={() => {
                     if (frontVolume) {
-                      void runExportVolume(
-                        frontVolume,
-                        translate("writing.tree.section.front"),
-                      );
+                      openExportDialog({
+                        scope: "front",
+                        volumeId: frontVolume.id,
+                      });
                     }
                   }}
                 >
@@ -1300,10 +1220,10 @@ export function VolumeChapterTree({
               <button
                 type="button"
                 className="icon-button tree-section__action"
-                disabled={exportBusy || draftBusy || bodyChapterCount === 0}
+                disabled={draftBusy || Boolean(exportInitial) || bodyChapterCount === 0}
                 title={translate("writing.export.body")}
                 aria-label={translate("writing.export.body")}
-                onClick={() => void runExportBody()}
+                onClick={() => openExportDialog({ scope: "body" })}
               >
                 <Icon name="download" size={14} />
               </button>
@@ -1473,13 +1393,13 @@ export function VolumeChapterTree({
                     title={translate("writing.export.volume")}
                     aria-label={translate("writing.export.volume")}
                     disabled={
-                      exportBusy ||
                       draftBusy ||
+                      Boolean(exportInitial) ||
                       !chapters.some(
                         (chapter) => chapter.volume_id === volume.id,
                       )
                     }
-                    onClick={() => void runExportVolume(volume)}
+                    onClick={() => openExportDialog({ scope: "volume", volumeId: volume.id })}
                   >
                     <Icon name="download" size={14} />
                   </button>
@@ -1588,8 +1508,8 @@ export function VolumeChapterTree({
                   type="button"
                   className="icon-button tree-section__action"
                   disabled={
-                    exportBusy ||
                     draftBusy ||
+                    Boolean(exportInitial) ||
                     !backVolume ||
                     backChapterCount === 0
                   }
@@ -1597,10 +1517,10 @@ export function VolumeChapterTree({
                   aria-label={translate("writing.export.back")}
                   onClick={() => {
                     if (backVolume) {
-                      void runExportVolume(
-                        backVolume,
-                        translate("writing.tree.section.back"),
-                      );
+                      openExportDialog({
+                        scope: "back",
+                        volumeId: backVolume.id,
+                      });
                     }
                   }}
                 >
@@ -1765,6 +1685,17 @@ export function VolumeChapterTree({
               }
             })();
           }}
+        />
+      ) : null}
+
+      {exportInitial ? (
+        <ExportManuscriptDialog
+          projectId={projectId}
+          writingFormat={writingFormat}
+          volumes={volumes}
+          chapters={chapters}
+          initial={exportInitial}
+          onClose={() => setExportInitial(null)}
         />
       ) : null}
 

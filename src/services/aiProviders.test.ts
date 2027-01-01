@@ -30,6 +30,8 @@ function sampleConfig(
     model: "test-model",
     enabled: false,
     supports_tools: false,
+    supports_transcription: false,
+    transcription_model: "",
     created_at: "2024-01-01T00:00:00Z",
     updated_at: "2024-01-01T00:00:00Z",
     has_credential: false,
@@ -67,6 +69,8 @@ describe("aiProviders invoke contracts", () => {
       baseUrl: "https://api.openai.com",
       model: "gpt-4o-mini",
       supportsTools: false,
+      supportsTranscription: false,
+      transcriptionModel: "",
     });
 
     await updateAiProviderConfig({
@@ -81,6 +85,8 @@ describe("aiProviders invoke contracts", () => {
       baseUrl: "https://api.openai.com",
       model: "gpt-4o",
       supportsTools: false,
+      supportsTranscription: false,
+      transcriptionModel: "",
     });
   });
 

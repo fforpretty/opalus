@@ -10,53 +10,37 @@ use printpdf::{
 use rusqlite::Connection;
 
 use crate::error::AppError;
-use crate::models::{ChapterSummary, Volume, VolumeMatter, WritingFormat};
+use crate::services::export_assemble::{self, ExportSection};
 use crate::services::media_asset_service::{self, parse_media_uri};
-use crate::services::{chapter_service, project_guard, project_service, volume_service};
 
 const PAGE_WIDTH_MM: f32 = 210.0;
 const PAGE_HEIGHT_MM: f32 = 297.0;
-const MARGIN_MM: f32 = 18.0;
+/// Outer page margin (readable manuscript, not edge-to-edge).
+const MARGIN_MM: f32 = 22.0;
+/// Bottom reserve so body text does not collide with page numbers.
+const FOOTER_RESERVE_MM: f32 = 12.0;
 const USABLE_WIDTH_MM: f32 = PAGE_WIDTH_MM - MARGIN_MM * 2.0;
-const TITLE_PT: f32 = 16.0;
-const HEADING_PT: f32 = 13.0;
+const TITLE_PT: f32 = 18.0;
+const HEADING_PT: f32 = 14.0;
+const SUBHEADING_PT: f32 = 12.5;
 const BODY_PT: f32 = 11.0;
-const LINE_MM: f32 = 6.0;
+const FOOTER_PT: f32 = 9.0;
+/// Body leading (~1.6× at 11pt).
+const BODY_LINE_MM: f32 = 7.2;
+const TITLE_LINE_MM: f32 = 9.0;
+const HEADING_LINE_MM: f32 = 8.0;
+/// First-line indent ≈ two fullwidth characters at body size.
+const FIRST_LINE_INDENT_MM: f32 = BODY_PT * (25.4 / 72.0) * 2.0;
 /// 1 PDF point in mm (1/72 inch).
 const PT_TO_MM: f32 = 25.4 / 72.0;
-
-#[derive(Debug, Clone)]
-struct PdfSection {
-    heading: String,
-    body: String,
-}
 
 pub fn export_project_to_path(
     connection: &Connection,
     project_id: &str,
     destination: &str,
 ) -> Result<(), AppError> {
-    project_guard::require_existing_project(connection, project_id)?;
-    let project = project_service::get_project(connection, project_id)?;
-    // Web serial projects have no front/back publishing sections — project PDF is body-only.
-    if project.writing_format == WritingFormat::WebSerial {
-        return export_body_to_path(connection, project_id, destination);
-    }
-    let volumes = volume_service::list_volumes(connection, project_id)?;
-    let chapters = chapter_service::list_chapters(connection, project_id)?;
-    let sections = collect_sections_for_volumes(connection, &volumes, &chapters, true)?;
-    if sections.is_empty() {
-        return Err(AppError::Validation(
-            "project has no chapters to export".to_string(),
-        ));
-    }
-    write_pdf(
-        connection,
-        project_id,
-        &project.name,
-        &sections,
-        destination,
-    )
+    let (name, sections) = export_assemble::assemble_project(connection, project_id)?;
+    write_pdf(connection, project_id, &name, &sections, destination)
 }
 
 /// Export all body-matter chapters (independent + body volumes), excluding front/back.
@@ -65,31 +49,8 @@ pub fn export_body_to_path(
     project_id: &str,
     destination: &str,
 ) -> Result<(), AppError> {
-    project_guard::require_existing_project(connection, project_id)?;
-    let project = project_service::get_project(connection, project_id)?;
-    let volumes = volume_service::list_volumes(connection, project_id)?;
-    let chapters = chapter_service::list_chapters(connection, project_id)?;
-    let body_volumes: Vec<_> = volumes
-        .into_iter()
-        .filter(|v| v.matter == VolumeMatter::Body)
-        .collect();
-    let body_chapters: Vec<_> = chapters
-        .into_iter()
-        .filter(|c| c.matter == VolumeMatter::Body)
-        .collect();
-    let sections = collect_sections_for_volumes(connection, &body_volumes, &body_chapters, true)?;
-    if sections.is_empty() {
-        return Err(AppError::Validation(
-            "body has no chapters to export".to_string(),
-        ));
-    }
-    write_pdf(
-        connection,
-        project_id,
-        &project.name,
-        &sections,
-        destination,
-    )
+    let (name, sections) = export_assemble::assemble_body(connection, project_id)?;
+    write_pdf(connection, project_id, &name, &sections, destination)
 }
 
 pub fn export_volume_to_path(
@@ -97,23 +58,8 @@ pub fn export_volume_to_path(
     volume_id: &str,
     destination: &str,
 ) -> Result<(), AppError> {
-    let volume = volume_service::get_volume(connection, volume_id)?;
-    project_guard::require_existing_project(connection, &volume.project_id)?;
-    let chapters = chapter_service::list_chapters(connection, &volume.project_id)?;
-    let sections =
-        collect_sections_for_volumes(connection, std::slice::from_ref(&volume), &chapters, false)?;
-    if sections.is_empty() {
-        return Err(AppError::Validation(
-            "volume has no chapters to export".to_string(),
-        ));
-    }
-    write_pdf(
-        connection,
-        &volume.project_id,
-        &volume.title,
-        &sections,
-        destination,
-    )
+    let (project_id, title, sections) = export_assemble::assemble_volume(connection, volume_id)?;
+    write_pdf(connection, &project_id, &title, &sections, destination)
 }
 
 pub fn export_chapter_to_path(
@@ -121,92 +67,19 @@ pub fn export_chapter_to_path(
     chapter_id: &str,
     destination: &str,
 ) -> Result<(), AppError> {
-    let chapter = chapter_service::get_chapter(connection, chapter_id)?;
-    project_guard::require_existing_project(connection, &chapter.project_id)?;
-    write_pdf(
-        connection,
-        &chapter.project_id,
-        &chapter.title,
-        &[PdfSection {
-            heading: chapter.title.clone(),
-            body: chapter.content,
-        }],
-        destination,
-    )
-}
-
-/// Build PDF sections for the given volumes.
-/// Book order: front → independent body + body volumes → back.
-/// Independent body chapters are emitted once, immediately before the first body volume
-/// (or after front / before back when there is no body volume).
-fn collect_sections_for_volumes(
-    connection: &Connection,
-    volumes: &[Volume],
-    chapters: &[ChapterSummary],
-    include_independent_body: bool,
-) -> Result<Vec<PdfSection>, AppError> {
-    let body_volume_count = volumes
-        .iter()
-        .filter(|v| v.matter == VolumeMatter::Body)
-        .count();
-    let mut sections = Vec::new();
-    let mut independent_emitted = false;
-
-    let mut push_independent = |sections: &mut Vec<PdfSection>| -> Result<(), AppError> {
-        if !include_independent_body || independent_emitted {
-            return Ok(());
-        }
-        independent_emitted = true;
-        let mut independent: Vec<_> = chapters
-            .iter()
-            .filter(|c| c.volume_id.is_none() && c.matter == VolumeMatter::Body)
-            .collect();
-        independent.sort_by_key(|c| c.sort_order);
-        for chapter in independent {
-            let full = chapter_service::get_chapter(connection, &chapter.id)?;
-            sections.push(PdfSection {
-                heading: chapter.title.clone(),
-                body: full.content,
-            });
-        }
-        Ok(())
-    };
-
-    for volume in volumes {
-        if volume.matter == VolumeMatter::Body {
-            push_independent(&mut sections)?;
-        }
-        let mut volume_chapters: Vec<_> = chapters
-            .iter()
-            .filter(|c| c.volume_id.as_deref() == Some(volume.id.as_str()))
-            .collect();
-        volume_chapters.sort_by_key(|c| c.sort_order);
-        for chapter in volume_chapters {
-            let full = chapter_service::get_chapter(connection, &chapter.id)?;
-            let heading = if volume.matter == VolumeMatter::Body && body_volume_count > 1 {
-                format!("{} · {}", volume.title, chapter.title)
-            } else {
-                chapter.title.clone()
-            };
-            sections.push(PdfSection {
-                heading,
-                body: full.content,
-            });
-        }
-    }
-
-    // Body-only export with no body volumes, or front/back-only volume lists:
-    // still emit independent chapters if requested.
-    push_independent(&mut sections)?;
-
-    Ok(sections)
+    let (project_id, sections) = export_assemble::assemble_chapter(connection, chapter_id)?;
+    let title = sections
+        .first()
+        .map(|s| s.heading.as_str())
+        .unwrap_or("Chapter");
+    write_pdf(connection, &project_id, title, &sections, destination)
 }
 
 fn write_pdf(
     connection: &Connection,
     project_id: &str,
     doc_title: &str,
-    sections: &[PdfSection],
+    sections: &[ExportSection],
     destination: &str,
 ) -> Result<(), AppError> {
     let path = PathBuf::from(destination);
@@ -220,32 +93,75 @@ fn write_pdf(
     );
     let font = add_body_font(&doc)?;
 
+    let mut pages: Vec<(printpdf::PdfPageIndex, printpdf::PdfLayerIndex)> =
+        vec![(page_id, layer_id)];
     let mut page = page_id;
     let mut layer = layer_id;
     let mut cursor_y = PAGE_HEIGHT_MM - MARGIN_MM;
 
     let title_max = max_units_for_pt(TITLE_PT);
     let heading_max = max_units_for_pt(HEADING_PT);
+    let subheading_max = max_units_for_pt(SUBHEADING_PT);
     let body_max = max_units_for_pt(BODY_PT);
+    let body_first_max = max_units_for_width(BODY_PT, USABLE_WIDTH_MM - FIRST_LINE_INDENT_MM);
 
     for line in wrap_line(doc_title, title_max) {
-        ensure_space(&doc, &mut page, &mut layer, &mut cursor_y, LINE_MM * 1.4);
+        ensure_space(
+            &doc,
+            &mut pages,
+            &mut page,
+            &mut layer,
+            &mut cursor_y,
+            TITLE_LINE_MM,
+        );
         let layer_ref = doc.get_page(page).get_layer(layer);
         layer_ref.use_text(line, TITLE_PT, Mm(MARGIN_MM), Mm(cursor_y), &font);
-        cursor_y -= LINE_MM * 1.4;
+        cursor_y -= TITLE_LINE_MM;
     }
-    cursor_y -= LINE_MM * 0.6;
+    cursor_y -= BODY_LINE_MM * 0.8;
 
     for (index, section) in sections.iter().enumerate() {
         if index > 0 {
-            cursor_y -= LINE_MM * 0.8;
+            new_page(&doc, &mut pages, &mut page, &mut layer, &mut cursor_y);
         }
-        for line in wrap_line(&section.heading, heading_max) {
-            ensure_space(&doc, &mut page, &mut layer, &mut cursor_y, LINE_MM * 1.2);
+
+        let heading_pt = if section.depth == 0 {
+            HEADING_PT
+        } else {
+            SUBHEADING_PT
+        };
+        let heading_line = if section.depth == 0 {
+            HEADING_LINE_MM
+        } else {
+            BODY_LINE_MM * 1.15
+        };
+        let heading_budget = if section.depth == 0 {
+            heading_max
+        } else {
+            subheading_max
+        };
+        let heading_indent = (section.depth as f32).min(3.0) * (BODY_PT * PT_TO_MM);
+
+        for line in wrap_line(&section.heading, heading_budget) {
+            ensure_space(
+                &doc,
+                &mut pages,
+                &mut page,
+                &mut layer,
+                &mut cursor_y,
+                heading_line,
+            );
             let layer_ref = doc.get_page(page).get_layer(layer);
-            layer_ref.use_text(line, HEADING_PT, Mm(MARGIN_MM), Mm(cursor_y), &font);
-            cursor_y -= LINE_MM * 1.2;
+            layer_ref.use_text(
+                line,
+                heading_pt,
+                Mm(MARGIN_MM + heading_indent),
+                Mm(cursor_y),
+                &font,
+            );
+            cursor_y -= heading_line;
         }
+        cursor_y -= BODY_LINE_MM * 0.45;
 
         let body = plain_body(&section.body);
         for paragraph in body.split('\n') {
@@ -255,6 +171,7 @@ fn write_pdf(
                     project_id,
                     media_id,
                     &doc,
+                    &mut pages,
                     &mut page,
                     &mut layer,
                     &mut cursor_y,
@@ -262,21 +179,43 @@ fn write_pdf(
                 );
                 continue;
             }
-            let lines = if paragraph.trim().is_empty() {
-                vec![String::new()]
-            } else {
-                wrap_line(paragraph, body_max)
-            };
-            for line in lines {
-                ensure_space(&doc, &mut page, &mut layer, &mut cursor_y, LINE_MM);
-                if !line.is_empty() {
-                    let layer_ref = doc.get_page(page).get_layer(layer);
-                    layer_ref.use_text(line, BODY_PT, Mm(MARGIN_MM), Mm(cursor_y), &font);
-                }
-                cursor_y -= LINE_MM;
+            let trimmed = paragraph.trim_end();
+            if trimmed.is_empty() {
+                ensure_space(
+                    &doc,
+                    &mut pages,
+                    &mut page,
+                    &mut layer,
+                    &mut cursor_y,
+                    BODY_LINE_MM * 0.55,
+                );
+                cursor_y -= BODY_LINE_MM * 0.55;
+                continue;
+            }
+
+            let lines = wrap_paragraph_with_first_indent(trimmed, body_first_max, body_max);
+            for (line_index, line) in lines.into_iter().enumerate() {
+                ensure_space(
+                    &doc,
+                    &mut pages,
+                    &mut page,
+                    &mut layer,
+                    &mut cursor_y,
+                    BODY_LINE_MM,
+                );
+                let x = if line_index == 0 {
+                    MARGIN_MM + FIRST_LINE_INDENT_MM
+                } else {
+                    MARGIN_MM
+                };
+                let layer_ref = doc.get_page(page).get_layer(layer);
+                layer_ref.use_text(line, BODY_PT, Mm(x), Mm(cursor_y), &font);
+                cursor_y -= BODY_LINE_MM;
             }
         }
     }
+
+    draw_page_numbers(&doc, &pages, &font);
 
     let file = File::create(&path).map_err(|e| {
         AppError::Io(format!("could not create PDF file: {e}"))
@@ -284,6 +223,21 @@ fn write_pdf(
     doc.save(&mut BufWriter::new(file))
         .map_err(|e| AppError::Io(format!("could not write PDF file: {e}")))?;
     Ok(())
+}
+
+fn draw_page_numbers(
+    doc: &PdfDocumentReference,
+    pages: &[(printpdf::PdfPageIndex, printpdf::PdfLayerIndex)],
+    font: &printpdf::IndirectFontRef,
+) {
+    for (index, (page, layer)) in pages.iter().enumerate() {
+        let label = format!("{}", index + 1);
+        let approx_width_mm = label.chars().count() as f32 * FOOTER_PT * PT_TO_MM * 0.5;
+        let x = (PAGE_WIDTH_MM - approx_width_mm) / 2.0;
+        let y = MARGIN_MM * 0.45;
+        let layer_ref = doc.get_page(*page).get_layer(*layer);
+        layer_ref.use_text(label, FOOTER_PT, Mm(x), Mm(y), font);
+    }
 }
 
 /// Match a paragraph that is only `![alt](virelai-media://uuid)` (optional title).
@@ -302,6 +256,7 @@ fn draw_media_image(
     project_id: &str,
     media_id: &str,
     doc: &PdfDocumentReference,
+    pages: &mut Vec<(printpdf::PdfPageIndex, printpdf::PdfLayerIndex)>,
     page: &mut printpdf::PdfPageIndex,
     layer: &mut printpdf::PdfLayerIndex,
     cursor_y: &mut f32,
@@ -310,18 +265,19 @@ fn draw_media_image(
     let Ok(Some((_mime, bytes))) =
         media_asset_service::get_media_bytes_for_project(connection, project_id, media_id)
     else {
+        place_placeholder(doc, pages, page, layer, cursor_y, font, "[image missing]");
+        return;
+    };
+    let Ok(dynamic) = image_crate::load_from_memory(&bytes) else {
         place_placeholder(
             doc,
+            pages,
             page,
             layer,
             cursor_y,
             font,
-            "[image missing]",
+            "[image undecodable]",
         );
-        return;
-    };
-    let Ok(dynamic) = image_crate::load_from_memory(&bytes) else {
-        place_placeholder(doc, page, layer, cursor_y, font, "[image undecodable]");
         return;
     };
     let image = Image::from_dynamic_image(&dynamic);
@@ -329,7 +285,7 @@ fn draw_media_image(
     let px_w = image.image.width.0 as f32;
     let px_h = image.image.height.0 as f32;
     if px_w <= 0.0 || px_h <= 0.0 {
-        place_placeholder(doc, page, layer, cursor_y, font, "[image empty]");
+        place_placeholder(doc, pages, page, layer, cursor_y, font, "[image empty]");
         return;
     }
     let width_mm = px_w / dpi * 25.4;
@@ -337,9 +293,9 @@ fn draw_media_image(
     let scale = (USABLE_WIDTH_MM / width_mm).min(1.0);
     let draw_w = width_mm * scale;
     let draw_h = height_mm * scale;
-    let need = draw_h + LINE_MM;
-    ensure_space(doc, page, layer, cursor_y, need);
-    let bottom = (*cursor_y - draw_h).max(MARGIN_MM);
+    let need = draw_h + BODY_LINE_MM;
+    ensure_space(doc, pages, page, layer, cursor_y, need);
+    let bottom = (*cursor_y - draw_h).max(MARGIN_MM + FOOTER_RESERVE_MM);
     let layer_ref = doc.get_page(*page).get_layer(*layer);
     image.add_to_layer(
         layer_ref,
@@ -352,38 +308,51 @@ fn draw_media_image(
             ..Default::default()
         },
     );
-    *cursor_y = bottom - LINE_MM * 0.4;
+    *cursor_y = bottom - BODY_LINE_MM * 0.4;
     let _ = draw_w;
 }
 
 fn place_placeholder(
     doc: &PdfDocumentReference,
+    pages: &mut Vec<(printpdf::PdfPageIndex, printpdf::PdfLayerIndex)>,
     page: &mut printpdf::PdfPageIndex,
     layer: &mut printpdf::PdfLayerIndex,
     cursor_y: &mut f32,
     font: &printpdf::IndirectFontRef,
     text: &str,
 ) {
-    ensure_space(doc, page, layer, cursor_y, LINE_MM);
+    ensure_space(doc, pages, page, layer, cursor_y, BODY_LINE_MM);
     let layer_ref = doc.get_page(*page).get_layer(*layer);
     layer_ref.use_text(text, BODY_PT, Mm(MARGIN_MM), Mm(*cursor_y), font);
-    *cursor_y -= LINE_MM;
+    *cursor_y -= BODY_LINE_MM;
+}
+
+fn new_page(
+    doc: &PdfDocumentReference,
+    pages: &mut Vec<(printpdf::PdfPageIndex, printpdf::PdfLayerIndex)>,
+    page: &mut printpdf::PdfPageIndex,
+    layer: &mut printpdf::PdfLayerIndex,
+    cursor_y: &mut f32,
+) {
+    let (next_page, next_layer) = doc.add_page(Mm(PAGE_WIDTH_MM), Mm(PAGE_HEIGHT_MM), "Layer 1");
+    pages.push((next_page, next_layer));
+    *page = next_page;
+    *layer = next_layer;
+    *cursor_y = PAGE_HEIGHT_MM - MARGIN_MM;
 }
 
 fn ensure_space(
     doc: &PdfDocumentReference,
+    pages: &mut Vec<(printpdf::PdfPageIndex, printpdf::PdfLayerIndex)>,
     page: &mut printpdf::PdfPageIndex,
     layer: &mut printpdf::PdfLayerIndex,
     cursor_y: &mut f32,
     need_mm: f32,
 ) {
-    if *cursor_y - need_mm >= MARGIN_MM {
+    if *cursor_y - need_mm >= MARGIN_MM + FOOTER_RESERVE_MM {
         return;
     }
-    let (next_page, next_layer) = doc.add_page(Mm(PAGE_WIDTH_MM), Mm(PAGE_HEIGHT_MM), "Layer 1");
-    *page = next_page;
-    *layer = next_layer;
-    *cursor_y = PAGE_HEIGHT_MM - MARGIN_MM;
+    new_page(doc, pages, page, layer, cursor_y);
 }
 
 fn add_body_font(
@@ -408,7 +377,7 @@ fn add_body_font(
 fn windows_font_candidates() -> Vec<PathBuf> {
     let windir = std::env::var_os("WINDIR")
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(r"C:\Windows"));
+        .unwrap_or_else(|| PathBuf::from(r"C:\\Windows"));
     let fonts = windir.join("Fonts");
     [
         "msyh.ttf",
@@ -475,27 +444,38 @@ fn plain_body(content: &str) -> String {
 
 /// Approximate wrap budget for `pt` size: ASCII ≈ 1 unit, CJK ≈ 2 units ≈ 1 em.
 fn max_units_for_pt(pt: f32) -> usize {
+    max_units_for_width(pt, USABLE_WIDTH_MM)
+}
+
+fn max_units_for_width(pt: f32, width_mm: f32) -> usize {
     let em_mm = pt * PT_TO_MM;
     let unit_mm = em_mm / 2.0;
     if unit_mm <= 0.0 {
         return 8;
     }
-    ((USABLE_WIDTH_MM / unit_mm).floor() as usize).max(8)
+    ((width_mm / unit_mm).floor() as usize).max(8)
 }
 
-fn wrap_line(text: &str, max_units: usize) -> Vec<String> {
+fn wrap_paragraph_with_first_indent(
+    text: &str,
+    first_line_max: usize,
+    rest_max: usize,
+) -> Vec<String> {
     if text.is_empty() {
         return vec![String::new()];
     }
     let mut lines = Vec::new();
     let mut current = String::new();
     let mut units = 0usize;
+    let mut is_first = true;
     for ch in text.chars() {
+        let max = if is_first { first_line_max } else { rest_max };
         let w = if ch.is_ascii() { 1 } else { 2 };
-        if units + w > max_units && !current.is_empty() {
+        if units + w > max && !current.is_empty() {
             lines.push(current);
             current = String::new();
             units = 0;
+            is_first = false;
         }
         current.push(ch);
         units += w;
@@ -506,6 +486,10 @@ fn wrap_line(text: &str, max_units: usize) -> Vec<String> {
     lines
 }
 
+fn wrap_line(text: &str, max_units: usize) -> Vec<String> {
+    wrap_paragraph_with_first_indent(text, max_units, max_units)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -514,12 +498,21 @@ mod tests {
         CreateChapterInput, CreateProjectInput, CreateVolumeInput, ProjectStatus,
         SaveChapterContentInput,
     };
+    use crate::services::{chapter_service, project_service, volume_service};
     use uuid::Uuid;
 
     #[test]
     fn wrap_mixed_width() {
         let lines = wrap_line("ab你好cd", 4);
         assert!(lines.len() >= 2);
+    }
+
+    #[test]
+    fn first_line_indent_wraps_tighter() {
+        let latin: String = "a".repeat(90);
+        let lines = wrap_paragraph_with_first_indent(&latin, 70, 90);
+        assert!(lines.len() >= 2);
+        assert!(lines[0].len() <= 70);
     }
 
     #[test]
@@ -543,7 +536,6 @@ mod tests {
     #[test]
     fn export_project_embeds_virelai_media_image() {
         use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
-        // 1×1 PNG
         const PNG: &[u8] = &[
             0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48,
             0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x02, 0x00, 0x00,
@@ -604,7 +596,6 @@ mod tests {
         let bytes = std::fs::read(&path).unwrap();
         let _ = std::fs::remove_file(&path);
         assert!(bytes.starts_with(b"%PDF"));
-        // Embedded image streams are much larger than text-only PDFs from this fixture.
         assert!(
             bytes.len() > 800,
             "expected embedded image to enlarge PDF, got {}",
@@ -614,62 +605,10 @@ mod tests {
 
     #[test]
     fn body_wrap_uses_page_width() {
-        // A4 usable width at 11pt should allow ~80+ half-em units, not the old hard-coded 42.
         assert!(max_units_for_pt(BODY_PT) >= 80);
         let latin: String = "a".repeat(70);
         let lines = wrap_line(&latin, max_units_for_pt(BODY_PT));
         assert_eq!(lines.len(), 1, "70 ASCII chars should fit on one body line");
-    }
-
-    #[test]
-    fn collect_sections_orders_front_before_independent_body() {
-        use crate::models::{ChapterRole, VolumeMatter};
-        use crate::services::book_structure_service;
-
-        let conn = open_memory_migrated().unwrap();
-        let project = project_service::create_project(
-            &conn,
-            CreateProjectInput {
-                name: "Order Demo".into(),
-                description: None,
-                status: Some(ProjectStatus::Active),
-                writing_format: None,
-            },
-        )
-        .unwrap();
-        book_structure_service::ensure_book_sections(&conn, &project.id).unwrap();
-        book_structure_service::create_matter_chapter(
-            &conn,
-            crate::models::CreateMatterChapterInput {
-                project_id: project.id.clone(),
-                role: ChapterRole::Toc,
-                title: Some("目录".into()),
-            },
-        )
-        .unwrap();
-        chapter_service::create_chapter(
-            &conn,
-            CreateChapterInput {
-                project_id: project.id.clone(),
-                volume_id: None,
-                parent_id: None,
-                title: "Independent Body".into(),
-                role: None,
-            },
-        )
-        .unwrap();
-
-        let volumes = volume_service::list_volumes(&conn, &project.id).unwrap();
-        let chapters = chapter_service::list_chapters(&conn, &project.id).unwrap();
-        let sections =
-            collect_sections_for_volumes(&conn, &volumes, &chapters, true).unwrap();
-        assert!(sections.len() >= 2);
-        assert_eq!(sections[0].heading, "目录");
-        assert_eq!(sections[1].heading, "Independent Body");
-        assert_eq!(
-            volumes.iter().map(|v| v.matter).collect::<Vec<_>>(),
-            vec![VolumeMatter::Front, VolumeMatter::Back]
-        );
     }
 
     #[test]
@@ -769,22 +708,18 @@ mod tests {
     }
 
     #[test]
-    fn export_project_orders_front_body_back() {
-        use crate::models::{ChapterRole, VolumeMatter};
-        use crate::services::book_structure_service;
-
+    fn multi_chapter_export_starts_each_on_new_page() {
         let conn = open_memory_migrated().unwrap();
         let project = project_service::create_project(
             &conn,
             CreateProjectInput {
-                name: "Order Demo".into(),
+                name: "Pages".into(),
                 description: None,
                 status: Some(ProjectStatus::Active),
                 writing_format: None,
             },
         )
         .unwrap();
-        book_structure_service::ensure_book_sections(&conn, &project.id).unwrap();
         let volume = volume_service::create_volume(
             &conn,
             CreateVolumeInput {
@@ -794,58 +729,24 @@ mod tests {
             },
         )
         .unwrap();
-        book_structure_service::create_matter_chapter(
-            &conn,
-            crate::models::CreateMatterChapterInput {
-                project_id: project.id.clone(),
-                role: ChapterRole::Toc,
-                title: Some("Contents".into()),
-            },
-        )
-        .unwrap();
-        chapter_service::create_chapter(
-            &conn,
-            CreateChapterInput {
-                project_id: project.id.clone(),
-                volume_id: Some(volume.id),
-                parent_id: None,
-                title: "Body Chapter".into(),
-                role: None,
-            },
-        )
-        .unwrap();
-        book_structure_service::create_matter_chapter(
-            &conn,
-            crate::models::CreateMatterChapterInput {
-                project_id: project.id.clone(),
-                role: ChapterRole::Afterword,
-                title: Some("Epilogue".into()),
-            },
-        )
-        .unwrap();
-
-        let volumes = volume_service::list_volumes(&conn, &project.id).unwrap();
-        assert_eq!(volumes[0].matter, VolumeMatter::Front);
-        assert!(volumes.iter().any(|v| v.matter == VolumeMatter::Body));
-        assert_eq!(volumes.last().unwrap().matter, VolumeMatter::Back);
-
-        let chapters = chapter_service::list_chapters(&conn, &project.id).unwrap();
-        let matters: Vec<_> = chapters.iter().map(|c| c.matter).collect();
-        assert!(matters.contains(&VolumeMatter::Front));
-        assert!(matters.contains(&VolumeMatter::Body));
-        assert!(matters.contains(&VolumeMatter::Back));
-        // Summaries are ordered front → body → back.
-        let first_front = chapters.iter().position(|c| c.matter == VolumeMatter::Front);
-        let first_body = chapters.iter().position(|c| c.matter == VolumeMatter::Body);
-        let first_back = chapters.iter().position(|c| c.matter == VolumeMatter::Back);
-        assert!(first_front < first_body);
-        assert!(first_body < first_back);
-
-        let sections = collect_sections_for_volumes(&conn, &volumes, &chapters, true).unwrap();
-        let headings: Vec<_> = sections.iter().map(|s| s.heading.as_str()).collect();
-        assert_eq!(
-            headings,
-            vec!["Contents", "Body Chapter", "Epilogue"]
-        );
+        for title in ["One", "Two", "Three"] {
+            chapter_service::create_chapter(
+                &conn,
+                CreateChapterInput {
+                    project_id: project.id.clone(),
+                    volume_id: Some(volume.id.clone()),
+                    parent_id: None,
+                    title: title.into(),
+                    role: None,
+                },
+            )
+            .unwrap();
+        }
+        let path = std::env::temp_dir().join(format!("virelai-pages-{}.pdf", Uuid::new_v4()));
+        export_project_to_path(&conn, &project.id, path.to_str().unwrap()).unwrap();
+        let bytes = std::fs::read(&path).unwrap();
+        let _ = std::fs::remove_file(&path);
+        assert!(bytes.starts_with(b"%PDF"));
+        assert!(bytes.len() > 400);
     }
 }

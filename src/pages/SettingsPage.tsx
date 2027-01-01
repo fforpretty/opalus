@@ -133,6 +133,7 @@ import type {
 import type { SimulationGlobalMemoryMode } from "../types/simulation";
 import { AccountSettingsSection } from "./AccountSettingsSection";
 import { AiProviderSettingsSection } from "./AiProviderSettingsSection";
+import { LocalWhisperSettingsSection } from "./LocalWhisperSettingsSection";
 import {
   defaultBackupFileName,
   defaultEncryptedBackupFileName,
@@ -1294,6 +1295,7 @@ export function SettingsPage({
                   </SettingsSelectRow>
                 </div>
               </div>
+              <LocalWhisperSettingsSection />
               <AiProviderSettingsSection />
             </SettingsPanel>
           ) : null}

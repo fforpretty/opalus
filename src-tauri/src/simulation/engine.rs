@@ -2082,6 +2082,8 @@ mod tests {
                 base_url: "https://example.test".to_string(),
                 model: "gpt-test".to_string(),
                 supports_tools: false,
+                supports_transcription: false,
+                transcription_model: String::new(),
             },
         )
         .expect("provider");

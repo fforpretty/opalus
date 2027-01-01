@@ -2,6 +2,52 @@
 
 > Brand note: the product is **Virelai** (formerly OPALUS). From **v0.8.0**, technical identity is `com.virelai.app` (ADR-049, breaking; no migration). Historical installer filenames below keep their original `OPALUS_*` / early `Virelai_*` names.
 
+## v0.8.5 Early Access (Windows x64)
+
+**Installer:** `Virelai_0.8.5_x64-setup.exe`  
+**Compared to:** v0.8.4
+
+### Highlights
+
+- **Manuscript export** — Outline export dialog (scope + PDF / Word), with more readable PDF/DOCX assembly.
+- **Voice dictation** — Mic in chapter editor and Agent; cloud via your AI Provider (`/v1/audio/transcriptions`), or optional on-device **whisper.cpp** (download runtime to AppData). Phrase-by-phrase insert on pause.
+- **Marketing site** — Layout refresh and updated gallery screenshots.
+
+### Install
+
+1. Download **`Virelai_0.8.5_x64-setup.exe`** from this Release.
+2. Run the installer. Unsigned Authenticode: if SmartScreen appears, use **More info → Run anyway** only if you trust this official Release.
+
+### Notes
+
+- Still Early Access: no Authenticode code signing (SmartScreen may warn).
+- Local whisper binaries/models are **not** in the installer; download on demand under Settings → AI & Agent.
+
+---
+
+## v0.8.5 Early Access（简体中文）
+
+**安装包：** `Virelai_0.8.5_x64-setup.exe`  
+**相对版本：** v0.8.4
+
+### 主要更新
+
+- **文稿导出** — 大纲导出对话框（范围 + PDF / Word），PDF/DOCX 可读性改进。
+- **语音听写** — 章节编辑器与 Agent 麦克风；云端走你的 AI Provider（`/v1/audio/transcriptions`），或可选本机 **whisper.cpp**（运行时下载到 AppData）。停顿时按句插入。
+- **官网** — 版式刷新与截图更新。
+
+### 安装
+
+1. 从本 Release 下载 **`Virelai_0.8.5_x64-setup.exe`**。
+2. 运行安装程序。未做 Authenticode 签名：若出现 SmartScreen，确认来自此官方 Release 后可选 **更多信息 → 仍要运行**。
+
+### 说明
+
+- 仍为 Early Access：无 Authenticode 签名（可能触发 SmartScreen）。
+- 本地 whisper 程序与模型**不**打进安装包；在「设置 → AI 与 Agent」按需下载。
+
+---
+
 ## v0.8.4 Early Access (Windows x64)
 
 **Installer:** `Virelai_0.8.4_x64-setup.exe`  

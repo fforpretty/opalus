@@ -1,4 +1,4 @@
-# Virelai 推广文案草稿（随 v0.8.4 能力整理）
+# Virelai 推广文案草稿（随 v0.8.5 能力整理）
 
 证据来源：README / RELEASE_NOTES / 官网 / 产品能力（写作 · 阶段 · 知识库 · Agent · 演绎 · 备份）。  
 定位：Windows 开源桌面写作工作台，Early Access，本地优先，非实时云同步。
@@ -36,7 +36,7 @@ Virelai（开源，GPL-3.0）把这些放在同一张 Windows 工作台上：
 
 核心写作和知识库可以离线。AI 功能需要你自己配置模型服务。
 
-现在是 v0.8.4 Early Access，安装包在 GitHub Releases。未做商店上架与代码签名，首次可能遇到 SmartScreen——请只从官方 Release 下载。
+现在是 v0.8.5 Early Access，安装包在 GitHub Releases。未做商店上架与代码签名，首次可能遇到 SmartScreen——请只从官方 Release 下载。
 
 官网 opalus.ink · 源码 fforpretty/virelai
 

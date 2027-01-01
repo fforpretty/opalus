@@ -1693,6 +1693,45 @@ body.is-resizing-scratch {
   cursor: default;
 }
 
+.settings-progress {
+  margin-top: 0.45rem;
+  width: min(100%, 22rem);
+  height: 0.4rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-border) 70%, transparent);
+  overflow: hidden;
+}
+
+.settings-progress__bar {
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: var(--color-cta);
+  transition: width var(--motion-fast) var(--ease-standard);
+}
+
+.settings-progress__bar--indeterminate {
+  width: 40%;
+  animation: settings-progress-indeterminate 1.1s var(--ease-standard) infinite;
+}
+
+@keyframes settings-progress-indeterminate {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(280%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-progress__bar--indeterminate {
+    animation: none;
+    width: 100%;
+    opacity: 0.55;
+  }
+}
+
 .settings-group {
   padding: var(--space-xl) var(--space-2xl);
 }
@@ -2501,6 +2540,18 @@ body.is-resizing-scratch {
   align-items: center;
   justify-content: space-between;
   gap: 0.65rem 1rem;
+}
+
+.export-format {
+  display: grid;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.export-format .settings-field__hint {
+  margin-top: var(--space-xs);
 }
 
 .import-options {
@@ -6867,6 +6918,22 @@ body.is-tree-reordering * {
 .agent-composer__tool:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+.agent-composer__tool.is-recording,
+.editor-toolbar__voice.is-recording {
+  color: var(--color-danger, #b42318);
+  background: color-mix(in srgb, var(--color-danger, #b42318) 12%, transparent);
+}
+
+.agent-composer__tool.is-transcribing,
+.editor-toolbar__voice.is-transcribing {
+  opacity: 0.7;
+}
+
+.agent-composer__tool.is-unavailable,
+.editor-toolbar__voice.is-unavailable {
+  opacity: 0.55;
 }
 
 .agent-composer__send {

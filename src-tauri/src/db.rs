@@ -164,6 +164,10 @@ const MIGRATIONS: &[(&str, &str)] = &[
         "0038_manuscript_stages",
         include_str!("../migrations/0038_manuscript_stages.sql"),
     ),
+    (
+        "0039_ai_provider_transcription",
+        include_str!("../migrations/0039_ai_provider_transcription.sql"),
+    ),
 ];
 
 /// Known migration version ids in apply order (derived from [`MIGRATIONS`], not a second list).

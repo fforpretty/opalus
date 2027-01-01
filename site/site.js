@@ -1,4 +1,6 @@
 (function () {
+  document.documentElement.classList.add("js");
+
   var nav = document.querySelector(".nav");
   if (nav) {
     var onScroll = function () {
@@ -26,19 +28,25 @@
     }
   });
 
-  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var nodes = document.querySelectorAll(".reveal");
+  var markIn = function (el) {
+    el.classList.add("is-in");
+  };
+  var revealAll = function () {
+    nodes.forEach(markIn);
+  };
+
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduce || !("IntersectionObserver" in window)) {
-    nodes.forEach(function (el) {
-      el.classList.add("is-in");
-    });
+    revealAll();
     return;
   }
+
   var io = new IntersectionObserver(
     function (entries) {
       entries.forEach(function (entry) {
         if (entry.isIntersecting) {
-          entry.target.classList.add("is-in");
+          markIn(entry.target);
           io.unobserve(entry.target);
         }
       });
@@ -48,4 +56,7 @@
   nodes.forEach(function (el) {
     io.observe(el);
   });
+
+  // Safety net: never leave content invisible if IO misses (tall hero / odd viewports)
+  window.setTimeout(revealAll, 1800);
 })();

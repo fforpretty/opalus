@@ -17,6 +17,7 @@ import { bootstrapSidebarExpandedPreference } from "./preferences/sidebarExpande
 import { bootstrapSimulationGlobalMemoryModePreference } from "./preferences/simulationMemoryModeStore";
 import { bootstrapMinimizeOnClosePreference } from "./preferences/minimizeOnCloseStore";
 import { bootstrapUpdateCheckPreference } from "./preferences/updateCheckStore";
+import { bootstrapDictationBackend } from "./preferences/dictationBackendStore";
 import { bootstrapUiFontSize } from "./preferences/uiFontSizeStore";
 import {
   applyResolvedTheme,
@@ -38,6 +39,7 @@ if (!root) {
 
 bootstrapTheme();
 bootstrapUiFontSize();
+bootstrapDictationBackend();
 bootstrapAutosavePreference();
 bootstrapAutosaveDelayPreference();
 bootstrapEditorTypography();

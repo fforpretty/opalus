@@ -270,6 +270,9 @@ export function AiProviderSettingsSection() {
                   {config.supports_tools
                     ? ` · ${t("settings.ai.toolsBadge")}`
                     : ""}
+                  {config.supports_transcription
+                    ? ` · ${t("settings.ai.transcriptionBadge")}`
+                    : ""}
                   {!config.has_credential
                     ? ` · ${credentialStatusLabel(config, locale)}`
                     : ""}
@@ -439,6 +442,8 @@ function ProviderFormDialog({
     base_url: string;
     model: string;
     supports_tools: boolean;
+    supports_transcription: boolean;
+    transcription_model: string;
   }) => void | Promise<void>;
 }) {
   const t = useT();
@@ -449,6 +454,12 @@ function ProviderFormDialog({
   const [supportsTools, setSupportsTools] = useState(
     initial?.supports_tools ?? false,
   );
+  const [supportsTranscription, setSupportsTranscription] = useState(
+    initial?.supports_transcription ?? false,
+  );
+  const [transcriptionModel, setTranscriptionModel] = useState(
+    initial?.transcription_model ?? "",
+  );
   const [localError, setLocalError] = useState<
     { kind: "fieldsRequired" } | { kind: "invoke"; error: unknown } | null
   >(null);
@@ -458,6 +469,8 @@ function ProviderFormDialog({
     setBaseUrl(initial?.base_url ?? "");
     setModel(initial?.model ?? "");
     setSupportsTools(initial?.supports_tools ?? false);
+    setSupportsTranscription(initial?.supports_transcription ?? false);
+    setTranscriptionModel(initial?.transcription_model ?? "");
     setLocalError(null);
   }, [initial, mode]);
 
@@ -477,6 +490,8 @@ function ProviderFormDialog({
         base_url: trimmedUrl,
         model: trimmedModel,
         supports_tools: supportsTools,
+        supports_transcription: supportsTranscription,
+        transcription_model: transcriptionModel.trim(),
       });
     } catch (error) {
       setLocalError({ kind: "invoke", error });
@@ -549,6 +564,38 @@ function ProviderFormDialog({
             <span>{t("settings.ai.supportsTools")}</span>
           </label>
           <p className="settings-note">{t("settings.ai.supportsToolsNote")}</p>
+          <label className="settings-field settings-field--checkbox">
+            <input
+              type="checkbox"
+              checked={supportsTranscription}
+              disabled={busy}
+              onChange={(event) =>
+                setSupportsTranscription(event.target.checked)
+              }
+            />
+            <span>{t("settings.ai.supportsTranscription")}</span>
+          </label>
+          <p className="settings-note">
+            {t("settings.ai.supportsTranscriptionNote")}
+          </p>
+          {supportsTranscription ? (
+            <>
+              <label className="settings-field">
+                <span>{t("settings.ai.transcriptionModel")}</span>
+                <input
+                  value={transcriptionModel}
+                  disabled={busy}
+                  placeholder={t("settings.ai.transcriptionModelPlaceholder")}
+                  onChange={(event) =>
+                    setTranscriptionModel(event.target.value)
+                  }
+                />
+              </label>
+              <p className="settings-note">
+                {t("settings.ai.transcriptionModelNote")}
+              </p>
+            </>
+          ) : null}
           {mode === "edit" ? (
             <p className="settings-note">{t("settings.ai.editMetaNote")}</p>
           ) : (

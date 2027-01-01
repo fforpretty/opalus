@@ -108,6 +108,8 @@ pub fn classify_app_error(error: &AppError) -> &'static str {
         AppError::AgentBudgetExceeded => "AGENT_BUDGET_EXCEEDED",
         AppError::AgentCancelled => "AGENT_CANCELLED",
         AppError::AgentToolsUnsupported => "AGENT_TOOLS_UNSUPPORTED",
+        AppError::TranscriptionUnsupported => "TRANSCRIPTION_UNSUPPORTED",
+        AppError::LocalWhisperNotReady => "LOCAL_WHISPER_NOT_READY",
     }
 }
 

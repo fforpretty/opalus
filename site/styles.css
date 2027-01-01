@@ -44,7 +44,7 @@ html {
     transition: none !important;
   }
 
-  .reveal {
+  .js .reveal {
     opacity: 1 !important;
     transform: none !important;
   }
@@ -1146,8 +1146,8 @@ summary:focus-visible {
   color: var(--ink);
 }
 
-/* ——— Reveal ——— */
-.reveal {
+/* ——— Reveal (progressive: visible without JS) ——— */
+.js .reveal {
   opacity: 0;
   transform: translateY(10px);
   transition:
@@ -1155,7 +1155,7 @@ summary:focus-visible {
     transform 380ms var(--ease);
 }
 
-.reveal.is-in {
+.js .reveal.is-in {
   opacity: 1;
   transform: none;
 }

@@ -18,6 +18,8 @@ const sample: AiProviderConfig = {
   model: "m",
   enabled: true,
   supports_tools: false,
+  supports_transcription: false,
+  transcription_model: "",
   created_at: "t",
   updated_at: "t",
   has_credential: true,

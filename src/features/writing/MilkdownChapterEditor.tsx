@@ -58,6 +58,8 @@ import {
 } from "../../components/TextEditContextMenu";
 import type { TextEditCapability } from "../../components/textEditActions";
 import { useT } from "../../i18n";
+import { VoiceDictationButton } from "../voice/VoiceDictationButton";
+import { joinDictationText } from "../voice/useVoiceDictation";
 import {
   exportMediaAssetToPath,
   getMediaAssetSummary,
@@ -439,6 +441,7 @@ function MilkdownInner({
           descendants: (
             f: (node: { isText: boolean; text?: string }, pos: number) => void,
           ) => void;
+          textBetween: (from: number, to: number, blockSep?: string) => string;
         };
         selection: { from: number; to: number };
         tr: {
@@ -1191,6 +1194,30 @@ function MilkdownInner({
         >
           {translate("writing.toolbar.image")}
         </button>
+        <span className="editor-toolbar__sep" />
+        <VoiceDictationButton
+          className="editor-toolbar__voice"
+          disabled={!commandsEnabled}
+          onText={(text) => {
+            if (!commandsEnabled) {
+              return;
+            }
+            notifyEditActivity();
+            withEditorView((view) => {
+              if (!view.editable) {
+                return;
+              }
+              const { from, to } = view.state.selection;
+              const prevChar =
+                from > 0 ? view.state.doc.textBetween(from - 1, from) : "";
+              const joined = joinDictationText(prevChar, text);
+              const insert = prevChar ? joined.slice(prevChar.length) : joined;
+              view.dispatch(view.state.tr.insertText(insert, from, to));
+              view.focus();
+            });
+          }}
+          onErrorMessage={(message) => setImageError(message)}
+        />
       </div>
       {imageError ? (
         <p className="editor-status editor-status--error" role="alert">
