@@ -84,3 +84,7 @@ testdata/
 
 # PromoAgent pipeline output (ephemeral drafts / blueprints)
 docs/marketing/promoagent-out/
+
+# Local release packaging outputs
+release-artifacts/
+
