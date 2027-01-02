@@ -24,10 +24,32 @@ $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = "<password>"        # if the key has o
 npm run tauri build
 ```
 
-Expect under `src-tauri/target/release/bundle/nsis/`:
+Expect under `src-tauri/target/release/bundle/nsis/` (or `$env:CARGO_TARGET_DIR/release/bundle/nsis/` when that env is set):
 
 - `Virelai_<ver>_x64-setup.exe`
 - `Virelai_<ver>_x64-setup.exe.sig`
+
+## Local staging layout (`dist-release/`)
+
+`dist-release/` is **gitignored** local staging for maintainers (not the GitHub upload target itself). Use **only** this tree — do not invent `release-artifacts/` or scatter installers elsewhere.
+
+```
+dist-release/
+  v0.8.6/
+    Virelai_0.8.6_x64-setup.exe
+    Virelai_0.8.6_x64-setup.exe.sig
+    latest.json
+    RELEASE_BODY.md          # optional; copy from docs/user/RELEASE_BODY.md
+  v0.8.4/
+    …
+```
+
+Rules:
+
+- One folder per version: `dist-release/v<ver>/`.
+- Put `latest.json` **inside** that version folder (the file uploaded to GitHub Releases must still be named exactly `latest.json`).
+- Do **not** keep a loose `dist-release/latest.json` at the staging root.
+- After `tauri build`, copy the NSIS exe + `.sig` into `dist-release/v<ver>/`, write `latest.json` there (see template below / `docs/ops/latest.json.example`), then upload from that folder.
 
 ## Publish to GitHub Releases
 

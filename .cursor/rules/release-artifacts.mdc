@@ -1,0 +1,33 @@
+---
+description: Where release installers and latest.json live locally
+alwaysApply: true
+---
+
+# Release artifacts (local staging)
+
+Do **not** invent alternate folders such as `release-artifacts/`, `releases/`, or loose copies under the repo root.
+
+## Canonical locations
+
+1. **Build output (Tauri / Cargo)**  
+   `src-tauri/target/release/bundle/nsis/`  
+   (or `$env:CARGO_TARGET_DIR/release/bundle/nsis/` when `CARGO_TARGET_DIR` is set)  
+   Files: `Virelai_<ver>_x64-setup.exe`, `Virelai_<ver>_x64-setup.exe.sig`
+
+2. **Local staging for publish (gitignored)**  
+   `dist-release/v<ver>/` only — one folder per version, for example `dist-release/v0.8.6/`:
+   - `Virelai_<ver>_x64-setup.exe`
+   - `Virelai_<ver>_x64-setup.exe.sig`
+   - `latest.json` (upload asset for that Release)
+   - `RELEASE_BODY.md` (optional copy of `docs/user/RELEASE_BODY.md`)
+
+## Forbidden
+
+- Do not create `release-artifacts/` or other ad-hoc packaging directories.
+- Do not leave a loose `dist-release/latest.json` at the staging root; keep `latest.json` inside `dist-release/v<ver>/`.
+- Do not commit installers, `.sig`, or generated `latest.json` (already covered by `.gitignore`).
+
+## Docs
+
+Maintainer checklist: `docs/ops/release_updater.md`.  
+Template only (tracked): `docs/ops/latest.json.example`.
